@@ -1,0 +1,102 @@
+import React, { useState } from 'react';
+import { MessageSquare, Check, X } from 'lucide-react';
+
+interface Props {
+  id: string;
+  index: number;
+  texto: string;
+  valor: number | undefined;
+  nota: string | undefined;
+  onCambiarValor: (id: string, valor: number) => void;
+  onCambiarNota: (id: string, nota: string) => void;
+}
+
+export const PreguntaItem: React.FC<Props> = ({
+  id,
+  index,
+  texto,
+  valor,
+  nota,
+  onCambiarValor,
+  onCambiarNota,
+}) => {
+  const [mostrarNota, setMostrarNota] = useState(Boolean(nota && nota.trim().length > 0));
+
+  return (
+    <div className="p-4 bg-white rounded-xl border-2 border-[#DDD0BF] transition-all hover:border-[#8D5B36] shadow-sm">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex-1 pr-2">
+          <p className="text-sm font-semibold text-[#2B1D14] leading-relaxed">
+            <span className="font-extrabold text-[#7B4D29] mr-2">{index}.</span>
+            {texto}
+          </p>
+        </div>
+
+        {/* Botonera de Opciones Dicotómicas con Tap Targets de 48px */}
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => onCambiarValor(id, 1)}
+            aria-pressed={valor === 1}
+            className={`tap-target px-4 py-2 rounded-lg font-bold text-sm flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer ${
+              valor === 1
+                ? 'bg-[#3C2415] text-white shadow-md ring-2 ring-[#3C2415] ring-offset-1'
+                : 'bg-[#EFE8DC] border border-[#C4B5A0] text-[#3C2415] hover:bg-[#DFD5C4]'
+            }`}
+          >
+            <Check className="w-4 h-4" />
+            <span>Sí</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onCambiarValor(id, 0)}
+            aria-pressed={valor === 0}
+            className={`tap-target px-4 py-2 rounded-lg font-bold text-sm flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer ${
+              valor === 0
+                ? 'bg-[#5C4331] text-white shadow-md ring-2 ring-[#5C4331] ring-offset-1'
+                : 'bg-[#EFE8DC] border border-[#C4B5A0] text-[#3C2415] hover:bg-[#DFD5C4]'
+            }`}
+          >
+            <X className="w-4 h-4" />
+            <span>No</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMostrarNota(!mostrarNota)}
+            title="Agregar observación clínica"
+            aria-label="Agregar observación clínica"
+            aria-expanded={mostrarNota}
+            aria-controls={`nota-${id}`}
+            className={`tap-target px-3 py-2 rounded-lg text-sm flex items-center justify-center transition-all cursor-pointer ${
+              mostrarNota || (nota && nota.trim().length > 0)
+                ? 'bg-[#FFFBEB] border-2 border-[#D97706] text-[#92400E]'
+                : 'bg-[#EFE8DC] border border-[#C4B5A0] text-[#5C4331] hover:bg-[#DFD5C4]'
+            }`}
+          >
+            <MessageSquare className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Campo Desplegable de Observaciones */}
+      {mostrarNota && (
+        <div className="mt-3 pt-3 border-t border-[#DDD0BF] animate-fadeIn">
+          <label htmlFor={`nota-${id}`} className="block text-xs font-bold text-[#5C4331] mb-1">
+            Observaciones clínicas (opcional):
+          </label>
+          <input
+            id={`nota-${id}`}
+            type="text"
+            maxLength={255}
+            value={nota || ''}
+            onChange={(e) => onCambiarNota(id, e.target.value)}
+            placeholder="Escriba aquí detalles relevantes observados en el paciente..."
+            className="w-full px-3 py-2 text-sm bg-[#FAF7F2] border-2 border-[#B8A995] rounded-lg focus:bg-white focus:border-[#691C32] text-[#2B1D14] transition-colors outline-none"
+          />
+        </div>
+      )}
+    </div>
+  );
+};

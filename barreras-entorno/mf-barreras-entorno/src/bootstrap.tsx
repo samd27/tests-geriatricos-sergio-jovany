@@ -1,0 +1,55 @@
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import App from './App';
+import './index.css';
+
+// 1. Montaje en modo independiente (standalone)
+const devRoot = document.getElementById('root');
+if (devRoot) {
+  const root = ReactDOM.createRoot(devRoot);
+  // Lee parámetros de la URL para pruebas locales (ej. ?idPaciente=P-001&idGeriatra=G-010)
+  const params = new URLSearchParams(window.location.search);
+  const idPaciente = params.get('idPaciente') || 'P-001';
+  const idGeriatra = params.get('idGeriatra') || 'G-010';
+  const token = params.get('token') || '';
+
+  root.render(
+    <React.StrictMode>
+      <App idPaciente={idPaciente} idGeriatra={idGeriatra} token={token} />
+    </React.StrictMode>
+  );
+}
+
+// 2. Registro de Custom Element para integración en Angular Shell
+class MfBarrerasEntornoElement extends HTMLElement {
+  private reactRoot: ReactDOM.Root | null = null;
+
+  connectedCallback() {
+    const mountPoint = document.createElement('div');
+    this.appendChild(mountPoint);
+    this.reactRoot = ReactDOM.createRoot(mountPoint);
+
+    const idPaciente = this.getAttribute('idPaciente') || 'P-001';
+    const idGeriatra = this.getAttribute('idGeriatra') || 'G-010';
+    const token = this.getAttribute('token') || '';
+
+    this.reactRoot.render(
+      <React.StrictMode>
+        <App idPaciente={idPaciente} idGeriatra={idGeriatra} token={token} />
+      </React.StrictMode>
+    );
+  }
+
+  disconnectedCallback() {
+    if (this.reactRoot) {
+      this.reactRoot.unmount();
+      this.reactRoot = null;
+    }
+  }
+}
+
+if (!customElements.get('mf-barreras-entorno')) {
+  customElements.define('mf-barreras-entorno', MfBarrerasEntornoElement);
+}
+
+export default MfBarrerasEntornoElement;
