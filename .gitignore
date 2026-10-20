@@ -1,6 +1,12 @@
 # Repositorios / herramientas externas locales
 dr-jskill/
 
+# Configuración y skills de agentes de IA
+.agent/
+.agents/
+skills-lock.json
+AGENTS.md
+
 # Dependencias Node & Build
 node_modules/
 dist/
