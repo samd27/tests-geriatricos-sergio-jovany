@@ -49,6 +49,7 @@ logs/
 # IDEs & Editores
 .idea/
 .vscode/
+*.code-workspace
 *.suo
 *.ntvs*
 *.njsproj
@@ -59,3 +60,10 @@ logs/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Diagramas y grafos generados / herramientas de arquitectura
+diagramas/
+graphify-out/
+.archify/
+archify/
+

@@ -13,6 +13,13 @@ if (devRoot) {
   const idGeriatra = params.get('idGeriatra') || 'G-010';
   const token = params.get('token') || '';
 
+  // Mitigación WAP-01 (CWE-598): Sanitizar inmediatamente la URL para evitar persistencia
+  // de credenciales y datos clínicos en el historial de navegación, logs y cabeceras Referer.
+  if (window.location.search && (params.has('token') || params.has('idPaciente') || params.has('idGeriatra'))) {
+    const cleanUrl = window.location.pathname;
+    window.history.replaceState({}, document.title, cleanUrl);
+  }
+
   root.render(
     <React.StrictMode>
       <App idPaciente={idPaciente} idGeriatra={idGeriatra} token={token} />

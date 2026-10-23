@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -52,6 +53,8 @@ public class BarrerasService {
 
             InboxEventEntity inbox = InboxEventEntity.builder()
                     .idOperacion(idOperacion)
+                    .idUsuario(idGeriatra)
+                    .idPaciente(request.idPaciente())
                     .estado("received")
                     .payload(payloadJson)
                     .build();
@@ -82,14 +85,41 @@ public class BarrerasService {
     }
 
     public TrackResponseDTO track(String idOperacion) {
+        return track(idOperacion, null, null);
+    }
+
+    public TrackResponseDTO track(String idOperacion, String callerSubject, String callerPaciente) {
         return inboxEventRepository.findByIdOperacion(idOperacion)
-                .map(inbox -> new TrackResponseDTO(
-                        inbox.getEstado(),
-                        inbox.getError(),
-                        inbox.getIdOperacion(),
-                        inbox.getIdTest()
-                ))
+                .map(inbox -> {
+                    validarAccesoOperacion(inbox, callerSubject, callerPaciente);
+                    return new TrackResponseDTO(
+                            inbox.getEstado(),
+                            inbox.getError(),
+                            inbox.getIdOperacion(),
+                            inbox.getIdTest()
+                    );
+                })
                 .orElse(new TrackResponseDTO("received", null, idOperacion, null));
+    }
+
+    private void validarAccesoOperacion(InboxEventEntity inbox, String callerSubject, String callerPaciente) {
+        boolean tieneUsuario = inbox.getIdUsuario() != null && !inbox.getIdUsuario().isBlank();
+        boolean tienePaciente = inbox.getIdPaciente() != null && !inbox.getIdPaciente().isBlank();
+
+        // Si el evento no tiene propietarios registrados (eventos previos migrados), permitir lectura
+        if (!tieneUsuario && !tienePaciente) {
+            return;
+        }
+
+        boolean coincideUsuario = callerSubject != null && tieneUsuario && callerSubject.equalsIgnoreCase(inbox.getIdUsuario());
+        boolean coincidePaciente = tienePaciente && (
+                (callerPaciente != null && callerPaciente.equalsIgnoreCase(inbox.getIdPaciente())) ||
+                (callerSubject != null && callerSubject.equalsIgnoreCase(inbox.getIdPaciente()))
+        );
+
+        if (!coincideUsuario && !coincidePaciente) {
+            throw new AccessDeniedException("No tiene autorizacion para consultar el estado de la operacion: " + inbox.getIdOperacion());
+        }
     }
 
     public Optional<TestDetalleResponseDTO> obtenerDetalle(Long idTest, String idPaciente) {
@@ -134,8 +164,12 @@ public class BarrerasService {
         });
     }
 
+    public static final int MAX_PAGE_SIZE = 100;
+
     public List<HistorialItemDTO> obtenerHistorial(String idPaciente, int page, int size) {
-        PageRequest pageRequest = PageRequest.of(Math.max(0, page - 1), Math.max(1, size));
+        int pageIndex = Math.max(0, page - 1);
+        int pageSize = Math.min(Math.max(1, size), MAX_PAGE_SIZE);
+        PageRequest pageRequest = PageRequest.of(pageIndex, pageSize);
         Page<TestBarrerasEntity> tests = testBarrerasRepository.findByIdPacienteOrderByFechaCreacionDescIdTestDesc(idPaciente, pageRequest);
 
         return tests.getContent().stream()

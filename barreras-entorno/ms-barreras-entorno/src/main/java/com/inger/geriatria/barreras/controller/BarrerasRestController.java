@@ -29,6 +29,7 @@ public class BarrerasRestController {
             @Valid @RequestBody TestRequestDTO request,
             @AuthenticationPrincipal Jwt jwt
     ) {
+        validarRolEvaluador(jwt);
         validarPacienteConToken(request.idPaciente(), jwt);
         PreviewResponseDTO response = barrerasService.preview(request);
         return ResponseEntity.ok(response);
@@ -40,6 +41,7 @@ public class BarrerasRestController {
             @RequestHeader(value = "X-Operation-Id", required = false) String operacionHeader,
             @AuthenticationPrincipal Jwt jwt
     ) {
+        validarRolEvaluador(jwt);
         validarPacienteConToken(request.idPaciente(), jwt);
         String idGeriatra = (jwt != null) ? jwt.getSubject() : "G-DEFAULT";
 
@@ -61,7 +63,9 @@ public class BarrerasRestController {
         if (operationId == null || !OPERATION_ID_PATTERN.matcher(operationId).matches()) {
             throw new IllegalArgumentException("operation_id invalido");
         }
-        TrackResponseDTO response = barrerasService.track(operationId);
+        String callerSubject = (jwt != null) ? jwt.getSubject() : null;
+        String callerPaciente = (jwt != null) ? jwt.getClaimAsString("pac") : null;
+        TrackResponseDTO response = barrerasService.track(operationId, callerSubject, callerPaciente);
         return ResponseEntity.ok(response);
     }
 
@@ -77,7 +81,7 @@ public class BarrerasRestController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    @GetMapping("/paciente/{idPaciente}/historial")
+    @GetMapping({"/paciente/{idPaciente}/historial", "/pacientes/{idPaciente}/historial"})
     public ResponseEntity<List<HistorialItemDTO>> historial(
             @PathVariable("idPaciente") String idPaciente,
             @RequestParam(name = "page", defaultValue = "1") int page,
@@ -89,16 +93,115 @@ public class BarrerasRestController {
         return ResponseEntity.ok(list);
     }
 
-    private void validarPacienteConToken(String idPaciente, Jwt jwt) {
+    private void validarRolEvaluador(Jwt jwt) {
         if (jwt != null) {
-            String tokenPaciente = jwt.getClaimAsString("pac");
-            if (tokenPaciente != null && !tokenPaciente.equalsIgnoreCase(idPaciente)) {
-                throw new org.springframework.security.access.AccessDeniedException("El token no autoriza al paciente indicado: " + idPaciente);
+            String subject = jwt.getSubject();
+            List<String> roles = extraerRoles(jwt);
+
+            boolean esGeriatraOAdmin = roles.stream().anyMatch(r ->
+                    r.equalsIgnoreCase("GERIATRA") ||
+                    r.equalsIgnoreCase("ROLE_GERIATRA") ||
+                    r.equalsIgnoreCase("MEDICO") ||
+                    r.equalsIgnoreCase("ROLE_MEDICO") ||
+                    r.equalsIgnoreCase("ADMIN") ||
+                    r.equalsIgnoreCase("ROLE_ADMIN")
+            );
+
+            boolean tienePrefijoGeriatra = subject != null && (
+                    subject.toUpperCase().startsWith("G-") ||
+                    subject.toUpperCase().startsWith("MED-") ||
+                    subject.toUpperCase().startsWith("DOC-")
+            );
+
+            boolean esPaciente = (subject != null && subject.toUpperCase().startsWith("P-")) ||
+                    roles.stream().anyMatch(r -> r.equalsIgnoreCase("PACIENTE") || r.equalsIgnoreCase("ROLE_PACIENTE"));
+
+            if (esPaciente && !esGeriatraOAdmin) {
+                throw new org.springframework.security.access.AccessDeniedException("Los pacientes no están autorizados para registrar o previsualizar evaluaciones clínicas");
             }
-            if ((jwt.getSubject() == null || jwt.getSubject().isBlank()) && (tokenPaciente == null || tokenPaciente.isBlank())) {
-                throw new org.springframework.security.access.AccessDeniedException("Token sin identidad valida (subject o pac requerido)");
+
+            if (!tienePrefijoGeriatra && !esGeriatraOAdmin && (subject == null || subject.isBlank())) {
+                throw new org.springframework.security.access.AccessDeniedException("Identidad de evaluador invalida para registrar evaluaciones");
             }
         }
+    }
+
+    private void validarPacienteConToken(String idPaciente, Jwt jwt) {
+        if (jwt == null) {
+            return;
+        }
+
+        String tokenPaciente = jwt.getClaimAsString("pac");
+        String subject = jwt.getSubject();
+        List<String> roles = extraerRoles(jwt);
+
+        // 1. Si el token está delimitado con claim "pac", debe coincidir exactamente
+        if (tokenPaciente != null && !tokenPaciente.isBlank() && !tokenPaciente.equalsIgnoreCase(idPaciente)) {
+            throw new org.springframework.security.access.AccessDeniedException("El token no autoriza al paciente indicado: " + idPaciente);
+        }
+
+        // 2. Si el llamante tiene identidad de paciente, no puede acceder a otros pacientes
+        boolean esPaciente = (subject != null && subject.toUpperCase().startsWith("P-")) ||
+                roles.stream().anyMatch(r -> r.equalsIgnoreCase("PACIENTE") || r.equalsIgnoreCase("ROLE_PACIENTE"));
+
+        if (esPaciente) {
+            String idPacienteToken = (tokenPaciente != null && !tokenPaciente.isBlank()) ? tokenPaciente : subject;
+            if (idPacienteToken != null && !idPacienteToken.equalsIgnoreCase(idPaciente)) {
+                throw new org.springframework.security.access.AccessDeniedException("Acceso denegado: un paciente solo puede consultar o gestionar su propia informacion");
+            }
+        }
+
+        // 3. Verificar que exista un sujeto o pac
+        if ((subject == null || subject.isBlank()) && (tokenPaciente == null || tokenPaciente.isBlank())) {
+            throw new org.springframework.security.access.AccessDeniedException("Token sin identidad valida (subject o pac requerido)");
+        }
+    }
+
+    private List<String> extraerRoles(Jwt jwt) {
+        if (jwt == null) {
+            return java.util.Collections.emptyList();
+        }
+        List<String> roles = new java.util.ArrayList<>();
+
+        Object rolesClaim = jwt.getClaims().get("roles");
+        if (rolesClaim instanceof List<?> list) {
+            for (Object item : list) {
+                if (item != null) roles.add(item.toString());
+            }
+        } else if (rolesClaim instanceof String str) {
+            roles.addAll(java.util.Arrays.asList(str.split("[,\\s]+")));
+        }
+
+        String singleRole = jwt.getClaimAsString("role");
+        if (singleRole != null && !singleRole.isBlank()) {
+            roles.add(singleRole);
+        }
+
+        Object authClaim = jwt.getClaims().get("authorities");
+        if (authClaim instanceof List<?> list) {
+            for (Object item : list) {
+                if (item != null) roles.add(item.toString());
+            }
+        }
+
+        String scopeClaim = jwt.getClaimAsString("scope");
+        if (scopeClaim == null) {
+            scopeClaim = jwt.getClaimAsString("scp");
+        }
+        if (scopeClaim != null && !scopeClaim.isBlank()) {
+            roles.addAll(java.util.Arrays.asList(scopeClaim.split("\\s+")));
+        }
+
+        return roles;
+    }
+
+    @ExceptionHandler(org.springframework.web.bind.MethodArgumentNotValidException.class)
+    public ResponseEntity<java.util.Map<String, String>> handleMethodArgumentNotValid(org.springframework.web.bind.MethodArgumentNotValidException e) {
+        String mensaje = e.getBindingResult().getFieldErrors().stream()
+                .map(err -> err.getField() + ": " + err.getDefaultMessage())
+                .findFirst()
+                .orElse("Error de validacion en la solicitud");
+        return ResponseEntity.badRequest().body(java.util.Map.of("error", "Solicitud invalida", "message", mensaje));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
@@ -109,5 +212,15 @@ public class BarrerasRestController {
     @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
     public ResponseEntity<java.util.Map<String, String>> handleAccessDenied(org.springframework.security.access.AccessDeniedException e) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(java.util.Map.of("error", "Acceso denegado", "message", e.getMessage()));
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<java.util.Map<String, String>> handleGeneralException(Exception e) {
+        log.error("Error interno no controlado en controlador REST: {}", e.getMessage(), e);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(java.util.Map.of(
+                        "error", "Error interno del servidor",
+                        "message", "Ocurrió un error inesperado al procesar la solicitud. Por favor contacte al administrador."
+                ));
     }
 }

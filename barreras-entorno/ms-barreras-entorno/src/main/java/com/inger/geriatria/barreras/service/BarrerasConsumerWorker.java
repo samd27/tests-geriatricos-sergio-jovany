@@ -35,7 +35,6 @@ public class BarrerasConsumerWorker {
     private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
 
     @RabbitListener(queues = "${app.rabbitmq.queue:barreras_entorno.create.v1}")
-    @Transactional
     public void procesarMensaje(Map<String, Object> mensaje) {
         String idOperacion = (String) mensaje.get("operation_id");
         String idGeriatra = (String) mensaje.getOrDefault("idGeriatra", "G-DESCONOCIDO");
@@ -70,48 +69,59 @@ public class BarrerasConsumerWorker {
             validator.validar(request);
             PreviewResponseDTO preview = calculator.calcular(request.respuestas(), request.otrasBarreras());
 
-            TestBarrerasEntity entity = TestBarrerasEntity.builder()
-                    .tipoTest("BARRERAS_ENTORNO")
-                    .idPaciente(request.idPaciente())
-                    .idGeriatra(idGeriatra)
-                    .fechaCreacion(request.fechaCreacion())
-                    .barrerasMovilidadDomicilio(preview.resultado().barrerasMovilidadDomicilio())
-                    .barrerasMovilidadExterior(preview.resultado().barrerasMovilidadExterior())
-                    .barrerasMovilidadTransporte(preview.resultado().barrerasMovilidadTransporte())
-                    .barrerasActividadFisica(preview.resultado().barrerasActividadFisica())
-                    .barrerasDispositivosAuxiliares(preview.resultado().barrerasDispositivosAuxiliares())
-                    .barrerasParticipacionSocial(preview.resultado().barrerasParticipacionSocial())
-                    .otrasBarreras(request.otrasBarreras())
-                    .interpretacion(preview.interpretacion())
-                    .descripcion(preview.descripcion())
-                    .build();
-
-            List<RespuestaBarrerasEntity> respuestasEntities = new ArrayList<>();
-            for (RespuestaItemDTO r : request.respuestas()) {
-                respuestasEntities.add(RespuestaBarrerasEntity.builder()
-                        .test(entity)
-                        .seccion(r.seccion())
-                        .valor(r.valor())
-                        .nota(r.nota() != null ? r.nota() : "")
-                        .build());
-            }
-            entity.setRespuestas(respuestasEntities);
-
-            TestBarrerasEntity guardado = testBarrerasRepository.save(entity);
+            Long idTest = guardarTestEnTransaccion(request, idGeriatra, preview);
 
             inbox.setEstado("done");
-            inbox.setIdTest(guardado.getIdTest());
+            inbox.setIdTest(idTest);
             inbox.setError(null);
-            inboxEventRepository.save(inbox);
+            inboxEventRepository.saveAndFlush(inbox);
 
-            log.info("Operacion {} procesada exitosamente. idTest: {}", idOperacion, guardado.getIdTest());
+            log.info("Operacion {} procesada exitosamente. idTest: {}", idOperacion, idTest);
 
-        } catch (Exception e) {
-            log.error("Error procesando operacion {}: {}", idOperacion, e.getMessage(), e);
+        } catch (IllegalArgumentException e) {
+            log.warn("Error de validacion de negocio procesando operacion {}: {}", idOperacion, e.getMessage());
             inbox.setEstado("failed");
-            inbox.setError(e.getMessage());
-            inboxEventRepository.save(inbox);
-            throw new RuntimeException("Fallo en procesamiento de test de barreras: " + e.getMessage(), e);
+            inbox.setError("Error de validacion en datos del test: " + e.getMessage());
+            inboxEventRepository.saveAndFlush(inbox);
+        } catch (Exception e) {
+            log.error("Error interno procesando operacion {}: {}", idOperacion, e.getMessage(), e);
+            inbox.setEstado("failed");
+            inbox.setError("No se pudo procesar la evaluacion debido a un error interno del servidor. Por favor intente nuevamente.");
+            inboxEventRepository.saveAndFlush(inbox);
+            throw new RuntimeException("Fallo en procesamiento de test de barreras (operacion " + idOperacion + ")", e);
         }
+    }
+
+    @Transactional
+    public Long guardarTestEnTransaccion(TestRequestDTO request, String idGeriatra, PreviewResponseDTO preview) {
+        TestBarrerasEntity entity = TestBarrerasEntity.builder()
+                .tipoTest("BARRERAS_ENTORNO")
+                .idPaciente(request.idPaciente())
+                .idGeriatra(idGeriatra)
+                .fechaCreacion(request.fechaCreacion())
+                .barrerasMovilidadDomicilio(preview.resultado().barrerasMovilidadDomicilio())
+                .barrerasMovilidadExterior(preview.resultado().barrerasMovilidadExterior())
+                .barrerasMovilidadTransporte(preview.resultado().barrerasMovilidadTransporte())
+                .barrerasActividadFisica(preview.resultado().barrerasActividadFisica())
+                .barrerasDispositivosAuxiliares(preview.resultado().barrerasDispositivosAuxiliares())
+                .barrerasParticipacionSocial(preview.resultado().barrerasParticipacionSocial())
+                .otrasBarreras(request.otrasBarreras())
+                .interpretacion(preview.interpretacion())
+                .descripcion(preview.descripcion())
+                .build();
+
+        List<RespuestaBarrerasEntity> respuestasEntities = new ArrayList<>();
+        for (RespuestaItemDTO r : request.respuestas()) {
+            respuestasEntities.add(RespuestaBarrerasEntity.builder()
+                    .test(entity)
+                    .seccion(r.seccion())
+                    .valor(r.valor())
+                    .nota(r.nota() != null ? r.nota() : "")
+                    .build());
+        }
+        entity.setRespuestas(respuestasEntities);
+
+        TestBarrerasEntity guardado = testBarrerasRepository.save(entity);
+        return guardado.getIdTest();
     }
 }

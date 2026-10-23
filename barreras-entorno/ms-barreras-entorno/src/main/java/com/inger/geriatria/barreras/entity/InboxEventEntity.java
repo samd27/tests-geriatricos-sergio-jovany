@@ -7,7 +7,9 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "inbox_events", indexes = {
-        @Index(name = "idx_estado_updated", columnList = "estado, updated_at")
+        @Index(name = "idx_estado_updated", columnList = "estado, updated_at"),
+        @Index(name = "idx_inbox_usuario", columnList = "id_usuario"),
+        @Index(name = "idx_inbox_paciente", columnList = "id_paciente")
 })
 @Getter
 @Setter
@@ -19,6 +21,12 @@ public class InboxEventEntity {
     @Id
     @Column(name = "id_operacion", length = 64)
     private String idOperacion;
+
+    @Column(name = "id_usuario", length = 50)
+    private String idUsuario;
+
+    @Column(name = "id_paciente", length = 20)
+    private String idPaciente;
 
     @Column(name = "estado", length = 20, nullable = false)
     @Builder.Default
