@@ -2,14 +2,17 @@ package com.inger.geriatria.barreras.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.inger.geriatria.barreras.domain.BarrerasBitmaskUtil;
 import com.inger.geriatria.barreras.domain.BarrerasCalculator;
 import com.inger.geriatria.barreras.domain.BarrerasValidator;
 import com.inger.geriatria.barreras.dto.request.RespuestaItemDTO;
 import com.inger.geriatria.barreras.dto.request.TestRequestDTO;
 import com.inger.geriatria.barreras.dto.response.*;
 import com.inger.geriatria.barreras.entity.InboxEventEntity;
+import com.inger.geriatria.barreras.entity.PacienteEntity;
 import com.inger.geriatria.barreras.entity.TestBarrerasEntity;
 import com.inger.geriatria.barreras.repository.InboxEventRepository;
+import com.inger.geriatria.barreras.repository.PacienteRepository;
 import com.inger.geriatria.barreras.repository.TestBarrerasRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,17 +35,16 @@ public class BarrerasService {
     private final BarrerasCalculator calculator;
     private final InboxEventRepository inboxEventRepository;
     private final TestBarrerasRepository testBarrerasRepository;
+    private final PacienteRepository pacienteRepository;
     private final BarrerasProducer producer;
     private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
-
-    public PreviewResponseDTO preview(TestRequestDTO request) {
-        validator.validar(request);
-        return calculator.calcular(request.respuestas(), request.otrasBarreras());
-    }
 
     @Transactional
     public OperationResponseDTO enqueue(TestRequestDTO request, String idGeriatra, String operacionHeader) {
         validator.validar(request);
+
+        // Cálculo inmediato del análisis clínico en memoria
+        PreviewResponseDTO analisis = calculator.calcular(request.respuestas(), request.otrasBarreras());
 
         String idOperacion = (operacionHeader != null && !operacionHeader.isBlank())
                 ? operacionHeader
@@ -77,7 +79,7 @@ public class BarrerasService {
                 producer.publicarOperacionCreacion(idOperacion, mensaje);
             }
 
-            return new OperationResponseDTO("accepted", idOperacion);
+            return new OperationResponseDTO("accepted", idOperacion, analisis);
         } catch (Exception e) {
             log.error("Error al encolar test de barreras: {}", e.getMessage(), e);
             throw new RuntimeException("Error encolando operacion: " + e.getMessage(), e);
@@ -106,7 +108,6 @@ public class BarrerasService {
         boolean tieneUsuario = inbox.getIdUsuario() != null && !inbox.getIdUsuario().isBlank();
         boolean tienePaciente = inbox.getIdPaciente() != null && !inbox.getIdPaciente().isBlank();
 
-        // Si el evento no tiene propietarios registrados (eventos previos migrados), permitir lectura
         if (!tieneUsuario && !tienePaciente) {
             return;
         }
@@ -129,7 +130,7 @@ public class BarrerasService {
     public Optional<TestDetalleResponseDTO> obtenerDetalle(Long idTest, String idPaciente, String idGeriatra) {
         Optional<TestBarrerasEntity> opt;
         if (idPaciente != null && !idPaciente.isBlank()) {
-            opt = testBarrerasRepository.findByIdTestAndIdPaciente(idTest, idPaciente);
+            opt = testBarrerasRepository.findByIdTestAndUidPaciente(idTest, idPaciente);
         } else if (idGeriatra != null && !idGeriatra.isBlank()) {
             opt = testBarrerasRepository.findByIdTestAndIdGeriatra(idTest, idGeriatra);
         } else {
@@ -141,19 +142,24 @@ public class BarrerasService {
                     t.isBarrerasMovilidadDomicilio(),
                     t.isBarrerasMovilidadExterior(),
                     t.isBarrerasMovilidadTransporte(),
-                    t.getBarrerasActividadFisica(),
-                    t.getBarrerasDispositivosAuxiliares(),
-                    t.getBarrerasParticipacionSocial(),
+                    t.isBarrerasActividadFisica() ? "PRESENCIA" : "AUSENCIA",
+                    t.isBarrerasDispositivosAuxiliares() ? "PRESENCIA" : "AUSENCIA",
+                    t.isBarrerasParticipacionSocial() ? "PRESENCIA" : "AUSENCIA",
                     t.getOtrasBarreras()
             );
 
-            List<RespuestaItemDTO> respuestas = t.getRespuestas().stream()
-                    .map(r -> new RespuestaItemDTO(r.getSeccion(), r.getValor(), r.getNota()))
-                    .toList();
+            // Reconstrucción transparente de las 47 respuestas vinculando las notas clínicas
+            java.util.Map<String, String> notasMap = BarrerasBitmaskUtil.parsearNotasJson(
+                    t.getNotasRespuestas(), objectMapper
+            );
+            List<RespuestaItemDTO> respuestas = BarrerasBitmaskUtil.fromBitmask(
+                    t.getRespuestasBinarias() != null ? t.getRespuestasBinarias() : 0L,
+                    notasMap
+            );
 
             return new TestDetalleResponseDTO(
                     t.getIdTest(),
-                    t.getIdPaciente(),
+                    t.getUidPaciente(),
                     t.getIdGeriatra(),
                     t.getFechaCreacion(),
                     resultado,
@@ -170,7 +176,7 @@ public class BarrerasService {
         int pageIndex = Math.max(0, page - 1);
         int pageSize = Math.min(Math.max(1, size), MAX_PAGE_SIZE);
         PageRequest pageRequest = PageRequest.of(pageIndex, pageSize);
-        Page<TestBarrerasEntity> tests = testBarrerasRepository.findByIdPacienteOrderByFechaCreacionDescIdTestDesc(idPaciente, pageRequest);
+        Page<TestBarrerasEntity> tests = testBarrerasRepository.findByUidPacienteOrderByFechaCreacionDescIdTestDesc(idPaciente, pageRequest);
 
         return tests.getContent().stream()
                 .map(t -> new HistorialItemDTO(
@@ -180,9 +186,37 @@ public class BarrerasService {
                         t.isBarrerasMovilidadDomicilio(),
                         t.isBarrerasMovilidadExterior(),
                         t.isBarrerasMovilidadTransporte(),
-                        t.getBarrerasActividadFisica(),
-                        t.getBarrerasDispositivosAuxiliares()
+                        t.isBarrerasActividadFisica() ? "PRESENCIA" : "AUSENCIA",
+                        t.isBarrerasDispositivosAuxiliares() ? "PRESENCIA" : "AUSENCIA"
                 ))
                 .toList();
+    }
+
+    /**
+     * Consulta el ID local secuencial del paciente y verifica si ya cuenta con historial en este servicio.
+     */
+    public PacienteInfoResponseDTO obtenerInfoPaciente(String uidPaciente) {
+        if (uidPaciente == null || uidPaciente.isBlank()) {
+            throw new IllegalArgumentException("El identificador del paciente no puede estar vacio");
+        }
+
+        Optional<PacienteEntity> pacienteOpt = pacienteRepository.findByUidPaciente(uidPaciente);
+        if (pacienteOpt.isPresent()) {
+            PacienteEntity paciente = pacienteOpt.get();
+            long total = testBarrerasRepository.countByIdPacienteLocal(paciente.getIdPacienteLocal());
+            return new PacienteInfoResponseDTO(
+                    paciente.getIdPacienteLocal(),
+                    paciente.getUidPaciente(),
+                    total > 0,
+                    total
+            );
+        } else {
+            return new PacienteInfoResponseDTO(
+                    null,
+                    uidPaciente,
+                    false,
+                    0L
+            );
+        }
     }
 }

@@ -83,16 +83,25 @@ export const PreguntaItem: React.FC<Props> = ({
       {/* Campo Desplegable de Observaciones */}
       {mostrarNota && (
         <div className="mt-3 pt-3 border-t border-[#DDD0BF] animate-fadeIn">
-          <label htmlFor={`nota-${id}`} className="block text-xs font-bold text-[#5C4331] mb-1">
-            Observaciones clínicas (opcional):
-          </label>
+          <div className="flex items-center justify-between mb-1">
+            <label htmlFor={`nota-${id}`} className="block text-xs font-bold text-[#5C4331]">
+              Observaciones clínicas (máx. 255 caracteres):
+            </label>
+            <span
+              className={`text-[11px] font-semibold tabular-nums ${
+                (nota?.length || 0) >= 240 ? 'text-[#B91C1C] font-bold' : 'text-[#8C7A6B]'
+              }`}
+            >
+              {nota?.length || 0}/255
+            </span>
+          </div>
           <input
             id={`nota-${id}`}
             type="text"
             maxLength={255}
             value={nota || ''}
-            onChange={(e) => onCambiarNota(id, e.target.value)}
-            placeholder="Escriba aquí detalles relevantes observados en el paciente..."
+            onChange={(e) => onCambiarNota(id, e.target.value.slice(0, 255))}
+            placeholder="Escriba aquí observaciones o detalles clínicos observados..."
             className="w-full px-3 py-2 text-sm bg-[#FAF7F2] border-2 border-[#B8A995] rounded-lg focus:bg-white focus:border-[#691C32] text-[#2B1D14] transition-colors outline-none"
           />
         </div>

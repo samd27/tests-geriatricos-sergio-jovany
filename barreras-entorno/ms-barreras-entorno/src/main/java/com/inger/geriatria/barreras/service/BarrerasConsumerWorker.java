@@ -1,17 +1,17 @@
 package com.inger.geriatria.barreras.service;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.inger.geriatria.barreras.domain.BarrerasBitmaskUtil;
 import com.inger.geriatria.barreras.domain.BarrerasCalculator;
 import com.inger.geriatria.barreras.domain.BarrerasValidator;
-import com.inger.geriatria.barreras.dto.request.RespuestaItemDTO;
 import com.inger.geriatria.barreras.dto.request.TestRequestDTO;
 import com.inger.geriatria.barreras.dto.response.PreviewResponseDTO;
 import com.inger.geriatria.barreras.entity.InboxEventEntity;
-import com.inger.geriatria.barreras.entity.RespuestaBarrerasEntity;
+import com.inger.geriatria.barreras.entity.PacienteEntity;
 import com.inger.geriatria.barreras.entity.TestBarrerasEntity;
 import com.inger.geriatria.barreras.repository.InboxEventRepository;
+import com.inger.geriatria.barreras.repository.PacienteRepository;
 import com.inger.geriatria.barreras.repository.TestBarrerasRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,8 +19,6 @@ import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 
 @Slf4j
@@ -30,6 +28,7 @@ public class BarrerasConsumerWorker {
 
     private final InboxEventRepository inboxEventRepository;
     private final TestBarrerasRepository testBarrerasRepository;
+    private final PacienteRepository pacienteRepository;
     private final BarrerasValidator validator;
     private final BarrerasCalculator calculator;
     private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
@@ -94,32 +93,42 @@ public class BarrerasConsumerWorker {
 
     @Transactional
     public Long guardarTestEnTransaccion(TestRequestDTO request, String idGeriatra, PreviewResponseDTO preview) {
+        // 1. Obtener o crear paciente local con ID autoincremental (1, 2, 3...)
+        PacienteEntity paciente = pacienteRepository.findByUidPaciente(request.idPaciente())
+                .orElseGet(() -> pacienteRepository.saveAndFlush(
+                        PacienteEntity.builder()
+                                .uidPaciente(request.idPaciente())
+                                .build()
+                ));
+
+        // 2. Codificar las 47 respuestas a una máscara de bits de 64 bits (BIGINT)
+        long respuestasMask = BarrerasBitmaskUtil.toBitmask(request.respuestas());
+
+        // 3. Extraer notas clínicas por pregunta en formato JSON compacto
+        String notasJson = BarrerasBitmaskUtil.extraerNotasJson(request.respuestas(), objectMapper);
+
+        boolean actividadFisica = "PRESENCIA".equalsIgnoreCase(preview.resultado().barrerasActividadFisica());
+        boolean dispositivos = "PRESENCIA".equalsIgnoreCase(preview.resultado().barrerasDispositivosAuxiliares());
+        boolean social = "PRESENCIA".equalsIgnoreCase(preview.resultado().barrerasParticipacionSocial());
+
         TestBarrerasEntity entity = TestBarrerasEntity.builder()
                 .tipoTest("BARRERAS_ENTORNO")
-                .idPaciente(request.idPaciente())
+                .idPacienteLocal(paciente.getIdPacienteLocal())
+                .uidPaciente(request.idPaciente())
                 .idGeriatra(idGeriatra)
                 .fechaCreacion(request.fechaCreacion())
+                .respuestasBinarias(respuestasMask)
+                .notasRespuestas(notasJson)
                 .barrerasMovilidadDomicilio(preview.resultado().barrerasMovilidadDomicilio())
                 .barrerasMovilidadExterior(preview.resultado().barrerasMovilidadExterior())
                 .barrerasMovilidadTransporte(preview.resultado().barrerasMovilidadTransporte())
-                .barrerasActividadFisica(preview.resultado().barrerasActividadFisica())
-                .barrerasDispositivosAuxiliares(preview.resultado().barrerasDispositivosAuxiliares())
-                .barrerasParticipacionSocial(preview.resultado().barrerasParticipacionSocial())
+                .barrerasActividadFisica(actividadFisica)
+                .barrerasDispositivosAuxiliares(dispositivos)
+                .barrerasParticipacionSocial(social)
                 .otrasBarreras(request.otrasBarreras())
                 .interpretacion(preview.interpretacion())
                 .descripcion(preview.descripcion())
                 .build();
-
-        List<RespuestaBarrerasEntity> respuestasEntities = new ArrayList<>();
-        for (RespuestaItemDTO r : request.respuestas()) {
-            respuestasEntities.add(RespuestaBarrerasEntity.builder()
-                    .test(entity)
-                    .seccion(r.seccion())
-                    .valor(r.valor())
-                    .nota(r.nota() != null ? r.nota() : "")
-                    .build());
-        }
-        entity.setRespuestas(respuestasEntities);
 
         TestBarrerasEntity guardado = testBarrerasRepository.save(entity);
         return guardado.getIdTest();

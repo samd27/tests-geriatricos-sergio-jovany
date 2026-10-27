@@ -11,6 +11,7 @@ interface MountProps {
   idGeriatra?: string;
   idPaciente?: string;
   token?: string;
+  modo?: 'form' | 'historial';
 }
 
 const rootsMap = new WeakMap<HTMLElement, ReactDOM.Root>();

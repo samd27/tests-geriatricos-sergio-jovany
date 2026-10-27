@@ -24,16 +24,6 @@ public class BarrerasRestController {
 
     private static final java.util.regex.Pattern OPERATION_ID_PATTERN = java.util.regex.Pattern.compile("^[a-zA-Z0-9_-]{1,64}$");
 
-    @PostMapping("/preview")
-    public ResponseEntity<PreviewResponseDTO> preview(
-            @Valid @RequestBody TestRequestDTO request,
-            @AuthenticationPrincipal Jwt jwt
-    ) {
-        validarRolEvaluador(jwt);
-        validarPacienteConToken(request.idPaciente(), jwt);
-        PreviewResponseDTO response = barrerasService.preview(request);
-        return ResponseEntity.ok(response);
-    }
 
     @PostMapping("/enqueue")
     public ResponseEntity<OperationResponseDTO> enqueue(
@@ -91,6 +81,16 @@ public class BarrerasRestController {
         validarPacienteConToken(idPaciente, jwt);
         List<HistorialItemDTO> list = barrerasService.obtenerHistorial(idPaciente, page, size);
         return ResponseEntity.ok(list);
+    }
+
+    @GetMapping({"/paciente/{idPaciente}/info", "/pacientes/{idPaciente}/info"})
+    public ResponseEntity<PacienteInfoResponseDTO> infoPaciente(
+            @PathVariable("idPaciente") String idPaciente,
+            @AuthenticationPrincipal Jwt jwt
+    ) {
+        validarPacienteConToken(idPaciente, jwt);
+        PacienteInfoResponseDTO info = barrerasService.obtenerInfoPaciente(idPaciente);
+        return ResponseEntity.ok(info);
     }
 
     private void validarRolEvaluador(Jwt jwt) {

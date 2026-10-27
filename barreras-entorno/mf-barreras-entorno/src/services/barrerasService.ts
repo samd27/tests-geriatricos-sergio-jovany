@@ -14,20 +14,6 @@ export class BarrerasApiService {
     return headers;
   }
 
-  static async obtenerPreview(payload: TestPayload, token: string): Promise<PreviewResponse> {
-    const res = await fetch(`${API_BASE}/api/tests/barreras-entorno/preview`, {
-      method: 'POST',
-      headers: this.getHeaders(token),
-      body: JSON.stringify(payload),
-    });
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ message: 'Error al obtener preview' }));
-      throw new Error(err.message || `Error HTTP ${res.status}`);
-    }
-
-    return res.json();
-  }
 
   static async encolarTest(payload: TestPayload, token: string, idempotencyKey: string): Promise<OperationResponse> {
     const res = await fetch(`${API_BASE}/api/tests/barreras-entorno/enqueue`, {
@@ -52,6 +38,34 @@ export class BarrerasApiService {
 
     if (!res.ok) {
       throw new Error(`Error HTTP ${res.status} al consultar estado`);
+    }
+
+    return res.json();
+  }
+
+  static async obtenerHistorial(idPaciente: string, token: string, page = 1, size = 50): Promise<import('../types/barreras.types').HistorialItem[]> {
+    const res = await fetch(`${API_BASE}/api/tests/barreras-entorno/pacientes/${idPaciente}/historial?page=${page}&size=${size}`, {
+      method: 'GET',
+      headers: this.getHeaders(token),
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ message: 'Error al consultar historial' }));
+      throw new Error(err.message || `Error HTTP ${res.status} al consultar historial`);
+    }
+
+    return res.json();
+  }
+
+  static async obtenerDetalle(idTest: number, token: string): Promise<import('../types/barreras.types').TestDetalleResponse> {
+    const res = await fetch(`${API_BASE}/api/tests/barreras-entorno/${idTest}`, {
+      method: 'GET',
+      headers: this.getHeaders(token),
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ message: 'Error al obtener detalle del test' }));
+      throw new Error(err.message || `Error HTTP ${res.status} al obtener detalle`);
     }
 
     return res.json();

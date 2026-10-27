@@ -1,6 +1,6 @@
 # Guía y Plantilla de Arquitectura: Creación de Nuevos Tests Geriátricos
 
-Este documento define la estructura estándar, convenciones de nombres, configuraciones críticas y pasos de integración para replicar con exactitud el patrón de arquitectura en futuros tests geriátricos (como SARC-F, MNA, Barthel, etc.) dentro del ecosistema INGER.
+Este documento define la estructura estándar, convenciones de nombres, configuraciones críticas, **requisitos innegociables de seguridad (OWASP API Security Top 10)** y pasos de integración para replicar con exactitud el patrón de arquitectura en futuros tests geriátricos (como SARC-F, MNA, Barthel, etc.) dentro del ecosistema INGER.
 
 ---
 
@@ -15,16 +15,26 @@ tests-geriatricos-sergio-jovany/
 │   │   ├── pom.xml
 │   │   ├── Dockerfile
 │   │   └── src/
-│   │       └── main/
-│   │           ├── java/com/inger/geriatria/<subpaquete>/
-│   │           └── resources/
-│   │               ├── application.yml
-│   │               └── db/migration/V1__crear_esquema_<nombre_test>.sql
+│   │       ├── main/
+│   │       │   ├── java/com/inger/geriatria/<subpaquete>/
+│   │       │   │   ├── config/          # SecurityConfig, RabbitMQConfig
+│   │       │   │   ├── controller/      # RestController con validaciones OWASP
+│   │       │   │   ├── domain/          # Calculator, Validator, Enums
+│   │       │   │   ├── dto/             # Records inmutables (request y response)
+│   │       │   │   ├── entity/          # TestEntity, RespuestaEntity, InboxEventEntity
+│   │       │   │   ├── repository/      # Consultas con aislamiento multi-tenant
+│   │       │   │   └── service/         # Lógica, Producer RabbitMQ, Consumer Worker
+│   │       │   └── resources/
+│   │       │       ├── application.yml  # Configuración segura y puertos
+│   │       │       └── db/migration/V1__crear_esquema_<nombre_test>.sql
+│   │       └── test/
+│   │           └── java/com/inger/geriatria/<subpaquete>/
+│   │               └── security/        # Tests unitarios de seguridad obligatorios
 │   │
 │   └── mf-<nombre-test>/         # Frontend: React 18 + TS + Webpack 5 Module Federation
 │       ├── package.json
 │       ├── webpack.config.js
-│       ├── Dockerfile
+│       ├── Dockerfile            # Nginx con cabeceras seguras y MIME types
 │       ├── tailwind.config.js
 │       └── src/
 │           ├── index.ts
@@ -36,7 +46,8 @@ tests-geriatricos-sergio-jovany/
 │
 ├── docker-compose.yml            # Orquestador con los servicios de cada test
 ├── abrir_test.py                 # Acceso rápido en navegador
-└── probar_flujo_completo.py      # Plantilla de validación E2E de los 5 endpoints
+├── probar_flujo_completo.py      # Plantilla de validación E2E de los 5 endpoints
+└── test_api_security_owasp.py    # Suite automatizada de verificación OWASP API Security
 ```
 
 ---
@@ -69,34 +80,46 @@ tests-geriatricos-sergio-jovany/
 - `com.mysql:mysql-connector-j`
 - `org.projectlombok:lombok`
 
-### 3.2 Seguridad JWT con Nimbus (Curva Elíptica ES256)
-El API Gateway del ecosistema firma con llaves EC (`secp256r1`). Dado que `NimbusJwtDecoder.withPublicKey(...)` solo acepta llaves RSA, se debe configurar un decodificador personalizado con `SingleKeyJWSKeySelector`:
+### 3.2 Contrato de los 5 Endpoints Obligatorios
+El controlador REST (`ms-<nombre-test>`) expone exactamente el siguiente conjunto estandarizado de endpoints:
 
-```java
-@Bean
-public JwtDecoder jwtDecoder() throws Exception {
-    String pem = Files.readString(Paths.get(jwtPublicKeyPath))
-            .replace("-----BEGIN PUBLIC KEY-----", "")
-            .replace("-----END PUBLIC KEY-----", "")
-            .replaceAll("\\s+", "");
-    byte[] decoded = Base64.getDecoder().decode(pem);
-    KeyFactory keyFactory = KeyFactory.getInstance("EC");
-    ECPublicKey publicKey = (ECPublicKey) keyFactory.generatePublic(new X509EncodedKeySpec(decoded));
+1. **`POST /api/<nombre-test>/enqueue` (Encolado asíncrono con análisis inmediato):**
+   - Valida la idempotencia (`X-Operation-Id` o cabecera `idempotency-key`).
+   - Ejecuta el cálculo clínico e interpretación directamente en memoria (`calculator.calcular(...)`).
+   - Persiste el evento en la tabla `inbox_event` en estado `received`.
+   - Publica a RabbitMQ tras confirmación transaccional (`afterCommit`).
+   - Retorna **HTTP 202 Accepted** con el identificador `operation_id` y el objeto `analisis` (`PreviewResponseDTO`) incluido directamente en el cuerpo (`OperationResponseDTO`).
+   - *Nota de arquitectura:* Al retornar el análisis clínico de inmediato en `/enqueue`, se elimina un viaje de red redundante hacia un endpoint `/preview` previo, agilizando el flujo del usuario. Si un cliente antiguo o interfaz requiere exclusivamente previsualizar en memoria sin persistir, puede conservarse `POST /preview` como cálculo complementario.
 
-    ConfigurableJWTProcessor<SecurityContext> jwtProcessor = new DefaultJWTProcessor<>();
-    jwtProcessor.setJWSKeySelector(new SingleKeyJWSKeySelector<>(JWSAlgorithm.ES256, publicKey));
-    return new NimbusJwtDecoder(jwtProcessor);
-}
-```
+2. **`GET /api/<nombre-test>/track/{operation_id}` (Rastreo de estado asíncrono):**
+   - Consulta el estado en `inbox_event` (`received`, `processing`, `done`, `failed`).
+   - Cuando el estado es `done`, expone el campo `idTest` generado por la base de datos.
+   - Aplica validación estricta de propiedad contra BOLA (solo el usuario o paciente creador pueden consultar su estado).
 
-### 3.3 Contrato de los 5 Endpoints Obligatorios
-El controlador REST debe exponer exactamente:
+3. **`GET /api/<nombre-test>/{idTest}` (Detalle completo del test):**
+   - Recupera la evaluación guardada, métricas clínicas, interpretación y reconstrucción de las respuestas individuales (decodificadas desde la máscara de bits y notas JSON).
+   - Valida pertenencia del test al paciente o al profesional médico asignado (anti-IDOR).
 
-1. `POST /api/<nombre-test>/preview`: Calcula la puntuación e interpretación sin persistir.
-2. `POST /api/<nombre-test>/enqueue`: Valida idempotencia (`idempotency-key`), guarda el evento en la tabla `inbox_event` en estado `PENDING`, publica a RabbitMQ tras confirmación de transacción (`afterCommit`) y devuelve HTTP 202 con `operation_id`.
-3. `GET /api/<nombre-test>/track/{operation_id}`: Consulta el estado en `inbox_event` (`pending`, `done`, `failed`). Al terminar, incluye `idTest`.
-4. `GET /api/<nombre-test>/{idTest}`: Detalle completo del test y sus respuestas guardadas.
-5. `GET /api/<nombre-test>/pacientes/{idPaciente}/historial`: Historial de evaluaciones ordenadas por fecha descendente (admitir también `/paciente/{idPaciente}/historial`).
+4. **`GET /api/<nombre-test>/paciente/{idPaciente}/historial` y `/pacientes/{idPaciente}/historial` (Historial cronológico):**
+   - Lista las evaluaciones históricas del paciente ordenadas descendentemente por fecha (`fechaCreacion DESC, idTest DESC`).
+   - Admite mapeo dual para compatibilidad con el Gateway y frontend (`/paciente/` y `/pacientes/`).
+   - Paginación acotada contra DoS con `MAX_PAGE_SIZE = 100` (`page`, `size`).
+   - Valida que el token autorice el acceso al `idPaciente` indicado (anti-BOLA).
+
+5. **`GET /api/<nombre-test>/paciente/{idPaciente}/info` y `/pacientes/{idPaciente}/info` (Metadatos y estado local del paciente):**
+   - Resuelve el identificador autonumérico local del paciente (`idPacienteLocal`) a partir de su UID global (`uidPaciente`).
+   - Informa si el paciente ya cuenta con evaluaciones previas (`tieneHistorial: boolean`) y el conteo total acumulado (`totalTests: long`).
+   - Admite mapeo dual (`/paciente/` y `/pacientes/`).
+   - Valida autorización en token (anti-BOLA).
+
+### 3.3 Optimización de Almacenamiento: Máscara de Bits y Tabla Pacientes
+Para garantizar alta escalabilidad y evitar la sobrecarga de tablas N:1 de respuestas:
+1. **Entidad y Tabla `pacientes`:**
+   Mapea el identificador global (`uid_paciente` tipo `VARCHAR(64) UNIQUE`, ej. `P-001`) a un identificador autonumérico secuencial (`id_paciente_local BIGINT AUTO_INCREMENT`), optimizando las búsquedas e índices relacionales.
+2. **Máscara de Bits (`respuestas_binarias BIGINT`):**
+   Almacena hasta 64 respuestas booleanas o dicotómicas en un solo campo numérico de 64 bits utilizando operaciones a nivel de bit (`1L << ordinal`), reduciendo en más del 90% el espacio de almacenamiento.
+3. **Notas Clínicas en JSON (`notas_respuestas TEXT`):**
+   Las observaciones o textos libres de preguntas específicas se almacenan serializadas en JSON (`{"SECCION_KEY": "Observación clínica"}`) en la misma fila del test, evitando tablas hijas innecesarias.
 
 ### 3.4 Patrón Transaccional Outbox / Inbox
 Para evitar condiciones de carrera donde RabbitMQ entrega el mensaje antes de que la transacción HTTP termine de hacer commit en MySQL:
@@ -111,9 +134,400 @@ TransactionSynchronizationManager.registerSynchronization(new TransactionSynchro
 
 ---
 
-## 4. Frontend: React 18 + Module Federation (`mf-<nombre-test>`)
+## 4. Estándar de Seguridad Obligatorio (OWASP API Security Top 10)
 
-### 4.1 Configuración de Webpack 5 (`webpack.config.js`)
+Cada microservicio maneja datos sensibles de salud geriátrica. Es **estrictamente obligatorio** aplicar los siguientes controles para mitigar las vulnerabilidades del OWASP API Security Top 10 (2023) y no repetir fallos de aislamiento o autenticación.
+
+### 4.1 Matriz de Seguridad y Reglas de Mitigación
+
+| Vulnerabilidad OWASP | Riesgo Clínico / Técnico | Regla de Implementación Obligatoria |
+| :--- | :--- | :--- |
+| **API1:2023 - BOLA / IDOR** | Un usuario o paciente consulta historiales, tests o estados de operaciones de otro paciente manipulando IDs en la URL. | 1. En `/historial` e `/info`: Comprobar que el claim `pac` del token coincida con `{idPaciente}` de la URL.<br>2. En `/track/{operation_id}`: `inbox_event` registra `id_usuario` e `id_paciente`. Solo el creador o el titular pueden consultar el estado (HTTP 403 si no coincide).<br>3. En `/{idTest}`: Consultar mediante `findByIdTestAndIdPaciente` o `findByIdTestAndIdGeriatra`. Jamás usar `findById(idTest)` abierto. |
+| **API2:2023 - Broken Authentication** | Tokens falsificados, expirados o sin validar audiencia/emisor; acceso anónimo a rutas clínicas. | Decodificador JWT con Nimbus usando curva elíptica **ES256**, validando obligatoriamente `iss` (`tests-geriatricos-auth`) y `aud` (`tests-geriatricos-api`). Sesión 100% `STATELESS`. Solo `/actuator/health` e `/info` son públicos. |
+| **API3:2023 - Broken Object Property (Mass Assignment)** | Inyección de campos como `idTest`, `estado`, o flags administrativas en el body de creación. | Usar **Java Records inmutables** en los Request DTOs. Jamás exponer Entidades JPA directamente en controladores ni aceptar identificadores autogenerados en peticiones POST. |
+| **API4:2023 - Unrestricted Resource Consumption (DoS)** | Consultas masivas (`size=999999`) que saturan la memoria del microservicio o textos gigantes que desbordan la BD. | 1. Acotar la paginación con `MAX_PAGE_SIZE = 100` mediante `Math.min(size, MAX_PAGE_SIZE)`.<br>2. Anotaciones Jakarta `@Size(max=255)` en campos de texto y `@Size(min=1, max=20)` en identificadores.<br>3. Expresión regular `^[a-zA-Z0-9_-]{1,64}$` en `operation_id` y cabeceras de correlación. |
+| **API5:2023 - Broken Function Level Authorization (BFLA)** | Pacientes con credenciales legítimas intentando registrar (`/enqueue`) evaluaciones médicas. | Método de guarda `validarRolEvaluador(jwt)`: Rechazar categóricamente con **HTTP 403 Forbidden** a usuarios con rol o prefijo de paciente (`P-`) en operaciones de registro. Solo permitir roles `GERIATRA`, `MEDICO`, `ADMIN` o prefijos `G-`, `MED-`, `DOC-`. |
+| **API7:2023 - Server-Side Request Forgery (SSRF) & Inyecciones** | Cadenas con URLs locales (ej. metadata AWS/Docker) o inyección SQL en parámetros de búsqueda. | Consultas parametrizadas con Spring Data JPA. Tratar cualquier campo de texto libre estrictamente como texto plano sanitizado, sin resolución DNS ni peticiones de red salientes. |
+| **API8:2023 - Security Misconfiguration** | Cabeceras permisivas (`Access-Control-Allow-Origin: *` con credenciales), Clickjacking, o fugas de stack traces en HTTP 500. | CORS estricto limitado a patrones de origen conocidos. Cabeceras `X-Content-Type-Options: nosniff` y `X-Frame-Options: DENY`. Manejador global `@ExceptionHandler` que enmascara fallos no controlados sin exponer detalles de la base de datos ni stack traces. |
+| **API9:2023 - Improper Inventory Management** | Exposición indebida de endpoints de diagnóstico con información de memoria, variables de entorno o beans. | Configurar `management.endpoints.web.exposure.include: health,info`. Endpoints sensibles como `/actuator/env`, `/heapdump` y `/beans` deben permanecer deshabilitados y ocultos. |
+| **API10:2023 - Unsafe Consumption of Asynchronous Queues** | Procesamiento duplicado de mensajes, mensajes venenosos que saturan RabbitMQ o publicaciones fallidas. | 1. Idempotencia estricta por `operation_id` en tabla `inbox_event`.<br>2. Publicación atómica tras confirmación transaccional (`afterCommit`).<br>3. Política de reintentos acotada (máximo 3 intentos con backoff) y `default-requeue-rejected: false` para evitar bucles infinitos. |
+
+---
+
+### 4.2 Configuración Completa de Spring Security (`SecurityConfig.java`)
+
+```java
+package com.inger.geriatria.<subpaquete>.config;
+
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.proc.SecurityContext;
+import com.nimbusds.jose.proc.SingleKeyJWSKeySelector;
+import com.nimbusds.jwt.proc.DefaultJWTProcessor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.jwt.*;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import java.io.File;
+import java.nio.file.Files;
+import java.security.KeyFactory;
+import java.security.interfaces.ECPublicKey;
+import java.security.spec.X509EncodedKeySpec;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.Collection;
+import java.util.List;
+
+@Configuration
+@EnableWebSecurity
+@EnableMethodSecurity(prePostEnabled = true)
+public class SecurityConfig {
+
+    @Value("${app.jwt.public-key-path:/run/secrets/public/jwt_public.pem}")
+    private String publicKeyPath;
+
+    @Value("${app.jwt.issuer:tests-geriatricos-auth}")
+    private String expectedIssuer;
+
+    @Value("${app.jwt.audience:tests-geriatricos-api}")
+    private String expectedAudience;
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        http
+                .csrf(AbstractHttpConfigurer::disable)
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .headers(headers -> headers
+                        .frameOptions(frame -> frame.deny())
+                        .contentTypeOptions(content -> {})
+                )
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/actuator/health", "/actuator/info").permitAll()
+                        .anyRequest().authenticated()
+                )
+                .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt
+                        .decoder(jwtDecoder())
+                        .jwtAuthenticationConverter(jwtAuthenticationConverter())
+                ));
+
+        return http.build();
+    }
+
+    @Bean
+    public JwtAuthenticationConverter jwtAuthenticationConverter() {
+        JwtGrantedAuthoritiesConverter defaultAuthoritiesConverter = new JwtGrantedAuthoritiesConverter();
+
+        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
+        converter.setJwtGrantedAuthoritiesConverter(jwt -> {
+            Collection<GrantedAuthority> authorities = new ArrayList<>(defaultAuthoritiesConverter.convert(jwt));
+
+            Object rolesClaim = jwt.getClaims().get("roles");
+            if (rolesClaim instanceof List<?> list) {
+                for (Object r : list) {
+                    if (r != null) {
+                        String role = r.toString().toUpperCase();
+                        authorities.add(new SimpleGrantedAuthority(role.startsWith("ROLE_") ? role : "ROLE_" + role));
+                    }
+                }
+            } else if (rolesClaim instanceof String str) {
+                for (String r : str.split("[,\\s]+")) {
+                    if (!r.isBlank()) {
+                        String role = r.toUpperCase();
+                        authorities.add(new SimpleGrantedAuthority(role.startsWith("ROLE_") ? role : "ROLE_" + role));
+                    }
+                }
+            }
+
+            String singleRole = jwt.getClaimAsString("role");
+            if (singleRole != null && !singleRole.isBlank()) {
+                String role = singleRole.toUpperCase();
+                authorities.add(new SimpleGrantedAuthority(role.startsWith("ROLE_") ? role : "ROLE_" + role));
+            }
+
+            // Inferencia de roles por prefijo de identidad del sujeto
+            String subject = jwt.getSubject();
+            if (subject != null && subject.toUpperCase().startsWith("G-")) {
+                authorities.add(new SimpleGrantedAuthority("ROLE_GERIATRA"));
+            } else if (subject != null && subject.toUpperCase().startsWith("P-")) {
+                authorities.add(new SimpleGrantedAuthority("ROLE_PACIENTE"));
+            }
+
+            return authorities;
+        });
+
+        return converter;
+    }
+
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration configuration = new CorsConfiguration();
+        configuration.setAllowedOriginPatterns(List.of("http://localhost:*", "http://127.0.0.1:*"));
+        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        configuration.setAllowedHeaders(List.of("*"));
+        configuration.setAllowCredentials(true);
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", configuration);
+        return source;
+    }
+
+    @Bean
+    public JwtDecoder jwtDecoder() {
+        try {
+            File keyFile = new File(publicKeyPath);
+            if (!keyFile.exists()) {
+                keyFile = new File("../tests-geriatricos-microservicios/backend/secrets/public/jwt_public.pem");
+            }
+
+            if (keyFile.exists()) {
+                String pem = Files.readString(keyFile.toPath())
+                        .replace("-----BEGIN PUBLIC KEY-----", "")
+                        .replace("-----END PUBLIC KEY-----", "")
+                        .replaceAll("\\s+", "");
+                byte[] encoded = Base64.getDecoder().decode(pem);
+                KeyFactory keyFactory = KeyFactory.getInstance("EC");
+                ECPublicKey publicKey = (ECPublicKey) keyFactory.generatePublic(new X509EncodedKeySpec(encoded));
+
+                DefaultJWTProcessor<SecurityContext> jwtProcessor = new DefaultJWTProcessor<>();
+                jwtProcessor.setJWSKeySelector(new SingleKeyJWSKeySelector<>(JWSAlgorithm.ES256, publicKey));
+
+                NimbusJwtDecoder decoder = new NimbusJwtDecoder(jwtProcessor);
+
+                OAuth2TokenValidator<Jwt> withIssuer = JwtValidators.createDefaultWithIssuer(expectedIssuer);
+                OAuth2TokenValidator<Jwt> withAudience = new JwtClaimValidator<List<String>>(
+                        JwtClaimNames.AUD,
+                        aud -> aud != null && aud.contains(expectedAudience)
+                );
+                decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(withIssuer, withAudience));
+
+                return decoder;
+            }
+        } catch (Exception e) {
+            // Permitir arranque condicional en tests
+        }
+
+        return token -> {
+            throw new org.springframework.security.oauth2.jwt.JwtException("Llave publica ES256 no encontrada en " + publicKeyPath);
+        };
+    }
+}
+```
+
+---
+
+### 4.3 Métodos de Validación de Seguridad en el Controlador REST
+
+El controlador REST del microservicio debe incorporar los siguientes métodos de comprobación y gestión de excepciones:
+
+```java
+private static final java.util.regex.Pattern OPERATION_ID_PATTERN = java.util.regex.Pattern.compile("^[a-zA-Z0-9_-]{1,64}$");
+
+// API5:2023 - BFLA: Rechaza a pacientes en operaciones de registro clínico (/enqueue)
+private void validarRolEvaluador(Jwt jwt) {
+    if (jwt != null) {
+        String subject = jwt.getSubject();
+        List<String> roles = extraerRoles(jwt);
+
+        boolean esGeriatraOAdmin = roles.stream().anyMatch(r ->
+                r.equalsIgnoreCase("GERIATRA") || r.equalsIgnoreCase("ROLE_GERIATRA") ||
+                r.equalsIgnoreCase("MEDICO") || r.equalsIgnoreCase("ROLE_MEDICO") ||
+                r.equalsIgnoreCase("ADMIN") || r.equalsIgnoreCase("ROLE_ADMIN")
+        );
+
+        boolean tienePrefijoGeriatra = subject != null && (
+                subject.toUpperCase().startsWith("G-") ||
+                subject.toUpperCase().startsWith("MED-") ||
+                subject.toUpperCase().startsWith("DOC-")
+        );
+
+        boolean esPaciente = (subject != null && subject.toUpperCase().startsWith("P-")) ||
+                roles.stream().anyMatch(r -> r.equalsIgnoreCase("PACIENTE") || r.equalsIgnoreCase("ROLE_PACIENTE"));
+
+        if (esPaciente && !esGeriatraOAdmin) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Los pacientes no están autorizados para registrar evaluaciones clínicas"
+            );
+        }
+
+        if (!tienePrefijoGeriatra && !esGeriatraOAdmin && (subject == null || subject.isBlank())) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Identidad de evaluador inválida para registrar evaluaciones"
+            );
+        }
+    }
+}
+
+// API1:2023 - BOLA: Asegura que el llamante solo acceda al paciente autorizado en su token
+private void validarPacienteConToken(String idPaciente, Jwt jwt) {
+    if (jwt == null) return;
+
+    String tokenPaciente = jwt.getClaimAsString("pac");
+    String subject = jwt.getSubject();
+    List<String> roles = extraerRoles(jwt);
+
+    // 1. Si el token está delimitado con el claim "pac", debe coincidir exactamente
+    if (tokenPaciente != null && !tokenPaciente.isBlank() && !tokenPaciente.equalsIgnoreCase(idPaciente)) {
+        throw new org.springframework.security.access.AccessDeniedException(
+                "El token no autoriza al paciente indicado: " + idPaciente
+        );
+    }
+
+    // 2. Si el llamante tiene identidad de paciente, no puede acceder a otros pacientes
+    boolean esPaciente = (subject != null && subject.toUpperCase().startsWith("P-")) ||
+            roles.stream().anyMatch(r -> r.equalsIgnoreCase("PACIENTE") || r.equalsIgnoreCase("ROLE_PACIENTE"));
+
+    if (esPaciente) {
+        String idPacienteToken = (tokenPaciente != null && !tokenPaciente.isBlank()) ? tokenPaciente : subject;
+        if (idPacienteToken != null && !idPacienteToken.equalsIgnoreCase(idPaciente)) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Acceso denegado: un paciente solo puede consultar o gestionar su propia información"
+            );
+        }
+    }
+}
+
+// API8:2023 - Manejo seguro de errores sin fugar información interna ni stack traces
+@ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+public ResponseEntity<Map<String, String>> handleAccessDenied(org.springframework.security.access.AccessDeniedException e) {
+    return ResponseEntity.status(HttpStatus.FORBIDDEN)
+            .body(Map.of("error", "Acceso denegado", "message", e.getMessage()));
+}
+
+@ExceptionHandler(Exception.class)
+public ResponseEntity<Map<String, String>> handleGeneralException(Exception e) {
+    log.error("Error interno no controlado en controlador REST: {}", e.getMessage(), e);
+    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+            .body(Map.of(
+                    "error", "Error interno del servidor",
+                    "message", "Ocurrió un error inesperado al procesar la solicitud. Por favor contacte al administrador."
+            ));
+}
+```
+
+---
+
+### 4.4 Aislamiento Multi-Tenant en Consultas de Datos (Anti-BOLA en Servicio y Repositorio)
+
+En la capa de persistencia (`Service` y `Repository`), **jamás** se debe buscar una entidad clínica solo por su `idTest`:
+
+```java
+// Repositorio JPA: Consultas acotadas por identidad
+@Repository
+public interface TestRepository extends JpaRepository<TestEntity, Long> {
+    Optional<TestEntity> findByIdTestAndIdPaciente(Long idTest, String idPaciente);
+    Optional<TestEntity> findByIdTestAndIdGeriatra(Long idTest, String idGeriatra);
+    Page<TestEntity> findByIdPacienteOrderByFechaCreacionDescIdTestDesc(String idPaciente, Pageable pageable);
+}
+```
+
+Y en el servicio, la validación de propiedad en el seguimiento asíncrono (`/track/{operation_id}`):
+
+```java
+public TrackResponseDTO track(String idOperacion, String callerSubject, String callerPaciente) {
+    return inboxEventRepository.findByIdOperacion(idOperacion)
+            .map(inbox -> {
+                validarAccesoOperacion(inbox, callerSubject, callerPaciente);
+                return new TrackResponseDTO(inbox.getEstado(), inbox.getError(), inbox.getIdOperacion(), inbox.getIdTest());
+            })
+            .orElse(new TrackResponseDTO("received", null, idOperacion, null));
+}
+
+private void validarAccesoOperacion(InboxEventEntity inbox, String callerSubject, String callerPaciente) {
+    boolean tieneUsuario = inbox.getIdUsuario() != null && !inbox.getIdUsuario().isBlank();
+    boolean tienePaciente = inbox.getIdPaciente() != null && !inbox.getIdPaciente().isBlank();
+
+    if (!tieneUsuario && !tienePaciente) return; // Compatibilidad con eventos históricos
+
+    boolean coincideUsuario = callerSubject != null && tieneUsuario && callerSubject.equalsIgnoreCase(inbox.getIdUsuario());
+    boolean coincidePaciente = tienePaciente && (
+            (callerPaciente != null && callerPaciente.equalsIgnoreCase(inbox.getIdPaciente())) ||
+            (callerSubject != null && callerSubject.equalsIgnoreCase(inbox.getIdPaciente()))
+    );
+
+    if (!coincideUsuario && !coincidePaciente) {
+        throw new AccessDeniedException("No tiene autorización para consultar el estado de la operación: " + inbox.getIdOperacion());
+    }
+}
+```
+
+---
+
+### 4.5 Protección Anti-DoS y Límites de Consumo (`MAX_PAGE_SIZE`)
+
+```java
+public static final int MAX_PAGE_SIZE = 100;
+
+public List<HistorialItemDTO> obtenerHistorial(String idPaciente, int page, int size) {
+    int pageIndex = Math.max(0, page - 1);
+    int pageSize = Math.min(Math.max(1, size), MAX_PAGE_SIZE); // Previene DoS por size descomunal
+    PageRequest pageRequest = PageRequest.of(pageIndex, pageSize);
+    Page<TestEntity> tests = testRepository.findByIdPacienteOrderByFechaCreacionDescIdTestDesc(idPaciente, pageRequest);
+    return tests.getContent().stream().map(this::toHistorialItemDTO).toList();
+}
+```
+
+---
+
+### 4.6 DTOs Inmutables y Validación Estricta con Jakarta
+
+```java
+public record TestRequestDTO(
+        @NotBlank(message = "El campo 'idPaciente' es obligatorio")
+        @Size(min = 1, max = 20, message = "idPaciente debe tener entre 1 y 20 caracteres")
+        String idPaciente,
+
+        @NotNull(message = "El campo 'fechaCreacion' es obligatorio")
+        LocalDate fechaCreacion,
+
+        @Size(max = 255, message = "El campo de observaciones no puede exceder 255 caracteres")
+        String observaciones,
+
+        @NotEmpty(message = "La lista de respuestas no puede estar vacía")
+        @Valid
+        List<RespuestaItemDTO> respuestas
+) {}
+```
+
+---
+
+### 4.7 Configuración Segura de Actuator (`application.yml`)
+
+```yaml
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info  # Solo exponer endpoints inocuos
+  endpoint:
+    health:
+      show-details: when-authorized
+```
+
+---
+
+## 5. Frontend: React 18 + Module Federation (`mf-<nombre-test>`)
+
+### 5.1 Buenas Prácticas de Seguridad en el Frontend
+1. **Manejo de Tokens en Memoria:** El token JWT se recibe mediante las props del componente `mount({ idGeriatra, idPaciente, token })` provisto por el Shell Angular (`AuthService`). **Nunca** almacenes el token JWT en `localStorage` o `sessionStorage` sin cifrar, ni lo expongas en los parámetros de la URL del navegador.
+2. **Sanitización de Salidas:** En React, renderiza texto utilizando JSX estándar (`<span>{item.texto}</span>`). Está terminantemente prohibido usar `dangerouslySetInnerHTML` con datos provistos por el usuario o respuestas de la API.
+3. **Cabeceras HTTP en Nginx:** Configurar en el contenedor Nginx cabeceras para prevenir caching de credenciales y tipos MIME estrictos.
+
+### 5.2 Configuración de Webpack 5 (`webpack.config.js`)
 Para ser compatible con el Shell de Angular 16 (`@angular-architects/module-federation`), el microfrontend **debe** compilarse como un módulo ES estándar:
 
 ```javascript
@@ -169,13 +583,13 @@ module.exports = {
     headers: {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, PATCH, OPTIONS',
-      'Access-Control-Allow-Headers': 'X-Requested-With, content-type, Authorization, idempotency-key',
+      'Access-Control-Allow-Headers': 'X-Requested-With, content-type, Authorization, idempotency-key, X-Operation-Id',
     },
   },
 };
 ```
 
-### 4.2 Punto de Montaje (`src/mount.tsx`)
+### 5.3 Punto de Montaje (`src/mount.tsx`)
 ```typescript
 if (typeof window !== 'undefined' && !(window as any).process) {
   (window as any).process = { env: { NODE_ENV: 'production' } };
@@ -218,7 +632,7 @@ export const unmount = (element: HTMLElement) => {
 };
 ```
 
-### 4.3 Servidor de Producción Nginx (`Dockerfile`)
+### 5.4 Servidor de Producción Nginx (`Dockerfile`)
 El contenedor Nginx debe declarar explícitamente los tipos MIME y deshabilitar caché para `remoteEntry.js`:
 
 ```dockerfile
@@ -244,7 +658,7 @@ RUN echo 'server { \
         try_files $uri $uri/ /index.html; \
         add_header Access-Control-Allow-Origin *; \
         add_header Access-Control-Allow-Methods "GET, POST, OPTIONS"; \
-        add_header Access-Control-Allow-Headers "Content-Type, Authorization, idempotency-key"; \
+        add_header Access-Control-Allow-Headers "Content-Type, Authorization, idempotency-key, X-Operation-Id"; \
         add_header Cache-Control "no-store, no-cache, must-revalidate"; \
     } \
 }' > /etc/nginx/conf.d/default.conf
@@ -255,7 +669,7 @@ CMD ["nginx", "-g", "daemon off;"]
 
 ---
 
-## 5. Checklist de Integración en el Ecosistema Base
+## 6. Checklist de Integración en el Ecosistema Base
 
 Cuando crees un nuevo test, debes realizar estas 5 conexiones en `tests-geriatricos-microservicios`:
 
@@ -267,11 +681,11 @@ Cuando crees un nuevo test, debes realizar estas 5 conexiones en `tests-geriatri
 2. Agregar las rutas del microservicio en `RUTAS_SERVICIOS`:
    ```python
    '<nombre-test>': {
-       'preview': '/api/<nombre-test>/preview',
        'enqueue': '/api/<nombre-test>/enqueue',
        'track': '/api/<nombre-test>/track/{operation_id}',
        'detalle': '/api/<nombre-test>/{idTest}',
        'historial': '/api/<nombre-test>/pacientes/{idPaciente}/historial',
+       'info': '/api/<nombre-test>/paciente/{idPaciente}/info',
    },
    ```
 
@@ -364,7 +778,27 @@ Agregar a `ESCALAS_SOPORTADAS`:
 
 ---
 
-## 6. Prompt para Dar Instrucciones al Agente de IA
+## 7. Verificación de Seguridad y Pruebas Automatizadas
+
+Cada microservicio nuevo **debe** incluir pruebas automatizadas de seguridad que certifiquen el cumplimiento del estándar:
+
+### 7.1 Batería de Pruebas Unitarias JUnit 5 (`src/test/java/.../security/`)
+- `testEnqueueRechazaPaciente()`: Comprueba que un token con rol `PACIENTE` recibe `403 Forbidden` al invocar `/enqueue` (BFLA).
+- `testHistorialRechazaPacienteAjeno()`: Comprueba que si el claim `pac` o el sujeto no coincide con `{idPaciente}`, se bloquea el acceso con `403 Forbidden` en `/historial` e `/info` (BOLA).
+- `testTrackDeniegaUsuarioAjeno()`: Comprueba que una consulta a `/track/{operation_id}` realizada con un token que no pertenece al usuario ni al paciente creador devuelve `403 Forbidden`.
+- `testHistorialLimitaTamanioMaximo()`: Comprueba que `obtenerHistorial("P-001", 1, 999999)` limita la consulta a `MAX_PAGE_SIZE = 100` registros (Anti-DoS).
+- `testEvitaBolaEnDetalle()`: Comprueba que `obtenerDetalle(idTest, idPaciente)` no devuelve registros si el test no pertenece al paciente indicado.
+
+### 7.2 Validación con la Suite OWASP (`test_api_security_owasp.py`)
+Ejecuta la suite contra el nuevo microservicio ajustando la URL o puerto:
+```bash
+python test_api_security_owasp.py
+```
+Deben pasar con `[PASS]` todas las pruebas de BOLA, Autenticación ES256, Mass Assignment, Cota Anti-DoS (size=999999), BFLA, SSRF, Headers y Actuator.
+
+---
+
+## 8. Prompt para Dar Instrucciones al Agente de IA
 
 Cuando vayas a solicitar el desarrollo de un nuevo test, puedes copiar y pegar la siguiente plantilla de prompt:
 
@@ -373,7 +807,7 @@ Actúa como Arquitecto de Software y Desarrollador Full-Stack Senior en Spring B
 
 ### Objetivo:
 Desarrollar el nuevo test geriátrico: [NOMBRE DEL TEST, ej. "SARC-F: Tamizaje de Sarcopenia"]
-Sigue estrictamente la plantilla de arquitectura documentada en `PLANTILLA_NUEVO_TEST.md`.
+Sigue estrictamente la plantilla de arquitectura y seguridad documentada en `PLANTILLA_NUEVO_TEST.md`.
 
 ### Parámetros asignados:
 - Slug del test: `[ej. sarc-f]`
@@ -391,10 +825,27 @@ Crea todo dentro de una nueva carpeta:
 ### Requisitos clínicos específicos:
 [Aquí describe las preguntas, secciones, valores numéricos y reglas de corte de la guía INGER].
 
+### Requisitos de Seguridad Innegociables (OWASP API Security Top 10):
+1. **Autenticación Nimbus ES256:** Decodificador con `SingleKeyJWSKeySelector` (curva `secp256r1`), validación estricta de `iss` (`tests-geriatricos-auth`) y `aud` (`tests-geriatricos-api`).
+2. **Protección Anti-BOLA / IDOR:** 
+   - En `/historial` e `/info`, validar que el claim `pac` del token coincida con `{idPaciente}` de la URL.
+   - En `/track/{operation_id}`, validar que quien consulta sea el `id_usuario` o `id_paciente` registrado en `inbox_event`.
+   - En `/{idTest}`, buscar en base de datos mediante `findByIdTestAndIdPaciente` o `findByIdTestAndIdGeriatra` (nunca `findById` abierto).
+3. **Protección Anti-BFLA:**
+   - Pacientes (rol `PACIENTE` o sujeto `P-xxx`) tienen bloqueado con HTTP 403 el acceso a `/enqueue`.
+4. **Protección Anti-DoS y Validación:**
+   - Techo estricto de paginación en historial: `MAX_PAGE_SIZE = 100`.
+   - Records inmutables para Request DTOs, con anotaciones `@Size(max=255)`, `@NotBlank`, `@Valid`.
+   - Validación regex en `operation_id`: `^[a-zA-Z0-9_-]{1,64}$`.
+5. **Hardening y Configuración:**
+   - Manejador `@ExceptionHandler` que enmascare errores 500 sin fugar stack traces.
+   - Headers `X-Content-Type-Options: nosniff` y `X-Frame-Options: DENY`.
+   - Actuator restringido exclusivamente a `health,info`.
+
 ### Pasos de entrega:
-1. Microservicio en Spring Boot 3 (Java 21) con los 5 endpoints obligatorios (`/preview`, `/enqueue`, `/track`, `/{idTest}`, `/pacientes/{idPaciente}/historial`), validación Nimbus ES256 y migración Flyway.
+1. Microservicio en Spring Boot 3 (Java 21) con los 5 endpoints obligatorios (`/enqueue` con análisis clínico inmediato en `OperationResponseDTO`, `/track`, `/{idTest}`, `/pacientes/{idPaciente}/historial`, `/paciente/{idPaciente}/info`), validación Nimbus ES256, persistencia compacta (máscara de bits + tabla pacientes), migración Flyway y suite completa de tests de seguridad JUnit.
 2. Microfrontend en React 18 con Module Federation (`outputModule: true`, `library: { type: 'module' }`, polyfill de `process`) y componentes táctiles (48px tap targets).
 3. Actualización de `docker-compose.yml`.
 4. Integración completa en el ecosistema (`gateway`, `manifest.json`, `app-routing.module.ts`, `sesion.component.ts`).
-5. Script de prueba E2E validando los 5 endpoints al 100%.
+5. Scripts de prueba E2E (`probar_flujo_completo.py`) y de seguridad OWASP (`test_api_security_owasp.py`) pasando al 100%.
 ```

@@ -11,10 +11,17 @@ import java.util.Optional;
 @Repository
 public interface TestBarrerasRepository extends JpaRepository<TestBarrerasEntity, Long> {
 
-    Page<TestBarrerasEntity> findByIdPacienteOrderByFechaCreacionDescIdTestDesc(String idPaciente, Pageable pageable);
+    Page<TestBarrerasEntity> findByUidPacienteOrderByFechaCreacionDescIdTestDesc(String uidPaciente, Pageable pageable);
 
-    Optional<TestBarrerasEntity> findByIdTestAndIdPaciente(Long idTest, String idPaciente);
+    Page<TestBarrerasEntity> findByIdPacienteLocalOrderByFechaCreacionDescIdTestDesc(Long idPacienteLocal, Pageable pageable);
+
+    Optional<TestBarrerasEntity> findByIdTestAndUidPaciente(Long idTest, String uidPaciente);
 
     Optional<TestBarrerasEntity> findByIdTestAndIdGeriatra(Long idTest, String idGeriatra);
-}
 
+    long countByIdPacienteLocal(Long idPacienteLocal);
+
+    long countByUidPaciente(String uidPaciente);
+
+    boolean existsByIdPacienteLocal(Long idPacienteLocal);
+}

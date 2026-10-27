@@ -67,3 +67,13 @@ graphify-out/
 .archify/
 archify/
 
+# Documentación técnica generada y artefactos Word/Office
+*.docx
+*.doc
+*.pptx
+Documentacion*
+generar_documentacion_*.py
+
+# Pruebas de rendimiento y carga k6
+k6/
+ejecutar_k6.ps1

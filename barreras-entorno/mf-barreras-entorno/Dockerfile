@@ -27,6 +27,7 @@ RUN echo 'server { \
         add_header Access-Control-Allow-Origin *; \
         add_header Access-Control-Allow-Methods "GET, POST, OPTIONS"; \
         add_header Access-Control-Allow-Headers "Content-Type, Authorization"; \
+        add_header Cache-Control "no-cache, no-store, must-revalidate" always; \
         add_header X-Frame-Options "SAMEORIGIN" always; \
         add_header X-Content-Type-Options "nosniff" always; \
         add_header Referrer-Policy "strict-origin-when-cross-origin" always; \

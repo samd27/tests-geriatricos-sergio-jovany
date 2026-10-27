@@ -13,7 +13,7 @@ module.exports = {
     outputModule: true,
   },
   output: {
-    publicPath: `http://localhost:${port}/`,
+    publicPath: 'auto',
     scriptType: 'module',
     filename: '[name].js',
     chunkFilename: '[name].js',

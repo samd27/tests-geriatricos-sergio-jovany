@@ -92,9 +92,9 @@ def run_tests():
     # ----------------------------------------------------
     # API2:2023 - Broken Authentication
     # ----------------------------------------------------
-    # Caso 2.1: Petición sin token en /preview
+    # Caso 2.1: Petición sin token en /enqueue
     status_2_1, _, _ = request_http(
-        f"{TARGET_URL}/api/barreras-entorno/preview",
+        f"{TARGET_URL}/api/barreras-entorno/enqueue",
         method="POST",
         data=payload_valid
     )
@@ -118,14 +118,15 @@ def run_tests():
     payload_mass_assignment["idTest"] = 999999
     payload_mass_assignment["tipoTest"] = "SUPER_ADMIN_TEST"
     payload_mass_assignment["isAdmin"] = True
+    op_id_ma = f"sec-ma-{int(time.time())}"
     status_3, _, body_3 = request_http(
-        f"{TARGET_URL}/api/barreras-entorno/preview",
+        f"{TARGET_URL}/api/barreras-entorno/enqueue",
         method="POST",
-        headers={"Authorization": f"Bearer {token_geriatra_p1}"},
+        headers={"Authorization": f"Bearer {token_geriatra_p1}", "X-Operation-Id": op_id_ma},
         data=payload_mass_assignment
     )
-    # El cálculo preview no debe reflejar o permitir inyección de idTest ni campos administrativos
-    passed_3 = (status_3 == 200 and "SUPER_ADMIN" not in body_3)
+    # El cálculo y respuesta no debe reflejar o permitir inyección de idTest ni campos administrativos
+    passed_3 = (status_3 in (200, 202) and "SUPER_ADMIN" not in body_3)
     print_result("API3:2023", "Protección contra Mass Assignment en DTO inmutable", passed_3,
                  f"HTTP Status: {status_3}, DTO ignora propiedades ajenas")
 
@@ -145,10 +146,11 @@ def run_tests():
     # Carga de texto excesiva en otrasBarreras (>255 caracteres)
     payload_overflow = dict(payload_valid)
     payload_overflow["otrasBarreras"] = "A" * 500
+    op_id_dos = f"sec-dos-{int(time.time())}"
     status_4_2, _, body_4_2 = request_http(
-        f"{TARGET_URL}/api/barreras-entorno/preview",
+        f"{TARGET_URL}/api/barreras-entorno/enqueue",
         method="POST",
-        headers={"Authorization": f"Bearer {token_geriatra_p1}"},
+        headers={"Authorization": f"Bearer {token_geriatra_p1}", "X-Operation-Id": op_id_dos},
         data=payload_overflow
     )
     passed_4_2 = (status_4_2 == 400)
@@ -175,13 +177,14 @@ def run_tests():
     # Comprobar que URLs en campos de texto no ejecuten peticiones salientes
     payload_ssrf = dict(payload_valid)
     payload_ssrf["otrasBarreras"] = "http://169.254.169.254/latest/meta-data/"
+    op_id_ssrf = f"sec-ssrf-{int(time.time())}"
     status_7, _, _ = request_http(
-        f"{TARGET_URL}/api/barreras-entorno/preview",
+        f"{TARGET_URL}/api/barreras-entorno/enqueue",
         method="POST",
-        headers={"Authorization": f"Bearer {token_geriatra_p1}"},
+        headers={"Authorization": f"Bearer {token_geriatra_p1}", "X-Operation-Id": op_id_ssrf},
         data=payload_ssrf
     )
-    passed_7 = (status_7 == 200) # Se procesa como texto plano seguro
+    passed_7 = (status_7 in (200, 202)) # Se procesa como texto plano seguro
     print_result("API7:2023", "Resistencia a SSRF en campos de texto libre", passed_7,
                  f"El backend procesa la cadena como literal sin invocar resolución de red")
 

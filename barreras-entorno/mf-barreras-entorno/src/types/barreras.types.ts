@@ -45,6 +45,7 @@ export interface PreviewResponse {
 export interface OperationResponse {
   status: string;
   operation_id: string;
+  analisis?: PreviewResponse;
 }
 
 export interface TrackResponse {
@@ -52,4 +53,30 @@ export interface TrackResponse {
   error: string | null;
   operation_id: string;
   idTest: number | null;
+}
+
+export interface HistorialItem {
+  idTest: number;
+  fechaCreacion: string;
+  interpretacion: string;
+  barrerasMovilidadDomicilio: boolean;
+  barrerasMovilidadExterior: boolean;
+  barrerasMovilidadTransporte: boolean;
+  barrerasActividadFisica: string;
+  barrerasDispositivosAuxiliares: string;
+}
+
+export interface TestDetalleResponse {
+  idTest: number;
+  idPaciente: string;
+  idGeriatra: string;
+  fechaCreacion: string;
+  resultado: ResultadoDetalle;
+  interpretacion: string;
+  descripcion: string;
+  respuestas: {
+    seccion: string;
+    valor: number;
+    nota?: string;
+  }[];
 }

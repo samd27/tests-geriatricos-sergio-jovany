@@ -7,6 +7,7 @@ import com.inger.geriatria.barreras.dto.response.TrackResponseDTO;
 import com.inger.geriatria.barreras.entity.InboxEventEntity;
 import com.inger.geriatria.barreras.entity.TestBarrerasEntity;
 import com.inger.geriatria.barreras.repository.InboxEventRepository;
+import com.inger.geriatria.barreras.repository.PacienteRepository;
 import com.inger.geriatria.barreras.repository.TestBarrerasRepository;
 import com.inger.geriatria.barreras.service.BarrerasProducer;
 import com.inger.geriatria.barreras.service.BarrerasService;
@@ -45,6 +46,9 @@ class BarrerasSecurityTest {
     private TestBarrerasRepository testBarrerasRepository;
 
     @Mock
+    private PacienteRepository pacienteRepository;
+
+    @Mock
     private BarrerasProducer producer;
 
     private BarrerasService barrerasService;
@@ -56,6 +60,7 @@ class BarrerasSecurityTest {
                 calculator,
                 inboxEventRepository,
                 testBarrerasRepository,
+                pacienteRepository,
                 producer
         );
     }
@@ -64,10 +69,9 @@ class BarrerasSecurityTest {
     @DisplayName("SEC-01: Evita BOLA/IDOR cuando paciente intenta consultar test ajeno")
     void testEvitaBolaPacienteAjeno() {
         Long idTest = 100L;
-        String idPacienteAutenticado = "P-001";
         String idPacienteAjeno = "P-002";
 
-        when(testBarrerasRepository.findByIdTestAndIdPaciente(idTest, idPacienteAjeno))
+        when(testBarrerasRepository.findByIdTestAndUidPaciente(idTest, idPacienteAjeno))
                 .thenReturn(Optional.empty());
 
         Optional<TestDetalleResponseDTO> resultado = barrerasService.obtenerDetalle(idTest, idPacienteAjeno, null);
@@ -84,18 +88,19 @@ class BarrerasSecurityTest {
 
         TestBarrerasEntity entity = TestBarrerasEntity.builder()
                 .idTest(idTest)
-                .idPaciente(idPaciente)
+                .idPacienteLocal(1L)
+                .uidPaciente(idPaciente)
                 .idGeriatra("G-010")
                 .fechaCreacion(LocalDate.now())
-                .barrerasActividadFisica("PRESENCIA")
-                .barrerasDispositivosAuxiliares("AUSENCIA")
-                .barrerasParticipacionSocial("PRESENCIA")
+                .respuestasBinarias(0L)
+                .barrerasActividadFisica(true)
+                .barrerasDispositivosAuxiliares(false)
+                .barrerasParticipacionSocial(true)
                 .interpretacion("Presencia de barreras")
                 .descripcion("Detalle")
-                .respuestas(new ArrayList<>())
                 .build();
 
-        when(testBarrerasRepository.findByIdTestAndIdPaciente(idTest, idPaciente))
+        when(testBarrerasRepository.findByIdTestAndUidPaciente(idTest, idPaciente))
                 .thenReturn(Optional.of(entity));
 
         Optional<TestDetalleResponseDTO> resultado = barrerasService.obtenerDetalle(idTest, idPaciente, null);
@@ -216,7 +221,7 @@ class BarrerasSecurityTest {
         Page<TestBarrerasEntity> emptyPage = new PageImpl<>(new ArrayList<>());
 
         ArgumentCaptor<PageRequest> pageRequestCaptor = ArgumentCaptor.forClass(PageRequest.class);
-        when(testBarrerasRepository.findByIdPacienteOrderByFechaCreacionDescIdTestDesc(eq(idPaciente), pageRequestCaptor.capture()))
+        when(testBarrerasRepository.findByUidPacienteOrderByFechaCreacionDescIdTestDesc(eq(idPaciente), pageRequestCaptor.capture()))
                 .thenReturn(emptyPage);
 
         barrerasService.obtenerHistorial(idPaciente, 1, 999999);
