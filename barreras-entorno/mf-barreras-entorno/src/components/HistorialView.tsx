@@ -15,12 +15,13 @@ import {
   Bus,
   Footprints,
   Activity,
+  Users,
   X,
   FileText
 } from 'lucide-react';
 import { BarrerasApiService } from '../services/barrerasService';
 import { HistorialItem, TestDetalleResponse } from '../types/barreras.types';
-import { CATALOGO_DIMENSIONES } from '../data/catalogoPreguntas';
+import { CATALOGO_DIMENSIONES, esPreguntaConBarrera } from '../data/catalogoPreguntas';
 
 interface HistorialViewProps {
   idPaciente: string;
@@ -41,6 +42,23 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
 
   const [testSeleccionado, setTestSeleccionado] = useState<TestDetalleResponse | null>(null);
   const [cargandoDetalle, setCargandoDetalle] = useState<boolean>(false);
+  const [detallesMap, setDetallesMap] = useState<Record<number, TestDetalleResponse>>({});
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && testSeleccionado) {
+        setTestSeleccionado(null);
+      }
+    };
+    if (testSeleccionado) {
+      window.addEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = 'hidden';
+    }
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = '';
+    };
+  }, [testSeleccionado]);
 
   const cargarHistorial = async () => {
     try {
@@ -48,6 +66,19 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
       setError(null);
       const data = await BarrerasApiService.obtenerHistorial(idPaciente, token);
       setHistorial(data || []);
+      if (data && data.length > 0) {
+        Promise.allSettled(
+          data.slice(0, 15).map((item) => BarrerasApiService.obtenerDetalle(item.idTest, token))
+        ).then((results) => {
+          const map: Record<number, TestDetalleResponse> = {};
+          results.forEach((res) => {
+            if (res.status === 'fulfilled' && res.value) {
+              map[res.value.idTest] = res.value;
+            }
+          });
+          setDetallesMap((prev) => ({ ...prev, ...map }));
+        });
+      }
     } catch (err: any) {
       console.error('Error al cargar historial:', err);
       setError(err.message || 'No se pudo cargar el historial del paciente');
@@ -90,6 +121,36 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
       clase: 'bg-[#DCFCE7] text-[#166534] border-[#86EFAC]',
       icono: ShieldCheck,
     };
+  };
+
+  const tienePresenciaBarreras = (item: HistorialItem) => {
+    return (
+      Boolean(item.barrerasMovilidadDomicilio) ||
+      Boolean(item.barrerasMovilidadExterior) ||
+      Boolean(item.barrerasMovilidadTransporte) ||
+      item.barrerasActividadFisica === 'PRESENCIA' ||
+      item.barrerasDispositivosAuxiliares === 'PRESENCIA' ||
+      (item.interpretacion || '').toLowerCase().includes('presencia')
+    );
+  };
+
+  const getIconoDimension = (dimId: string) => {
+    switch (dimId) {
+      case 'domicilio':
+        return Home;
+      case 'exterior':
+        return Footprints;
+      case 'actividad_fisica':
+        return Activity;
+      case 'social':
+        return Users;
+      case 'transporte':
+        return Bus;
+      case 'auxiliares':
+        return ShieldAlert;
+      default:
+        return FileText;
+    }
   };
 
   return (
@@ -206,9 +267,12 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
                 <span className="text-[11px] font-extrabold text-[#7B4D29] uppercase tracking-wider block">
                   Última Valoración
                 </span>
-                <p className="text-base sm:text-lg font-extrabold text-[#2B1D14] mt-1">
-                  📅 {historial[0]?.fechaCreacion || '—'}
-                </p>
+                <div className="flex items-center gap-2 mt-1.5">
+                  <Calendar className="w-4 h-4 text-[#7B4D29] shrink-0" aria-hidden="true" />
+                  <p className="text-base sm:text-lg font-bold text-[#2B1D14]">
+                    {historial[0]?.fechaCreacion || 'Sin registros'}
+                  </p>
+                </div>
                 <span className="text-xs text-[#6A5648] mt-0.5 block">
                   Evaluación más reciente
                 </span>
@@ -300,85 +364,31 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
               </div>
 
               {historial.map((item) => {
-                const badge = getBadgeInterpretacion(item.interpretacion);
+                const hayBarreras = tienePresenciaBarreras(item);
+                const badge = getBadgeInterpretacion(
+                  hayBarreras ? 'presencia' : 'ausencia'
+                );
                 const IconoBadge = badge.icono;
 
                 return (
                   <div
                     key={item.idTest}
-                    className="bg-[#FAF7F2] rounded-xl border-2 border-[#D5C9B8] p-5 shadow-sm transition-all hover:border-[#8D5B36] hover:shadow-md"
+                    className="bg-[#FAF7F2] rounded-xl border-2 border-[#D5C9B8] p-4 sm:p-5 shadow-sm transition-all hover:border-[#8D5B36] hover:shadow-md"
                   >
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                      {/* Columna Izquierda: Identificador y Diagnóstico */}
-                      <div className="space-y-2.5 flex-1">
-                        <div className="flex items-center gap-2.5 flex-wrap">
-                          <span className="font-mono text-xs font-extrabold bg-[#EDE6DC] text-[#3C2415] px-2.5 py-1 rounded-md border border-[#C9BBA7]">
-                            Test #{item.idTest}
-                          </span>
-                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2B1D14] bg-white border border-[#D5C9B8] px-2.5 py-1 rounded-md">
-                            <Calendar className="w-3.5 h-3.5 text-[#7B4D29]" />
-                            {item.fechaCreacion}
-                          </span>
-                          <span className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-md border ${badge.clase}`}>
-                            <IconoBadge className="w-3.5 h-3.5 shrink-0" />
-                            {item.interpretacion}
-                          </span>
-                        </div>
-
-                        {/* Fila de Dimensiones Clínicas */}
-                        <div className="flex flex-wrap gap-2 pt-1 text-xs">
-                          {/* Domicilio */}
-                          <span
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md font-bold border ${
-                              item.barrerasMovilidadDomicilio
-                                ? 'bg-[#FEF3C7] text-[#92400E] border-[#FCD34D]'
-                                : 'bg-[#DCFCE7] text-[#166534] border-[#86EFAC]'
-                            }`}
-                          >
-                            <Home className="w-3.5 h-3.5" />
-                            Domicilio: {item.barrerasMovilidadDomicilio ? 'Con Barreras' : 'Sin Barreras'}
-                          </span>
-
-                          {/* Exterior */}
-                          <span
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md font-bold border ${
-                              item.barrerasMovilidadExterior
-                                ? 'bg-[#FEF3C7] text-[#92400E] border-[#FCD34D]'
-                                : 'bg-[#DCFCE7] text-[#166534] border-[#86EFAC]'
-                            }`}
-                          >
-                            <Footprints className="w-3.5 h-3.5" />
-                            Exterior: {item.barrerasMovilidadExterior ? 'Con Barreras' : 'Sin Barreras'}
-                          </span>
-
-                          {/* Transporte */}
-                          <span
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md font-bold border ${
-                              item.barrerasMovilidadTransporte
-                                ? 'bg-[#FEF3C7] text-[#92400E] border-[#FCD34D]'
-                                : 'bg-[#DCFCE7] text-[#166534] border-[#86EFAC]'
-                            }`}
-                          >
-                            <Bus className="w-3.5 h-3.5" />
-                            Transporte: {item.barrerasMovilidadTransporte ? 'Con Barreras' : 'Accesible'}
-                          </span>
-
-                          {/* Actividad Física */}
-                          {item.barrerasActividadFisica && (
-                            <span className="inline-flex items-center gap-1 bg-white text-[#3C2415] border border-[#DDD0BF] px-2.5 py-1 rounded-md font-bold">
-                              <Activity className="w-3.5 h-3.5 text-[#7B4D29]" />
-                              Act. Física: {item.barrerasActividadFisica}
-                            </span>
-                          )}
-
-                          {/* Dispositivos Auxiliares */}
-                          {item.barrerasDispositivosAuxiliares && (
-                            <span className="inline-flex items-center gap-1 bg-white text-[#3C2415] border border-[#DDD0BF] px-2.5 py-1 rounded-md font-bold">
-                              <ShieldAlert className="w-3.5 h-3.5 text-[#7B4D29]" />
-                              Disp. Auxiliares: {item.barrerasDispositivosAuxiliares}
-                            </span>
-                          )}
-                        </div>
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      {/* Información Principal: Test, Fecha y Estado de Barreras */}
+                      <div className="flex items-center gap-2.5 flex-wrap">
+                        <span className="font-mono text-xs font-bold bg-[#EDE6DC] text-[#3C2415] px-2.5 py-1 rounded-md border border-[#C9BBA7]">
+                          Test #{item.idTest}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2B1D14] bg-white border border-[#D5C9B8] px-2.5 py-1 rounded-md">
+                          <Calendar className="w-3.5 h-3.5 text-[#7B4D29]" aria-hidden="true" />
+                          {item.fechaCreacion}
+                        </span>
+                        <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-md border ${badge.clase}`}>
+                          <IconoBadge className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          {hayBarreras ? 'Presencia de barreras' : 'Sin presencia de barreras'}
+                        </span>
                       </div>
 
                       {/* Botón Acción Ver Detalle */}
@@ -387,11 +397,11 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
                           type="button"
                           onClick={() => abrirDetalle(item.idTest)}
                           disabled={cargandoDetalle}
-                          className="tap-target w-full sm:w-auto px-4 py-2 bg-[#FAF7F2] hover:bg-[#F3ECE1] border border-[#B38E5D] text-[#3C2415] rounded-lg text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-[0.98] cursor-pointer"
+                          className="tap-target w-full sm:w-auto px-4 py-2 bg-[#FAF7F2] hover:bg-[#F3ECE1] border border-[#B38E5D] text-[#3C2415] rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-[0.98] cursor-pointer"
                           title={`Consultar desglose completo del test #${item.idTest}`}
                         >
                           <span>Ver Detalle Completo</span>
-                          <ChevronRight className="w-4 h-4 text-[#7B4D29]" />
+                          <ChevronRight className="w-4 h-4 text-[#7B4D29]" aria-hidden="true" />
                         </button>
                       </div>
                     </div>
@@ -425,24 +435,30 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
         <div
           role="dialog"
           aria-modal="true"
+          aria-labelledby="modal-historial-titulo"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setTestSeleccionado(null);
+            }
+          }}
           className="fixed inset-0 z-50 overflow-y-auto bg-[#2B1D14]/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-fadeIn"
         >
-          <div className="bg-[#FAF7F2] rounded-2xl shadow-2xl border-2 border-[#8D5B36] max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden">
-            {/* Modal Header Pleca Café */}
-            <div className="bg-[#3C2415] text-[#FAF7F2] px-5 py-4 border-b-2 border-[#B38E5D] flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-[#5A3A25] border border-[#C8AD8D] flex items-center justify-center shrink-0">
-                  <FileText className="w-5 h-5 text-[#FAF7F2]" />
+          <div className="bg-[#FAF7F2] rounded-2xl shadow-2xl border border-[#DDD0BF] max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+            {/* Cabecera del Modal (Mismo diseño institucional que Resultado Clínico Preliminar) */}
+            <div className="p-4 sm:p-5 border-b border-[#DDD0BF] flex items-center justify-between gap-3 bg-[#FAF7F2] sticky top-0 z-10">
+              <div className="flex items-center gap-3 min-w-0 pr-1">
+                <div className="p-2.5 rounded-xl border border-[#D5C9B8] bg-[#EDE6DC] text-[#7B4D29] flex items-center justify-center shadow-xs shrink-0">
+                  <FileText className="w-5 h-5 text-[#7B4D29]" aria-hidden="true" />
                 </div>
-                <div>
-                  <h3 className="text-base sm:text-lg font-extrabold text-white">
+                <div className="min-w-0">
+                  <h3 id="modal-historial-titulo" className="text-base sm:text-lg font-bold text-[#2B1D14] tracking-tight leading-snug break-words">
                     Detalle de Evaluación #{testSeleccionado.idTest}
                   </h3>
-                  <p className="text-xs text-[#D6C2A9] font-medium">
-                    Paciente: <strong className="text-white">{testSeleccionado.idPaciente}</strong> • Fecha:{' '}
-                    <strong className="text-white">{testSeleccionado.fechaCreacion}</strong>
+                  <p className="text-xs text-[#6A5648] leading-normal break-words">
+                    Paciente: <strong className="font-semibold text-[#2B1D14]">{testSeleccionado.idPaciente}</strong> • Fecha:{' '}
+                    <strong className="font-semibold text-[#2B1D14]">{testSeleccionado.fechaCreacion}</strong>
                     {testSeleccionado.idGeriatra && (
-                      <span> • Evaluador: <strong className="text-white">{testSeleccionado.idGeriatra}</strong></span>
+                      <span> • Evaluador: <strong className="font-semibold text-[#2B1D14]">{testSeleccionado.idGeriatra}</strong></span>
                     )}
                   </p>
                 </div>
@@ -451,8 +467,8 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
               <button
                 type="button"
                 onClick={() => setTestSeleccionado(null)}
-                className="tap-target p-2 text-[#E5D5C0] hover:text-white hover:bg-[#5A3A25] rounded-lg transition-colors cursor-pointer"
                 aria-label="Cerrar modal de detalle"
+                className="tap-target p-2 text-[#6A5648] hover:text-[#2B1D14] hover:bg-[#EDE6DC] rounded-lg cursor-pointer transition-colors flex items-center justify-center shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -460,73 +476,124 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
 
             {/* Modal Body */}
             <div className="p-5 sm:p-6 overflow-y-auto space-y-6">
-              {/* Interpretación Clínica */}
-              <div className="p-4 bg-white rounded-xl border-2 border-[#DDD0BF] shadow-xs">
-                <span className="text-xs font-extrabold text-[#7B4D29] uppercase tracking-wider block mb-1">
-                  Interpretación Diagnóstica
-                </span>
-                <p className="text-base font-extrabold text-[#2B1D14] mb-1.5">
-                  {testSeleccionado.interpretacion}
-                </p>
-                <p className="text-xs sm:text-sm text-[#5C4331] leading-relaxed">
-                  {testSeleccionado.descripcion}
-                </p>
-              </div>
-
-              {/* Desglose por Dimensión */}
-              <div>
-                <h4 className="text-xs sm:text-sm font-extrabold text-[#7B4D29] uppercase tracking-wider mb-3">
-                  Respuestas del Instrumento EC0964
-                </h4>
-
-                <div className="border-2 border-[#DDD0BF] rounded-xl overflow-hidden divide-y divide-[#DDD0BF] bg-white">
-                  {testSeleccionado.respuestas && testSeleccionado.respuestas.length > 0 ? (
-                    testSeleccionado.respuestas.map((resp, idx) => {
-                      let preguntaTexto = resp.seccion;
-                      for (const sec of CATALOGO_DIMENSIONES) {
-                        const encontrada = sec.preguntas.find((p: any) => p.id === resp.seccion);
-                        if (encontrada) {
-                          preguntaTexto = `${sec.titulo} — ${encontrada.texto}`;
-                          break;
-                        }
-                      }
-
-                      return (
-                        <div
-                          key={idx}
-                          className="p-3.5 flex items-start justify-between text-xs hover:bg-[#FAF7F2] transition-colors gap-3"
-                        >
-                          <div className="flex-1 pr-2">
-                            <span className="font-semibold text-[#2B1D14] block leading-relaxed">
-                              {preguntaTexto}
-                            </span>
-                            {resp.nota && (
-                              <span className="text-[#7B5E43] italic block mt-0.5">
-                                Nota clínica: {resp.nota}
-                              </span>
-                            )}
-                          </div>
-
-                          <span
-                            className={`px-3 py-1 rounded-md font-extrabold uppercase tracking-wider shrink-0 border ${
-                              resp.valor === 1
-                                ? 'bg-[#FEF3C7] text-[#92400E] border-[#FCD34D]'
-                                : resp.valor === 0
-                                ? 'bg-[#DCFCE7] text-[#166534] border-[#86EFAC]'
-                                : 'bg-[#EFE8DC] text-[#3C2415] border-[#C4B5A0]'
-                            }`}
-                          >
-                            {resp.valor === 1 ? 'Sí / Con Barrera' : resp.valor === 0 ? 'No / Sin Barrera' : 'N/A'}
-                          </span>
-                        </div>
-                      );
-                    })
-                  ) : (
-                    <div className="p-6 text-center text-[#6A5648] text-xs">
-                      No hay respuestas detalladas para esta evaluación.
-                    </div>
-                  )}
+              {/* Desglose Organizado por Áreas Clínicas */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between pb-1 border-b border-[#DDD0BF]">
+                  <h4 className="text-xs sm:text-sm font-extrabold text-[#7B4D29] uppercase tracking-wider">
+                    Desglose de Preguntas por Área (EC0964)
+                  </h4>
+                  <span className="text-xs text-[#6A5648] font-medium">
+                    {testSeleccionado.respuestas?.length || 0} reactivos evaluados
+                  </span>
                 </div>
+
+                {CATALOGO_DIMENSIONES.map((dim) => {
+                  const respuestasArea = (testSeleccionado.respuestas || []).filter((r) =>
+                    dim.preguntas.some((p) => p.id === r.seccion)
+                  );
+
+                  if (respuestasArea.length === 0) return null;
+
+                  const totalPreguntasArea = respuestasArea.length;
+                  const barrerasArea = respuestasArea.filter((r) =>
+                    esPreguntaConBarrera(r.seccion, r.valor)
+                  ).length;
+                  const DimIcon = getIconoDimension(dim.id);
+
+                  return (
+                    <div
+                      key={dim.id}
+                      className="bg-white rounded-xl border-2 border-[#DDD0BF] overflow-hidden shadow-xs"
+                    >
+                      {/* Cabecera del Área con Recuento (ej. 3/5) */}
+                      <div className="bg-[#FAF7F2] px-4 py-3 border-b-2 border-[#DDD0BF] flex items-center justify-between flex-wrap gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-8 h-8 rounded-lg bg-[#EFE8DC] border border-[#D5C9B8] flex items-center justify-center shrink-0">
+                            <DimIcon className="w-4 h-4 text-[#7B4D29]" aria-hidden="true" />
+                          </div>
+                          <div className="min-w-0">
+                            <h5 className="text-xs sm:text-sm font-bold text-[#2B1D14] truncate">
+                              {dim.titulo}
+                            </h5>
+                            <p className="text-[11px] text-[#6A5648] hidden sm:block truncate">
+                              {dim.descripcion}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Recuento por Área */}
+                        <span
+                          className={`px-2.5 py-1 rounded-md text-xs font-bold shrink-0 border ${
+                            barrerasArea > 0
+                              ? 'bg-[#FEF3C7] text-[#92400E] border-[#FCD34D]'
+                              : 'bg-[#DCFCE7] text-[#166534] border-[#86EFAC]'
+                          }`}
+                        >
+                          {barrerasArea}/{totalPreguntasArea} {barrerasArea === 1 ? 'barrera' : 'barreras'}
+                        </span>
+                      </div>
+
+                      {/* Lista de Preguntas del Área */}
+                      <div className="divide-y divide-[#EFE8DC]">
+                        {respuestasArea.map((resp, pIdx) => {
+                          const config = dim.preguntas.find((p) => p.id === resp.seccion);
+                          const textoPregunta = config?.texto || resp.seccion;
+                          const tieneBarrera = esPreguntaConBarrera(resp.seccion, resp.valor);
+
+                          return (
+                            <div
+                              key={pIdx}
+                              className="p-3.5 flex items-start justify-between text-xs hover:bg-[#FDFBF7] transition-colors gap-3"
+                            >
+                              <div className="flex-1 pr-2">
+                                <span className="font-semibold text-[#2B1D14] block leading-relaxed">
+                                  <span className="font-bold text-[#7B4D29] mr-1.5">{pIdx + 1}.</span>
+                                  {textoPregunta}
+                                </span>
+                                {resp.nota && (
+                                  <span className="text-[#7B5E43] italic block mt-1 text-[11px]">
+                                    Nota clínica: {resp.nota}
+                                  </span>
+                                )}
+                              </div>
+
+                              <span
+                                className={`px-2.5 py-0.5 rounded-md text-xs font-semibold shrink-0 border ${
+                                  tieneBarrera
+                                    ? 'bg-[#FEF3C7] text-[#92400E] border-[#FCD34D]'
+                                    : resp.valor === -1
+                                    ? 'bg-[#EFE8DC] text-[#3C2415] border-[#C4B5A0]'
+                                    : 'bg-[#DCFCE7] text-[#166534] border-[#86EFAC]'
+                                }`}
+                              >
+                                {tieneBarrera ? 'Con barrera' : resp.valor === -1 ? 'No aplica' : 'Sin barrera'}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {/* Observaciones Adicionales si existen */}
+                {testSeleccionado.resultado?.otrasBarreras && testSeleccionado.resultado.otrasBarreras.trim().length > 0 && (
+                  <div className="p-4 bg-white rounded-xl border-2 border-[#DDD0BF]">
+                    <span className="text-xs font-bold text-[#7B4D29] uppercase tracking-wider block mb-1">
+                      Otras Barreras Reportadas
+                    </span>
+                    <p className="text-xs sm:text-sm text-[#2B1D14] leading-relaxed">
+                      {testSeleccionado.resultado.otrasBarreras}
+                    </p>
+                  </div>
+                )}
+
+                {/* Si no hubo ninguna respuesta */}
+                {(!testSeleccionado.respuestas || testSeleccionado.respuestas.length === 0) && (
+                  <div className="p-6 text-center text-[#6A5648] text-xs bg-white rounded-xl border-2 border-[#DDD0BF]">
+                    No hay respuestas detalladas para esta evaluación.
+                  </div>
+                )}
               </div>
             </div>
 

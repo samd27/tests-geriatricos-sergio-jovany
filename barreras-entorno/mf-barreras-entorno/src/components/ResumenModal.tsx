@@ -13,9 +13,11 @@ import {
   History
 } from 'lucide-react';
 import { PreviewResponse } from '../types/barreras.types';
+import { CATALOGO_DIMENSIONES, esPreguntaConBarrera } from '../data/catalogoPreguntas';
 
 interface Props {
   datos: PreviewResponse;
+  respuestas?: Record<string, number>;
   onCerrar: () => void;
   onVerHistorial?: () => void;
 }
@@ -23,7 +25,7 @@ interface Props {
 const ELEMENTOS_FOCALIZABLES_SELECTOR = 
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export const ResumenModal: React.FC<Props> = React.memo(({ datos, onCerrar, onVerHistorial }) => {
+export const ResumenModal: React.FC<Props> = React.memo(({ datos, respuestas, onCerrar, onVerHistorial }) => {
   const { resultado, interpretacion, descripcion } = datos;
   const modalRef = useRef<HTMLDivElement>(null);
 
@@ -31,36 +33,42 @@ export const ResumenModal: React.FC<Props> = React.memo(({ datos, onCerrar, onVe
   const dimensiones = useMemo(() => [
     {
       id: 'domicilio',
+      catalogoId: 'domicilio',
       titulo: 'Movilidad en Domicilio',
       icono: Home,
       tieneBarrera: Boolean(resultado.barrerasMovilidadDomicilio),
     },
     {
       id: 'exterior',
+      catalogoId: 'exterior',
       titulo: 'Movilidad Exterior',
       icono: Footprints,
       tieneBarrera: Boolean(resultado.barrerasMovilidadExterior),
     },
     {
       id: 'transporte',
+      catalogoId: 'transporte',
       titulo: 'Transporte Público',
       icono: Bus,
       tieneBarrera: Boolean(resultado.barrerasMovilidadTransporte),
     },
     {
       id: 'actividad',
+      catalogoId: 'actividad_fisica',
       titulo: 'Actividad Física',
       icono: Activity,
       tieneBarrera: resultado.barrerasActividadFisica === 'PRESENCIA',
     },
     {
       id: 'dispositivos',
+      catalogoId: 'auxiliares',
       titulo: 'Dispositivos Auxiliares',
       icono: ShieldAlert,
       tieneBarrera: resultado.barrerasDispositivosAuxiliares === 'PRESENCIA',
     },
     {
       id: 'social',
+      catalogoId: 'social',
       titulo: 'Participación Social',
       icono: Users,
       tieneBarrera: resultado.barrerasParticipacionSocial === 'PRESENCIA',
@@ -73,6 +81,16 @@ export const ResumenModal: React.FC<Props> = React.memo(({ datos, onCerrar, onVe
     resultado.barrerasDispositivosAuxiliares,
     resultado.barrerasParticipacionSocial,
   ]);
+
+  const getConteoBarrerasArea = (catalogoId: string) => {
+    if (!respuestas) return null;
+    const catDim = CATALOGO_DIMENSIONES.find((d) => d.id === catalogoId);
+    if (!catDim) return null;
+    const activas = catDim.preguntas.filter((p) => !p.condicion || p.condicion(respuestas));
+    const total = activas.length;
+    const barreras = activas.filter((p) => esPreguntaConBarrera(p.id, respuestas[p.id])).length;
+    return { barreras, total };
+  };
 
   const totalBarreras = useMemo(
     () => dimensiones.filter((d) => d.tieneBarrera).length,
@@ -108,7 +126,7 @@ export const ResumenModal: React.FC<Props> = React.memo(({ datos, onCerrar, onVe
       containerCls: 'bg-barrier-danger-bg text-barrier-danger-text border-barrier-danger-border',
       iconCls: 'text-barrier-danger-icon',
       Icon: ShieldAlert,
-      etiquetaDiagnostico: 'Diagnóstico Crítico',
+      etiquetaDiagnostico: 'Diagnóstico del Entorno',
       diagnosticoTagCls: 'bg-barrier-danger-bg text-barrier-danger-text border-barrier-danger-border',
       countPillCls: 'bg-barrier-danger-bg text-barrier-danger-text border-barrier-danger-border',
     };
@@ -213,36 +231,28 @@ export const ResumenModal: React.FC<Props> = React.memo(({ datos, onCerrar, onVe
 
         {/* Contenido con Scroll Suave */}
         <div className="p-5 sm:p-6 space-y-5 overflow-y-auto">
-          {/* Tarjeta de Diagnóstico Principal */}
-          <div className="p-4 sm:p-5 bg-gob-banner border border-gob-bannerBorder rounded-xl shadow-[0_2px_8px_rgba(43,29,20,0.04)]">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-              <span className={`inline-flex items-center text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-md border leading-none shrink-0 ${alertaClinica.diagnosticoTagCls}`}>
-                {alertaClinica.etiquetaDiagnostico}
-              </span>
-              <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border shadow-xs leading-none shrink-0 ${alertaClinica.countPillCls}`}>
-                {totalBarreras} {totalBarreras === 1 ? 'barrera detectada' : 'barreras detectadas'}
-              </span>
-            </div>
-            <h4 className="text-base sm:text-lg font-bold text-gob-text mb-1.5 leading-snug text-balance break-words">
-              {interpretacion}
-            </h4>
-            <p id="modal-descripcion" className="text-xs sm:text-sm text-gob-textMuted leading-relaxed text-pretty break-words">
-              {descripcion}
-            </p>
-          </div>
-
           {/* Grilla de Dimensiones Evaluadas */}
           <div>
-            <div className="flex flex-wrap items-center justify-between gap-1.5 mb-2.5">
-              <h4 className="text-xs font-bold text-gob-textBronce uppercase tracking-wider leading-none">
-                Desglose por Dimensión
-              </h4>
-              <span className="text-xs text-gob-textMuted font-medium leading-none">6 áreas evaluadas</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-gob-cardBorder">
+              <div>
+                <h4 className="text-sm font-bold text-gob-text uppercase tracking-wider leading-none">
+                  Desglose por Dimensión
+                </h4>
+                <p className="text-xs text-gob-textMuted mt-1">
+                  6 áreas clínicas evaluadas según el estándar EC0964
+                </p>
+              </div>
+              <span className={`text-xs font-bold px-3 py-1 rounded-full border shadow-xs leading-none shrink-0 ${alertaClinica.countPillCls}`}>
+                {totalBarreras} {totalBarreras === 1 ? 'área con barreras' : 'áreas con barreras'}
+              </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {dimensiones.map((dim) => {
                 const Icono = dim.icono;
+                const conteo = getConteoBarrerasArea(dim.catalogoId);
+                const tieneBarreras = conteo ? conteo.barreras > 0 : dim.tieneBarrera;
+
                 return (
                   <div
                     key={dim.id}
@@ -251,7 +261,7 @@ export const ResumenModal: React.FC<Props> = React.memo(({ datos, onCerrar, onVe
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
                       <div
                         className={`p-1.5 rounded-lg shrink-0 border ${
-                          dim.tieneBarrera
+                          tieneBarreras
                             ? 'bg-barrier-danger-bg text-barrier-danger-icon border-barrier-danger-border/60'
                             : 'bg-gob-canvas text-gob-textBronce border-gob-cardBorder/60'
                         }`}
@@ -268,18 +278,22 @@ export const ResumenModal: React.FC<Props> = React.memo(({ datos, onCerrar, onVe
 
                     <span
                       className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full border shrink-0 leading-none ${
-                        dim.tieneBarrera
+                        tieneBarreras
                           ? 'bg-barrier-danger-bg text-barrier-danger-text border-barrier-danger-border'
                           : 'bg-barrier-safe-bg text-barrier-safe-text border-barrier-safe-border'
                       }`}
                     >
                       <span
                         className={`w-1.5 h-1.5 rounded-full ${
-                          dim.tieneBarrera ? 'bg-barrier-danger-icon' : 'bg-barrier-safe-icon'
+                          tieneBarreras ? 'bg-barrier-danger-icon' : 'bg-barrier-safe-icon'
                         }`}
                         aria-hidden="true"
                       />
-                      {dim.tieneBarrera ? 'Con barrera' : 'Sin barrera'}
+                      {conteo ? (
+                        <span>{conteo.barreras}/{conteo.total} {conteo.barreras === 1 ? 'barrera' : 'barreras'}</span>
+                      ) : (
+                        <span>{dim.tieneBarrera ? 'Con barrera' : 'Sin barrera'}</span>
+                      )}
                     </span>
                   </div>
                 );

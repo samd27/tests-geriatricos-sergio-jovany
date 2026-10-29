@@ -246,3 +246,16 @@ export const CATALOGO_DIMENSIONES: DimensionClinica[] = [
     ],
   },
 ];
+
+/**
+ * Determina si la respuesta a una pregunta del instrumento EC0964 indica presencia de barrera.
+ * La regla clínica estándar es: Responder "No" (0) a preguntas sobre accesibilidad/idoneidad
+ * representa una barrera. En SOC_PRECIO_PROBLEMA, responder "Sí" (1) significa que el precio es una barrera.
+ */
+export const esPreguntaConBarrera = (preguntaId: string, valor: number | undefined): boolean => {
+  if (valor === undefined || valor === -1) return false;
+  if (preguntaId === 'SOC_PRECIO_PROBLEMA') {
+    return valor === 1;
+  }
+  return valor === 0;
+};

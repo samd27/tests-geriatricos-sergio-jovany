@@ -274,6 +274,7 @@ export const App: React.FC<AppProps> = ({
       {datosPreview && (
         <ResumenModal
           datos={datosPreview}
+          respuestas={respuestas}
           onCerrar={() => setDatosPreview(null)}
           onVerHistorial={() => setVista('historial')}
         />
