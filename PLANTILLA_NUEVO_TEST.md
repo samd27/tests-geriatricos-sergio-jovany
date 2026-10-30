@@ -677,14 +677,15 @@ CMD ["nginx", "-g", "daemon off;"]
    - Se ubica en el borde superior del contenedor `<aside>`.
    - Posee un ancho dinámico porcentual (`porcentaje = Math.round((totalRespondidas / totalPreguntas) * 100)`).
    - Utiliza transición fluida (`transition-all duration-300 ease-out`).
-   - Color dinámico: Guinda institucional (`bg-[#691C32]`) mientras esté incompleto; cambia automáticamente a verde éxito (`bg-[#16A34A]`) al alcanzar el 100% de las preguntas requeridas.
+   - Color dinámico: Café institucional (`bg-[#7B4D29]`) mientras esté incompleto; cambia automáticamente a verde éxito (`bg-[#16A34A]`) al alcanzar el 100% de las preguntas requeridas. Nunca usar rojo para el progreso.
 
 2. **Indicador de Avance de Evaluación:**
-   - Detalle claro de avance: `X de Y preguntas` · `Z pendientes` o `Completo para guardar`. No duplicar porcentajes numéricos aquí para no saturar con el progreso visual superior.
+   - Detalle claro de avance: `X de Y preguntas` · `Z pendientes` o `Completo para guardar`.
+   - **Regla Anti-Slop (No triplicar indicadores):** No colocar píldoras con `%` ni badges redundantes de avance que repitan la misma información de la barra superior.
 
 3. **Métrica Clínica en Tiempo Real (Live Metric):**
-   - **En tests cuantitativos** (ej. MNA®-SF, Barthel, Katz, SPPB): Muestra el puntaje acumulado en vivo (ej. `12 / 14 pts`) y su clasificación (`Normal`, `Riesgo`, `Desnutrición`).
-   - **En tests cualitativos o de detección** (ej. Barreras del Entorno): Muestra el conteo de factores detectados en tiempo real (ej. `X factores`), manteniendo la visualización limpia sin badges redundantes de progreso.
+   - **En tests cuantitativos** (ej. MNA®-SF, Barthel, Katz, SPPB): Muestra el puntaje acumulado en vivo (ej. `12 / 14 pts`) y su clasificación clínica dinámica en tiempo real (`Normal`, `Riesgo`, `Desnutrición`) a medida que el clínico responde, sin esperar al guardado.
+   - **En tests cualitativos o de detección** (ej. Barreras del Entorno): Muestra el conteo de factores detectados en tiempo real (ej. `X factores`).
 
 4. **Botón de Restablecer (`RotateCcw`):**
    - Permite al clínico reiniciar las respuestas tras una confirmación con `window.confirm('¿Desea restablecer todas las respuestas del test?')`.
@@ -693,7 +694,7 @@ CMD ["nginx", "-g", "daemon off;"]
 5. **Botón de Guardar Evaluación (`Send` / `Loader2`):**
    - Altura mínima táctil accesible (mínimo 48px / `tap-target`).
    - Permanece deshabilitado mientras falten preguntas por contestar (`disabled={cargando || !todasRespondidas}`).
-   - Al estar habilitado, adopta el color café institucional (`bg-[#3C2415] hover:bg-[#4F321F] ring-2 ring-[#B38E5D]/50 text-white`) alineado a la paleta institucional de la plataforma.
+   - Al estar habilitado, adopta estrictamente el **color café institucional** (`bg-[#3C2415] hover:bg-[#4F321F] border border-[#2B1D14] ring-2 ring-[#B38E5D]/50 text-white`). Prohibido usar rojo/guinda para este botón.
    - Durante la petición asíncrona a la API, muestra spinner animado (`Loader2`) y el texto `Guardando...`.
 
 #### 5.5.2 Reglas de Maquetación y Espaciado en `App.tsx`
@@ -718,7 +719,7 @@ Para evitar que la barra fija tape elementos del formulario al final del scroll:
   >
     <div
       className={`h-full transition-all duration-300 ease-out ${
-        todasRespondidas ? 'bg-[#16A34A]' : 'bg-[#691C32]'
+        todasRespondidas ? 'bg-[#16A34A]' : 'bg-[#7B4D29]'
       }`}
       style={{ width: `${porcentaje}%` }}
     />
@@ -806,16 +807,31 @@ Para evitar que la barra fija tape elementos del formulario al final del scroll:
 </aside>
 ```
 
-#### 5.5.4 Modal de Resumen y Resultados Clínicos con Botón de Impresión (`ResumenModal.tsx`)
-Todo modal que expone el diagnóstico o análisis clínico post-guardado debe incluir en su pie de acciones un botón accesible para imprimir el resumen:
+#### 5.5.4 Modal de Resumen y Resultados Clínicos (`ResumenModal.tsx`)
+Todo modal que expone el diagnóstico o análisis clínico post-guardado debe respetar las siguientes directrices de diseño institucional y anti-slop:
+
+1. **Cabecera Contextual Suave:**
+   - Fondo arena claro (`bg-[#FAF7F2] border-b border-[#DDD3C4]`).
+   - Icono clínico de severidad en caja redondeada con bordes suaves (`p-2.5 rounded-xl border`).
+   - Título y subtítulo clínicos oficiales (`text-base font-bold text-[#2B1D14]` y `text-xs text-[#6A5648]`).
+
+2. **Tarjeta de Puntaje Limpia (Anti-AI Slop):**
+   - **Prohibido el uso de cápsulas/píldoras (`rounded-full border`)** sobre el puntaje: La categoría diagnóstica se despliega como texto tipográfico limpio con jerarquía (`text-xs font-bold uppercase tracking-wider block`).
+   - **Enfoque directo en el puntaje:** Mostrar únicamente el puntaje cuantitativo (`3xl font-black text-[#2B1D14] / 14 puntos`) y el folio de evaluación.
+   - **Eliminar textos descriptivos redundantes debajo del puntaje**: Evitar párrafos largos debajo del puntaje principal para mantener el foco en las métricas clínicas.
+
+3. **Acciones del Pie:**
+   - Botón de impresión directa accesible (`Printer`).
+   - Botón de navegación al historial con icono `History` (`Ver en Historial`).
+   - Botón principal "Aceptar" con **color café institucional** (`bg-[#3C2415] hover:bg-[#4F321F] border border-[#2B1D14] text-white`).
 
 ```tsx
-<div className="p-4 bg-gob-banner border-t border-gob-cardBorder flex flex-wrap items-center justify-between gap-3">
+<div className="p-4 bg-[#EDE6DC] border-t border-[#DDD3C4] flex flex-wrap items-center justify-between gap-3">
   {/* Botón de Impresión Directa */}
   <button
     type="button"
     onClick={() => window.print()}
-    className="tap-target inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border-2 border-[#DDD0BF] text-xs font-bold text-[#3C2415] hover:bg-[#FAF7F2] transition-colors cursor-pointer shadow-xs"
+    className="tap-target inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FAF7F2] hover:bg-[#F3ECE1] border border-[#B38E5D] text-xs font-bold text-[#3C2415] transition-colors cursor-pointer shadow-xs"
   >
     <Printer className="w-4 h-4 text-[#7B4D29]" />
     <span>Imprimir Resumen</span>
@@ -829,9 +845,9 @@ Todo modal que expone el diagnóstico o análisis clínico post-guardado debe in
           onCerrar();
           onVerHistorial();
         }}
-        className="tap-target inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-gob-btnSecBg hover:bg-gob-chipBg border border-gob-btnSecBorder text-gob-text font-bold rounded-xl text-xs sm:text-sm leading-none transition-all active:scale-[0.98] cursor-pointer shadow-sm"
+        className="tap-target inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#FAF7F2] hover:bg-[#F3ECE1] border border-[#B38E5D] text-[#3C2415] font-bold rounded-xl text-xs sm:text-sm leading-none transition-all active:scale-[0.98] cursor-pointer shadow-sm"
       >
-        <History className="w-4 h-4 text-gob-textBronce" aria-hidden="true" />
+        <History className="w-4 h-4 text-[#7B4D29]" aria-hidden="true" />
         <span>Ver en Historial</span>
       </button>
     )}
@@ -845,6 +861,40 @@ Todo modal que expone el diagnóstico o análisis clínico post-guardado debe in
   </div>
 </div>
 ```
+
+#### 5.5.5 Vista de Historial Clínico Completo (`HistorialView.tsx`)
+El historial debe diseñarse como una página/vista independiente completa (no como un modal reducido dentro del formulario):
+
+1. **Cabecera de Historial Homogénea:**
+   - La fila superior contiene el botón de retorno y la identidad del paciente juntos:
+     ```tsx
+     <div className="flex items-center gap-2.5 mb-2 flex-wrap">
+       <button
+         type="button"
+         onClick={() => (window.location.href = '/sesion')}
+         className="tap-target inline-flex items-center gap-1.5 px-3 py-1 bg-[#FAF7F2] hover:bg-[#F3ECE1] border border-[#B38E5D] text-[#3C2415] rounded-md text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-[0.98]"
+       >
+         <ArrowLeft className="w-3.5 h-3.5 text-[#7B4D29]" />
+         <span>Volver a Sesión</span>
+       </button>
+       <span className="inline-flex items-center gap-1.5 bg-[#FAF7F2] border border-[#D5C9B8] px-2.5 py-1 rounded-md text-xs font-semibold text-[#2B1D14]">
+         <User className="w-3.5 h-3.5 text-[#7B4D29]" />
+         Paciente: <strong className="font-extrabold text-[#2B1D14]">{idPaciente}</strong>
+       </span>
+     </div>
+     ```
+   - El título principal (`Historial Clínico: <Nombre del Test>`) debe estar despejado de píldoras o frases redundantes de progreso como "Evaluaciones registradas" debajo del mismo.
+
+2. **Tarjetas de Evaluaciones Históricas:**
+   - Diseño limpio y directo: Cada tarjeta contiene únicamente:
+     - `Test #ID` (folio monospace)
+     - `Fecha de Creación` con icono de calendario (`Calendar`)
+     - `Badge de Categoría + Puntaje` (ej. `Normal (13/14 pts)`)
+     - Botón `Ver Detalle Completo` con icono `ChevronRight`
+   - No saturar la tarjeta del listado con chips de reactivos (`A: 2p, B: 3p...`) ni etiquetas como `Dr(a):`. Toda la inspección exhaustiva se traslada al modal de detalle.
+
+3. **Modal de Detalle Completo:**
+   - Se abre al pulsar "Ver Detalle Completo", donde el evaluador puede consultar la ficha completa, notas del geriatra y respuestas específicas a cada ítem clínico.
 
 ---
 

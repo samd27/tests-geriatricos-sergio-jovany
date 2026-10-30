@@ -38,6 +38,45 @@ services:
     networks:
       - geriatrics-net
 
+  ms-mna:
+    build:
+      context: ./mna/ms-mna
+      dockerfile: Dockerfile
+    container_name: ms-mna
+    restart: always
+    environment:
+      SERVER_PORT: 8006
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/TestGeriatricoMna?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-changeme}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
+      RABBITMQ_EXCHANGE: tests.topic
+      MNA_CREATE_QUEUE: mna.create.v1
+      MNA_CREATE_ROUTING_KEY: mna.create.v1
+      JWT_PUBLIC_KEY_PATH: /run/secrets/public/jwt_public.pem
+      JWT_ISSUER: tests-geriatricos-auth
+      JWT_AUDIENCE: tests-geriatricos-api
+    ports:
+      - "8006:8006"
+    volumes:
+      - ../tests-geriatricos-microservicios/backend/secrets/public:/run/secrets/public:ro
+    networks:
+      - geriatrics-net
+
+  mf-mna:
+    build:
+      context: ./mna/mf-mna
+      dockerfile: Dockerfile
+    container_name: mf-mna
+    restart: always
+    ports:
+      - "4207:4207"
+    networks:
+      - geriatrics-net
+
 networks:
   geriatrics-net:
     name: backend_geriatrics-net

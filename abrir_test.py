@@ -1,10 +1,10 @@
 """Script para abrir el microfrontend de evaluacion en el navegador desde esta carpeta.
 
 Uso:
-    python abrir_test.py [idGeriatra] [idPaciente]
+    python abrir_test.py [idGeriatra] [idPaciente] [test]
 
 Ejemplo:
-    python abrir_test.py G-010 P-001
+    python abrir_test.py G-010 P-001 mna
 """
 import base64
 import json
@@ -23,7 +23,6 @@ def leer_secreto() -> str:
     if not secreto and ARCHIVO_SECRETO.exists():
         secreto = ARCHIVO_SECRETO.read_text(encoding="utf-8").strip()
     if not secreto:
-        # Fallback conocido para entorno dev
         return "dev-secret-change-in-prod"
     return secreto
 
@@ -49,9 +48,9 @@ def pedir_codigo(idGeriatra: str, idPaciente: str) -> str:
 def main():
     idGeriatra = sys.argv[1] if len(sys.argv) > 1 else "G-010"
     idPaciente = sys.argv[2] if len(sys.argv) > 2 else "P-001"
-    test = "barreras-entorno"
+    test = sys.argv[3] if len(sys.argv) > 3 else "mna"
 
-    print(f"Generando codigo de acceso para Geriatra {idGeriatra} y Paciente {idPaciente}...")
+    print(f"Generando codigo de acceso para Geriatra {idGeriatra} y Paciente {idPaciente} (Test: {test})...")
     codigo = pedir_codigo(idGeriatra, idPaciente)
     url = f"{os.getenv('SHELL_URL', 'http://localhost:4200')}/{test}/form/{idGeriatra}/{idPaciente}#codigo={codigo}"
     print(f"\nURL de acceso:\n{url}\n")

@@ -188,7 +188,7 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
           <div className="bg-[#EDE6DC] border-b border-[#DDD3C4] py-4 px-4 sm:px-6">
             <div className="max-w-5xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <div className="flex items-center gap-2 mb-1">
+                <div className="flex items-center gap-2.5 mb-2 flex-wrap">
                   <button
                     type="button"
                     onClick={() => (window.location.href = '/sesion')}
@@ -198,25 +198,16 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
                     <ArrowLeft className="w-3.5 h-3.5 text-[#7B4D29]" />
                     <span>Volver a Sesión</span>
                   </button>
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#7B4D29] bg-[#E5D8C7] px-2.5 py-0.5 rounded-md border border-[#D5C9B8]">
-                    Estándar EC0964
+
+                  <span className="inline-flex items-center gap-1.5 bg-[#FAF7F2] border border-[#D5C9B8] px-2.5 py-1 rounded-md text-xs font-semibold text-[#2B1D14]">
+                    <User className="w-3.5 h-3.5 text-[#7B4D29]" />
+                    Paciente: <strong className="font-extrabold text-[#2B1D14]">{idPaciente}</strong>
                   </span>
                 </div>
 
                 <h1 className="text-xl sm:text-2xl font-extrabold text-[#2B1D14] tracking-tight">
                   Historial Clínico de Barreras del Entorno
                 </h1>
-
-                <div className="flex items-center gap-3 text-xs sm:text-sm text-[#5C4331] mt-1.5 flex-wrap">
-                  <span className="inline-flex items-center gap-1.5 bg-[#FAF7F2] border border-[#D5C9B8] px-2.5 py-1 rounded-md font-semibold text-[#2B1D14]">
-                    <User className="w-3.5 h-3.5 text-[#7B4D29]" />
-                    Paciente: <span className="font-extrabold text-[#2B1D14]">{idPaciente}</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 text-[#5C4331] font-medium">
-                    <FileText className="w-3.5 h-3.5 text-[#7B4D29]" />
-                    Evaluaciones registradas: <strong className="text-[#3C2415]">{historial.length}</strong>
-                  </span>
-                </div>
               </div>
 
               {/* Botones de Cabecera */}
