@@ -52,23 +52,6 @@ export const App: React.FC<AppProps> = ({
     return preguntasActivas.filter((p) => esPreguntaConBarrera(p.id, respuestas[p.id])).length;
   }, [preguntasActivas, respuestas]);
 
-  // Clasificación y badge de estado clínico para la bottom bar
-  const badgeClasificacion = useMemo(() => {
-    if (totalRespondidas === 0) {
-      return { cls: 'bg-[#EDE6DC] text-[#5C4331] border-[#DDD3C4]', texto: 'Sin iniciar' };
-    }
-    if (!todasRespondidas) {
-      return { cls: 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]', texto: `${totalRespondidas}/${totalPreguntas} respondidas` };
-    }
-    if (totalBarreras === 0) {
-      return { cls: 'bg-[#F0FDF4] text-[#166534] border-[#BBF7D0]', texto: 'Sin barreras' };
-    }
-    if (totalBarreras <= 3) {
-      return { cls: 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]', texto: `${totalBarreras} ${totalBarreras === 1 ? 'barrera' : 'barreras'}` };
-    }
-    return { cls: 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]', texto: `${totalBarreras} barreras` };
-  }, [totalRespondidas, totalPreguntas, todasRespondidas, totalBarreras]);
-
   const handleCambiarValor = (id: string, valor: number) => {
     setRespuestas((prev) => ({ ...prev, [id]: valor }));
   };
@@ -327,20 +310,9 @@ export const App: React.FC<AppProps> = ({
           {/* Indicadores de avance clínico y barreras detectadas */}
           <div className="flex items-center gap-4 min-w-0">
             <div>
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#7B4D29]">
-                  Avance de Evaluación
-                </span>
-                <span
-                  className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${
-                    todasRespondidas
-                      ? 'bg-[#F0FDF4] text-[#166534] border-[#BBF7D0]'
-                      : 'bg-[#EDE6DC] text-[#5C4331] border-[#DDD3C4]'
-                  }`}
-                >
-                  {porcentaje}%
-                </span>
-              </div>
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#7B4D29] block">
+                Avance de Evaluación
+              </span>
               <div className="text-xs sm:text-sm font-bold text-[#2B1D14] flex items-center gap-1.5 flex-wrap">
                 <span>{totalRespondidas} de {totalPreguntas} preguntas</span>
                 <span className="text-[#8C7A6B]">·</span>
@@ -365,9 +337,6 @@ export const App: React.FC<AppProps> = ({
                   </span>
                 </div>
               </div>
-              <span className={`px-2.5 py-1 rounded-lg text-xs font-extrabold border ${badgeClasificacion.cls}`}>
-                {badgeClasificacion.texto}
-              </span>
             </div>
           </div>
 

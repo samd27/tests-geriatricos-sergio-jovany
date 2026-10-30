@@ -680,12 +680,11 @@ CMD ["nginx", "-g", "daemon off;"]
    - Color dinámico: Guinda institucional (`bg-[#691C32]`) mientras esté incompleto; cambia automáticamente a verde éxito (`bg-[#16A34A]`) al alcanzar el 100% de las preguntas requeridas.
 
 2. **Indicador de Avance de Evaluación:**
-   - Badge con el porcentaje actual (`{porcentaje}%`) en verde suave (`bg-[#F0FDF4] text-[#166534] border-[#BBF7D0]`) o arena suave (`bg-[#EDE6DC] text-[#5C4331] border-[#DDD3C4]`) según el estado.
-   - Detalle de preguntas: `X de Y preguntas` · `Z pendientes` o `Completo para guardar`.
+   - Detalle claro de avance: `X de Y preguntas` · `Z pendientes` o `Completo para guardar`. No duplicar porcentajes numéricos aquí para no saturar con el progreso visual superior.
 
 3. **Métrica Clínica en Tiempo Real (Live Metric):**
-   - **En tests cuantitativos** (ej. MNA®-SF, Barthel, Katz, SPPB): Muestra el puntaje acumulado en vivo (ej. `12 / 14 pts`) y un badge clínico de severidad (`Normal`, `Riesgo`, `Desnutrición`, etc.).
-   - **En tests cualitativos o de detección** (ej. Barreras del Entorno): Muestra el conteo de factores detectados en tiempo real (ej. `3 factores`) y su clasificación (`Sin barreras`, `X barreras leves`, etc.).
+   - **En tests cuantitativos** (ej. MNA®-SF, Barthel, Katz, SPPB): Muestra el puntaje acumulado en vivo (ej. `12 / 14 pts`) y su clasificación (`Normal`, `Riesgo`, `Desnutrición`).
+   - **En tests cualitativos o de detección** (ej. Barreras del Entorno): Muestra el conteo de factores detectados en tiempo real (ej. `X factores`), manteniendo la visualización limpia sin badges redundantes de progreso.
 
 4. **Botón de Restablecer (`RotateCcw`):**
    - Permite al clínico reiniciar las respuestas tras una confirmación con `window.confirm('¿Desea restablecer todas las respuestas del test?')`.
@@ -729,20 +728,9 @@ Para evitar que la barra fija tape elementos del formulario al final del scroll:
     {/* 2. Indicadores de avance clínico y métrica en vivo */}
     <div className="flex items-center gap-4 min-w-0">
       <div>
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#7B4D29]">
-            Avance de Evaluación
-          </span>
-          <span
-            className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${
-              todasRespondidas
-                ? 'bg-[#F0FDF4] text-[#166534] border-[#BBF7D0]'
-                : 'bg-[#EDE6DC] text-[#5C4331] border-[#DDD3C4]'
-            }`}
-          >
-            {porcentaje}%
-          </span>
-        </div>
+        <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#7B4D29] block">
+          Avance de Evaluación
+        </span>
         <div className="text-xs sm:text-sm font-bold text-[#2B1D14] flex items-center gap-1.5 flex-wrap">
           <span>{totalRespondidas} de {totalPreguntas} preguntas</span>
           <span className="text-[#8C7A6B]">·</span>
@@ -754,25 +742,22 @@ Para evitar que la barra fija tape elementos del formulario al final del scroll:
         </div>
       </div>
 
-      {/* Métrica / Puntaje acumulado en vivo */}
+      {/* Métrica / Contador en vivo */}
       <div className="hidden sm:flex items-center gap-2.5 pl-4 border-l-2 border-[#DDD0BF]">
         <div className="flex flex-col">
           <span className="text-[10px] font-bold uppercase tracking-wider text-[#7B4D29]">
             {/* 'Puntaje' o 'Barreras' según el test */}
-            Puntaje
+            Barreras
           </span>
           <div className="flex items-baseline gap-1">
             <span className="text-xl font-extrabold text-[#2B1D14] tabular-nums">
-              {puntuacionTotal}
+              {totalBarreras}
             </span>
             <span className="text-xs font-semibold text-[#5C4331]">
-              / 14 pts
+              factores
             </span>
           </div>
         </div>
-        <span className={`px-2.5 py-1 rounded-lg text-xs font-extrabold border ${badgeClasificacion.cls}`}>
-          {badgeClasificacion.texto}
-        </span>
       </div>
     </div>
 
