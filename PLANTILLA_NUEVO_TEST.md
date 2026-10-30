@@ -693,7 +693,7 @@ CMD ["nginx", "-g", "daemon off;"]
 5. **Botón de Guardar Evaluación (`Send` / `Loader2`):**
    - Altura mínima táctil accesible (mínimo 48px / `tap-target`).
    - Permanece deshabilitado mientras falten preguntas por contestar (`disabled={cargando || !todasRespondidas}`).
-   - Al estar habilitado, adopta el color guinda institucional destacado (`bg-[#691C32] hover:bg-[#531527] ring-2 ring-[#B38E5D]/50 text-white`).
+   - Al estar habilitado, adopta el color café institucional (`bg-[#3C2415] hover:bg-[#4F321F] ring-2 ring-[#B38E5D]/50 text-white`) alineado a la paleta institucional de la plataforma.
    - Durante la petición asíncrona a la API, muestra spinner animado (`Loader2`) y el texto `Guardando...`.
 
 #### 5.5.2 Reglas de Maquetación y Espaciado en `App.tsx`
@@ -780,7 +780,7 @@ Para evitar que la barra fija tape elementos del formulario al final del scroll:
         disabled={cargando || !todasRespondidas}
         className={`tap-target px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 transition-all active:scale-[0.98] shadow-md cursor-pointer ${
           todasRespondidas
-            ? 'bg-[#691C32] hover:bg-[#531527] text-white ring-2 ring-[#B38E5D]/50'
+            ? 'bg-[#3C2415] hover:bg-[#4F321F] text-white ring-2 ring-[#B38E5D]/50'
             : 'bg-[#C4B5A0] text-[#5C4331] cursor-not-allowed opacity-75'
         }`}
         title={
@@ -804,6 +804,46 @@ Para evitar que la barra fija tape elementos del formulario al final del scroll:
     </div>
   </div>
 </aside>
+```
+
+#### 5.5.4 Modal de Resumen y Resultados Clínicos con Botón de Impresión (`ResumenModal.tsx`)
+Todo modal que expone el diagnóstico o análisis clínico post-guardado debe incluir en su pie de acciones un botón accesible para imprimir el resumen:
+
+```tsx
+<div className="p-4 bg-gob-banner border-t border-gob-cardBorder flex flex-wrap items-center justify-between gap-3">
+  {/* Botón de Impresión Directa */}
+  <button
+    type="button"
+    onClick={() => window.print()}
+    className="tap-target inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border-2 border-[#DDD0BF] text-xs font-bold text-[#3C2415] hover:bg-[#FAF7F2] transition-colors cursor-pointer shadow-xs"
+  >
+    <Printer className="w-4 h-4 text-[#7B4D29]" />
+    <span>Imprimir Resumen</span>
+  </button>
+
+  <div className="flex items-center gap-2.5 ml-auto">
+    {onVerHistorial && (
+      <button
+        type="button"
+        onClick={() => {
+          onCerrar();
+          onVerHistorial();
+        }}
+        className="tap-target inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-gob-btnSecBg hover:bg-gob-chipBg border border-gob-btnSecBorder text-gob-text font-bold rounded-xl text-xs sm:text-sm leading-none transition-all active:scale-[0.98] cursor-pointer shadow-sm"
+      >
+        <History className="w-4 h-4 text-gob-textBronce" aria-hidden="true" />
+        <span>Ver en Historial</span>
+      </button>
+    )}
+    <button
+      type="button"
+      onClick={onCerrar}
+      className="tap-target inline-flex items-center justify-center px-5 py-2 bg-[#3C2415] hover:bg-[#4F321F] border border-[#2B1D14] text-white font-bold rounded-xl text-xs sm:text-sm leading-none transition-all active:scale-[0.98] cursor-pointer shadow-sm"
+    >
+      Aceptar
+    </button>
+  </div>
+</div>
 ```
 
 ---

@@ -10,7 +10,8 @@ import {
   Users, 
   ShieldAlert, 
   FileText,
-  History
+  History,
+  Printer
 } from 'lucide-react';
 import { PreviewResponse } from '../types/barreras.types';
 import { CATALOGO_DIMENSIONES, esPreguntaConBarrera } from '../data/catalogoPreguntas';
@@ -318,27 +319,38 @@ export const ResumenModal: React.FC<Props> = React.memo(({ datos, respuestas, on
         </div>
 
         {/* Acciones de Cierre y Navegación */}
-        <div className="p-4 bg-gob-banner border-t border-gob-cardBorder flex flex-wrap items-center justify-end gap-2.5">
-          {onVerHistorial && (
-            <button
-              type="button"
-              onClick={() => {
-                onCerrar();
-                onVerHistorial();
-              }}
-              className="tap-target w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-gob-btnSecBg hover:bg-gob-chipBg border border-gob-btnSecBorder text-gob-text font-bold rounded-xl text-xs sm:text-sm leading-none transition-all active:scale-[0.98] cursor-pointer shadow-sm"
-            >
-              <History className="w-4 h-4 text-gob-textBronce" aria-hidden="true" />
-              Ver en Historial
-            </button>
-          )}
+        <div className="p-4 bg-gob-banner border-t border-gob-cardBorder flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
-            onClick={onCerrar}
-            className="tap-target w-full sm:w-auto inline-flex items-center justify-center px-5 py-2 bg-gob-header hover:bg-gob-headerHover border border-gob-header text-white font-bold rounded-xl text-xs sm:text-sm leading-none transition-all active:scale-[0.98] cursor-pointer shadow-sm"
+            onClick={() => window.print()}
+            className="tap-target inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border-2 border-[#DDD0BF] text-xs font-bold text-[#3C2415] hover:bg-[#FAF7F2] transition-colors cursor-pointer shadow-xs"
           >
-            Aceptar
+            <Printer className="w-4 h-4 text-[#7B4D29]" />
+            <span>Imprimir Resumen</span>
           </button>
+
+          <div className="flex items-center gap-2.5 ml-auto">
+            {onVerHistorial && (
+              <button
+                type="button"
+                onClick={() => {
+                  onCerrar();
+                  onVerHistorial();
+                }}
+                className="tap-target inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-gob-btnSecBg hover:bg-gob-chipBg border border-gob-btnSecBorder text-gob-text font-bold rounded-xl text-xs sm:text-sm leading-none transition-all active:scale-[0.98] cursor-pointer shadow-sm"
+              >
+                <History className="w-4 h-4 text-gob-textBronce" aria-hidden="true" />
+                <span>Ver en Historial</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onCerrar}
+              className="tap-target inline-flex items-center justify-center px-5 py-2 bg-[#3C2415] hover:bg-[#4F321F] border border-[#2B1D14] text-white font-bold rounded-xl text-xs sm:text-sm leading-none transition-all active:scale-[0.98] cursor-pointer shadow-sm"
+            >
+              Aceptar
+            </button>
+          </div>
         </div>
       </div>
     </div>

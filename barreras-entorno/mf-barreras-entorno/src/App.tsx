@@ -300,7 +300,7 @@ export const App: React.FC<AppProps> = ({
         >
           <div
             className={`h-full transition-all duration-300 ease-out ${
-              todasRespondidas ? 'bg-[#16A34A]' : 'bg-[#691C32]'
+              todasRespondidas ? 'bg-[#16A34A]' : 'bg-[#3C2415]'
             }`}
             style={{ width: `${porcentaje}%` }}
           />
@@ -359,7 +359,7 @@ export const App: React.FC<AppProps> = ({
               disabled={cargando || !todasRespondidas}
               className={`tap-target px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 transition-all active:scale-[0.98] shadow-md cursor-pointer ${
                 todasRespondidas
-                  ? 'bg-[#691C32] hover:bg-[#531527] text-white ring-2 ring-[#B38E5D]/50'
+                  ? 'bg-[#3C2415] hover:bg-[#4F321F] text-white ring-2 ring-[#B38E5D]/50'
                   : 'bg-[#C4B5A0] text-[#5C4331] cursor-not-allowed opacity-75'
               }`}
               title={
