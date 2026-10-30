@@ -1,7 +1,7 @@
 services:
   ms-barreras-entorno:
     build:
-      context: ./barreras-entorno/ms-barreras-entorno
+      context: ./microservicios/barreras-entorno/ms-barreras-entorno
       dockerfile: Dockerfile
     container_name: ms-barreras-entorno
     restart: always
@@ -29,7 +29,7 @@ services:
 
   mf-barreras-entorno:
     build:
-      context: ./barreras-entorno/mf-barreras-entorno
+      context: ./microservicios/barreras-entorno/mf-barreras-entorno
       dockerfile: Dockerfile
     container_name: mf-barreras-entorno
     restart: always
@@ -40,7 +40,7 @@ services:
 
   ms-mna:
     build:
-      context: ./mna/ms-mna
+      context: ./microservicios/mna/ms-mna
       dockerfile: Dockerfile
     container_name: ms-mna
     restart: always
@@ -68,7 +68,7 @@ services:
 
   mf-mna:
     build:
-      context: ./mna/mf-mna
+      context: ./microservicios/mna/mf-mna
       dockerfile: Dockerfile
     container_name: mf-mna
     restart: always

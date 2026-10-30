@@ -1,7 +1,9 @@
-# Repositorios / herramientas externas locales
-dr-jskill/
+# ==============================================================
+# .gitignore - Tests Geriátricos Ecosistema INGER
+# ==============================================================
 
-# Configuración y skills de agentes de IA
+# Repositorios / herramientas externas locales y agentes
+dr-jskill/
 .agent/
 .agents/
 skills-lock.json
@@ -13,6 +15,10 @@ dist/
 build/
 .next/
 out/
+.turbo/
+.cache/
+.eslintcache
+.stylelintcache
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
@@ -25,8 +31,9 @@ target/
 *.war
 *.ear
 .mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
 
-# Python
+# Python y Entornos Virtuales
 __pycache__/
 *.py[cod]
 *$py.class
@@ -34,13 +41,27 @@ __pycache__/
 .pytest_cache/
 .coverage
 htmlcov/
+.venv/
+env/
+venv/
+ENV/
 
-# Variables de entorno y secretos
+# Variables de entorno, llaves y secretos
 .env
 .env.local
 .env.*.local
 *.pem
 *.key
+*.p12
+*.pfx
+*.jks
+*.crt
+*.cert
+*.der
+*.secret
+*.credentials
+secrets/
+terciario-dev.txt
 
 # Logs
 *.log
@@ -55,25 +76,51 @@ logs/
 *.njsproj
 *.sln
 *.sw?
+.project
+.classpath
+.settings/
+.factorypath
+nbproject/
+*.sublime-project
+*.sublime-workspace
 
 # Archivos de sistema operativo
 .DS_Store
 Thumbs.db
+ehthumbs.db
+ehthumbs_vista.db
 Desktop.ini
+desktop.ini
+*.lnk
 
-# Diagramas y grafos generados / herramientas de arquitectura
+# Diagramas, grafos y herramientas de análisis local
 diagramas/
 graphify-out/
 .archify/
 archify/
 
-# Documentación técnica generada y artefactos Word/Office
+# Documentación técnica generada y artefactos Office
 *.docx
 *.doc
 *.pptx
+*.pdf
 Documentacion*
 generar_documentacion_*.py
 
-# Pruebas de rendimiento y carga k6
+# Pruebas de rendimiento y carga k6 locales
 k6/
+**/k6/
 ejecutar_k6.ps1
+**/ejecutar_k6.ps1
+
+# Docker y sobreescrituras locales
+docker-compose.override.yml
+*.local.yml
+
+# Archivos temporales y respaldos
+*.tmp
+*.temp
+*.bak
+*~
+*.orig
+*.swp

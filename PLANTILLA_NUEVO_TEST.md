@@ -6,48 +6,53 @@ Este documento define la estructura estándar, convenciones de nombres, configur
 
 ## 1. Estructura de Directorios
 
-Cada nuevo test geriátrico se organiza dentro de su propia carpeta en la raíz de `tests-geriatricos-sergio-jovany/`:
+Cada nuevo test geriátrico se organiza dentro de la carpeta `microservicios/<nombre-test>/`, y sus suites de prueba automatizadas en `tests/<nombre-test>/`:
 
 ```text
 tests-geriatricos-sergio-jovany/
-├── <nombre-test>/
-│   ├── ms-<nombre-test>/         # Backend: Spring Boot 3.4.x + Java 21
-│   │   ├── pom.xml
-│   │   ├── Dockerfile
-│   │   └── src/
-│   │       ├── main/
-│   │       │   ├── java/com/inger/geriatria/<subpaquete>/
-│   │       │   │   ├── config/          # SecurityConfig, RabbitMQConfig
-│   │       │   │   ├── controller/      # RestController con validaciones OWASP
-│   │       │   │   ├── domain/          # Calculator, Validator, Enums
-│   │       │   │   ├── dto/             # Records inmutables (request y response)
-│   │       │   │   ├── entity/          # TestEntity, RespuestaEntity, InboxEventEntity
-│   │       │   │   ├── repository/      # Consultas con aislamiento multi-tenant
-│   │       │   │   └── service/         # Lógica, Producer RabbitMQ, Consumer Worker
-│   │       │   └── resources/
-│   │       │       ├── application.yml  # Configuración segura y puertos
-│   │       │       └── db/migration/V1__crear_esquema_<nombre_test>.sql
-│   │       └── test/
-│   │           └── java/com/inger/geriatria/<subpaquete>/
-│   │               └── security/        # Tests unitarios de seguridad obligatorios
-│   │
-│   └── mf-<nombre-test>/         # Frontend: React 18 + TS + Webpack 5 Module Federation
-│       ├── package.json
-│       ├── webpack.config.js
-│       ├── Dockerfile            # Nginx con cabeceras seguras y MIME types
-│       ├── tailwind.config.js
-│       └── src/
-│           ├── index.ts
-│           ├── bootstrap.tsx
-│           ├── mount.tsx         # Punto de anclaje para el Shell Angular
-│           ├── App.tsx
-│           ├── components/
-│           └── types/
+├── microservicios/
+│   └── <nombre-test>/
+│       ├── ms-<nombre-test>/         # Backend: Spring Boot 3.4.x + Java 21
+│       │   ├── pom.xml
+│       │   ├── Dockerfile
+│       │   └── src/
+│       │       ├── main/
+│       │       │   ├── java/com/inger/geriatria/<subpaquete>/
+│       │       │   │   ├── config/          # SecurityConfig, RabbitMQConfig
+│       │       │   │   ├── controller/      # RestController con validaciones OWASP
+│       │       │   │   ├── domain/          # Calculator, Validator, Enums
+│       │       │   │   ├── dto/             # Records inmutables (request y response)
+│       │       │   │   ├── entity/          # TestEntity, RespuestaEntity, InboxEventEntity
+│       │       │   │   ├── repository/      # Consultas con aislamiento multi-tenant
+│       │       │   │   └── service/         # Lógica, Producer RabbitMQ, Consumer Worker
+│       │       │   └── resources/
+│       │       │       ├── application.yml  # Configuración segura y puertos
+│       │       │       └── db/migration/V1__crear_esquema_<nombre_test>.sql
+│       │       └── test/
+│       │           └── java/com/inger/geriatria/<subpaquete>/
+│       │               └── security/        # Tests unitarios de seguridad obligatorios
+│       │
+│       └── mf-<nombre-test>/         # Frontend: React 18 + TS + Webpack 5 Module Federation
+│           ├── package.json
+│           ├── webpack.config.js
+│           ├── Dockerfile            # Nginx con cabeceras seguras y MIME types
+│           ├── tailwind.config.js
+│           └── src/
+│               ├── index.ts
+│               ├── bootstrap.tsx
+│               ├── mount.tsx         # Punto de anclaje para el Shell Angular
+│               ├── App.tsx
+│               ├── components/
+│               └── types/
+│
+├── tests/
+│   └── <nombre-test>/
+│       ├── probar_flujo_<nombre_test>.py # Plantilla de validación E2E de los 5 endpoints
+│       └── test_<nombre_test>_owasp.py   # Suite automatizada de verificación OWASP API Security
 │
 ├── docker-compose.yml            # Orquestador con los servicios de cada test
 ├── abrir_test.py                 # Acceso rápido en navegador
-├── probar_flujo_completo.py      # Plantilla de validación E2E de los 5 endpoints
-└── test_api_security_owasp.py    # Suite automatizada de verificación OWASP API Security
+└── integrar_en_ecosistema.ps1    # Script de integración automática con el ecosistema global
 ```
 
 ---

@@ -6,37 +6,61 @@ Repositorio de microservicios y microfrontends para instrumentos y pruebas geri�
 
 ```text
 tests-geriatricos-sergio-jovany/
-├── barreras-entorno/
-│   ├── ms-barreras-entorno/     # Microservicio Spring Boot 3.4.x (Java 21, JPA/PostgreSQL, RabbitMQ, JWT ES256)
-│   └── mf-barreras-entorno/     # Microfrontend React 18 + TS + Webpack 5 Module Federation
-├── docker-compose.yml           # Orquestación de servicios (PostgreSQL, RabbitMQ, ms-barreras-entorno)
-├── abrir_test.py                # Script para abrir y probar el microfrontend con token en el navegador
-├── probar_flujo_completo.py     # Script de validación E2E para la cadena de 5 endpoints
-├── integrar_en_ecosistema.ps1   # Script de integración automática con el ecosistema global
-└── PLANTILLA_NUEVO_TEST.md      # Guía y plantilla arquitectónica para crear nuevos tests geriátricos
+├── microservicios/
+│   ├── barreras-entorno/
+│   │   ├── ms-barreras-entorno/     # Microservicio Spring Boot 3.4.x (Java 21, JPA/MySQL, RabbitMQ, JWT ES256)
+│   │   └── mf-barreras-entorno/     # Microfrontend React 18 + TS + Webpack 5 Module Federation
+│   └── mna/
+│       ├── ms-mna/                  # Microservicio Spring Boot 3.4.x (MNA®-SF)
+│       └── mf-mna/                  # Microfrontend React 18 + TS + Webpack 5 Module Federation
+├── tests/
+│   ├── barreras-entorno/
+│   │   ├── probar_flujo_completo.py # Script de validación E2E para la cadena de 5 endpoints
+│   │   ├── test_api_security_owasp.py # Suite de seguridad OWASP API Security
+│   │   ├── ejecutar_k6.ps1          # Ejecutor de pruebas de carga k6
+│   │   └── k6/                      # Scripts k6 de estrés y humo
+│   └── mna/
+│       ├── probar_flujo_mna.py      # Script de validación E2E para MNA
+│       └── test_mna_owasp.py        # Suite de seguridad OWASP API Security para MNA
+├── docker-compose.yml               # Orquestación de servicios (ms-barreras-entorno, ms-mna, etc.)
+├── abrir_test.py                    # Script para abrir y probar microfrontends con token en navegador
+├── integrar_en_ecosistema.ps1       # Script de integración automática con el ecosistema global
+└── PLANTILLA_NUEVO_TEST.md          # Guía y plantilla arquitectónica para crear nuevos tests geriátricos
 ```
 
 ## 🚀 Inicio Rápido
 
 ### 1. Iniciar Servicios Base
-Para levantar PostgreSQL, RabbitMQ y el microservicio `barreras-entorno`:
+Para levantar los microservicios en Docker:
 ```bash
 docker compose up -d
 ```
 
-### 2. Microfrontend (React + Webpack Module Federation)
+### 2. Microfrontends (React + Webpack Module Federation)
+Para Barreras de Entorno:
 ```bash
-cd barreras-entorno/mf-barreras-entorno
+cd microservicios/barreras-entorno/mf-barreras-entorno
 npm install
 npm start
 ```
-El microfrontend queda disponible en `http://localhost:3006`.
+
+Para MNA:
+```bash
+cd microservicios/mna/mf-mna
+npm install
+npm start
+```
 
 ### 3. Validación de Flujo Completo
-Para ejecutar la prueba de extremo a extremo de los endpoints (preview, enqueue, track, persistencia e historial):
-```bash
-python probar_flujo_completo.py
-```
+Para ejecutar la prueba de extremo a extremo de los endpoints:
+- Barreras de Entorno:
+  ```bash
+  python tests/barreras-entorno/probar_flujo_completo.py
+  ```
+- MNA:
+  ```bash
+  python tests/mna/probar_flujo_mna.py
+  ```
 
 ### 4. Abrir Test en Navegador
 ```bash

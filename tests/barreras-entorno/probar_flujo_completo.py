@@ -21,7 +21,15 @@ from pathlib import Path
 
 API_BASE = os.getenv("API_BASE", "http://localhost:8000")
 MS_BASE = os.getenv("MS_BASE", "http://localhost:8005")
-SECRETO_FILE = Path(__file__).resolve().parent.parent / "tests-geriatricos-microservicios" / "backend" / "secrets" / "terciario-dev.txt"
+def localizar_secreto() -> Path:
+    base = Path(__file__).resolve()
+    for p in base.parents:
+        candidato = p / "tests-geriatricos-microservicios" / "backend" / "secrets" / "terciario-dev.txt"
+        if candidato.exists():
+            return candidato
+    return base.parents[3] / "tests-geriatricos-microservicios" / "backend" / "secrets" / "terciario-dev.txt"
+
+SECRETO_FILE = localizar_secreto()
 
 def leer_secreto() -> str:
     if SECRETO_FILE.exists():
