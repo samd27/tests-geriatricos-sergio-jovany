@@ -11,7 +11,7 @@ import java.util.List;
 
 public record TestRequestDTO(
         @NotBlank(message = "El campo 'idPaciente' es obligatorio")
-        @Size(min = 1, max = 20, message = "idPaciente debe tener entre 1 y 20 caracteres")
+        @Size(min = 1, max = 64, message = "idPaciente debe tener entre 1 y 64 caracteres")
         String idPaciente,
 
         @NotNull(message = "El campo 'fechaCreacion' es obligatorio")

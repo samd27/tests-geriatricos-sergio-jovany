@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS paciente (
 CREATE TABLE IF NOT EXISTS inbox_events (
     id_operacion VARCHAR(64) PRIMARY KEY,
     id_usuario VARCHAR(50),
-    id_paciente VARCHAR(20),
+    id_paciente VARCHAR(64),
     estado VARCHAR(20) NOT NULL DEFAULT 'received',
     error TEXT,
     id_test BIGINT,

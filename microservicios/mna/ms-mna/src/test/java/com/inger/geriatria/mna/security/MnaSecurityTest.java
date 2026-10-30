@@ -157,10 +157,21 @@ class MnaSecurityTest {
 
         when(inboxEventRepository.findByIdOperacion(idOp)).thenReturn(Optional.of(entity));
 
-        TrackResponseDTO track = mnaService.track(idOp, "G-010", null);
+        TrackResponseDTO track = mnaService.track(idOp, "G-010", null).orElseThrow();
 
         assertEquals("done", track.estado());
         assertEquals(55L, track.idTest());
+    }
+
+    @Test
+    @DisplayName("SEC-MNA-07: track() retorna Optional.empty() para operacion inexistente")
+    void testTrackRetornaEmptyParaOperacionInexistente() {
+        String idOp = "op-no-existe";
+        when(inboxEventRepository.findByIdOperacion(idOp)).thenReturn(Optional.empty());
+
+        Optional<TrackResponseDTO> resultado = mnaService.track(idOp, "G-010", null);
+
+        assertTrue(resultado.isEmpty(), "Debe retornar empty cuando la operacion no existe en base de datos");
     }
 
     @Test

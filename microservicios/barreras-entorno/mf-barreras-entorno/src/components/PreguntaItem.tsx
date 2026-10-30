@@ -71,7 +71,7 @@ export const PreguntaItem: React.FC<Props> = ({
             aria-controls={`nota-${id}`}
             className={`tap-target px-3 py-2 rounded-lg text-sm flex items-center justify-center transition-all cursor-pointer ${
               mostrarNota || (nota && nota.trim().length > 0)
-                ? 'bg-[#FFFBEB] border-2 border-[#D97706] text-[#92400E]'
+                ? 'bg-[#FDFBF7] border-2 border-[#8D5B36] text-[#691C32] shadow-xs'
                 : 'bg-[#EFE8DC] border border-[#C4B5A0] text-[#5C4331] hover:bg-[#DFD5C4]'
             }`}
           >

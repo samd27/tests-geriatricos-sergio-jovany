@@ -67,17 +67,28 @@ public class MnaRestController {
         }
         String callerSubject = (jwt != null) ? jwt.getSubject() : null;
         String callerPaciente = (jwt != null) ? jwt.getClaimAsString("pac") : null;
-        TrackResponseDTO response = mnaService.track(operationId, callerSubject, callerPaciente);
-        return ResponseEntity.ok(response);
+        return mnaService.track(operationId, callerSubject, callerPaciente)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
     }
 
     @GetMapping("/{idTest}")
     public ResponseEntity<TestDetalleResponseDTO> detalle(
             @PathVariable("idTest") Long idTest,
             @AuthenticationPrincipal Jwt jwt) {
-        String idPaciente = (jwt != null) ? jwt.getClaimAsString("pac") : null;
-        String idGeriatra = (jwt != null) ? jwt.getSubject() : null;
-        return mnaService.obtenerDetalle(idTest, idPaciente, idGeriatra)
+        String callerSubject = (jwt != null) ? jwt.getSubject() : null;
+        String claimPac = (jwt != null) ? jwt.getClaimAsString("pac") : null;
+        List<String> roles = extraerRoles(jwt);
+
+        boolean esPaciente = (callerSubject != null && callerSubject.toUpperCase().startsWith("P-")) ||
+                roles.stream().anyMatch(r -> r.equalsIgnoreCase("PACIENTE") || r.equalsIgnoreCase("ROLE_PACIENTE"));
+
+        String idPaciente = esPaciente
+                ? (claimPac != null && !claimPac.isBlank() ? claimPac : callerSubject)
+                : claimPac;
+        String idGeriatra = (!esPaciente) ? callerSubject : null;
+
+        return mnaService.obtenerDetalle(idTest, idPaciente, idGeriatra, roles)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -88,7 +99,7 @@ public class MnaRestController {
             @RequestParam(name = "page", defaultValue = "1") int page,
             @RequestParam(name = "size", defaultValue = "50") int size,
             @AuthenticationPrincipal Jwt jwt) {
-        validarPacienteConToken(idPaciente, jwt);
+        validarAccesoHistorial(idPaciente, jwt);
         List<HistorialItemDTO> list = mnaService.obtenerHistorial(idPaciente, page, size);
         return ResponseEntity.ok(list);
     }
@@ -97,7 +108,7 @@ public class MnaRestController {
     public ResponseEntity<PacienteInfoResponseDTO> infoPaciente(
             @PathVariable("idPaciente") String idPaciente,
             @AuthenticationPrincipal Jwt jwt) {
-        validarPacienteConToken(idPaciente, jwt);
+        validarAccesoHistorial(idPaciente, jwt);
         PacienteInfoResponseDTO info = mnaService.obtenerInfoPaciente(idPaciente);
         return ResponseEntity.ok(info);
     }
@@ -126,9 +137,38 @@ public class MnaRestController {
                         "Los pacientes no están autorizados para registrar o previsualizar evaluaciones clínicas");
             }
 
-            if (!tienePrefijoGeriatra && !esGeriatraOAdmin && (subject == null || subject.isBlank())) {
+            if (!esGeriatraOAdmin && !tienePrefijoGeriatra) {
                 throw new org.springframework.security.access.AccessDeniedException(
-                        "Identidad de evaluador invalida para registrar evaluaciones");
+                        "Identidad de evaluador invalida para registrar evaluaciones: se requiere rol de evaluador (GERIATRA, MEDICO, ADMIN)");
+            }
+        }
+    }
+
+    private void validarAccesoHistorial(String idPaciente, Jwt jwt) {
+        validarPacienteConToken(idPaciente, jwt);
+
+        if (jwt != null) {
+            String subject = jwt.getSubject();
+            List<String> roles = extraerRoles(jwt);
+
+            boolean esPaciente = (subject != null && subject.toUpperCase().startsWith("P-")) ||
+                    roles.stream().anyMatch(r -> r.equalsIgnoreCase("PACIENTE") || r.equalsIgnoreCase("ROLE_PACIENTE"));
+
+            if (!esPaciente) {
+                boolean esEvaluador = roles.stream().anyMatch(r ->
+                        r.equalsIgnoreCase("GERIATRA") || r.equalsIgnoreCase("ROLE_GERIATRA") ||
+                        r.equalsIgnoreCase("MEDICO") || r.equalsIgnoreCase("ROLE_MEDICO") ||
+                        r.equalsIgnoreCase("ADMIN") || r.equalsIgnoreCase("ROLE_ADMIN"));
+
+                boolean tienePrefijoGeriatra = subject != null && (
+                        subject.toUpperCase().startsWith("G-") ||
+                        subject.toUpperCase().startsWith("MED-") ||
+                        subject.toUpperCase().startsWith("DOC-"));
+
+                if (!esEvaluador && !tienePrefijoGeriatra) {
+                    throw new org.springframework.security.access.AccessDeniedException(
+                            "Acceso denegado: se requiere rol de evaluador clínico (GERIATRA, MEDICO, ADMIN) para consultar el historial de pacientes");
+                }
             }
         }
     }

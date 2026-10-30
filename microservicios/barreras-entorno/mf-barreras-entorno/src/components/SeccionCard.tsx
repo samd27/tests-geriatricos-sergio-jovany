@@ -55,7 +55,7 @@ export const SeccionCard: React.FC<Props> = ({
 
         <div className="flex items-center gap-3 sm:gap-4 shrink-0">
           <span
-            className={`text-xs font-bold px-3 py-1 rounded-full tabular-nums border ${
+            className={`text-xs font-bold px-2.5 py-1 rounded-lg tabular-nums border ${
               completa ? 'bg-[#F0FDF4] text-[#166534] border-[#BBF7D0]' : 'bg-[#EFE8DC] text-[#3C2415] border-[#C4B5A0]'
             }`}
           >

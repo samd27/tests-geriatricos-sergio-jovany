@@ -137,5 +137,45 @@ class MnaRestControllerSecurityTest {
         assertEquals(HttpStatus.OK, response.getStatusCode());
         verify(mnaService).obtenerHistorial("P-001", 1, 50);
     }
+
+    @Test
+    @DisplayName("SEC-MNA-01: /enqueue rechaza a usuarios autenticados sin rol evaluador clinico (anti-BFLA)")
+    void testEnqueueRechazaUsuarioSinRolEvaluador() {
+        // Usuario autenticado valido pero sin rol evaluador ni prefijo medico
+        Jwt jwtUsuarioNormal = crearJwt("usuario_administrativo", null, Collections.emptyList());
+        TestRequestDTO request = crearRequestValido("P-001");
+
+        assertThrows(AccessDeniedException.class, () -> {
+            controller.enqueue(request, null, jwtUsuarioNormal);
+        }, "Debe rechazar solicitudes de registro si el usuario carece de rol de evaluador o identidad medica");
+
+        verifyNoInteractions(mnaService);
+    }
+
+    @Test
+    @DisplayName("SEC-MNA-04: /historial rechaza a usuarios no pacientes sin rol evaluador clinico")
+    void testHistorialRechazaUsuarioSinRolEvaluadorNiPaciente() {
+        Jwt jwtUsuarioNormal = crearJwt("usuario_recepcion", null, Collections.emptyList());
+
+        assertThrows(AccessDeniedException.class, () -> {
+            controller.historial("P-001", 1, 50, jwtUsuarioNormal);
+        }, "Debe denegar acceso a usuarios sin rol medico ni vinculo con el paciente");
+
+        verifyNoInteractions(mnaService);
+    }
+
+    @Test
+    @DisplayName("SEC-MNA-02: /detalle permite al paciente con sub P-001 sin claim pac resolver su identificador")
+    void testDetallePacienteUsaSubjectCuandoFaltaClaimPac() {
+        Jwt jwtPaciente = crearJwt("P-001", null, Collections.emptyList());
+
+        when(mnaService.obtenerDetalle(eq(100L), eq("P-001"), isNull(), any()))
+                .thenReturn(java.util.Optional.empty());
+
+        ResponseEntity<?> response = controller.detalle(100L, jwtPaciente);
+
+        assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+        verify(mnaService).obtenerDetalle(eq(100L), eq("P-001"), isNull(), any());
+    }
 }
 

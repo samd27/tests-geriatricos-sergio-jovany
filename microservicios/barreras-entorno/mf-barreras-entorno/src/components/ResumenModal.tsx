@@ -243,7 +243,7 @@ export const ResumenModal: React.FC<Props> = React.memo(({ datos, respuestas, on
                   6 áreas clínicas evaluadas según el estándar EC0964
                 </p>
               </div>
-              <span className={`text-xs font-bold px-3 py-1 rounded-full border shadow-xs leading-none shrink-0 ${alertaClinica.countPillCls}`}>
+              <span className={`text-xs font-bold px-2.5 py-1 rounded-lg border shadow-xs leading-none shrink-0 ${alertaClinica.countPillCls}`}>
                 {totalBarreras} {totalBarreras === 1 ? 'área con barreras' : 'áreas con barreras'}
               </span>
             </div>
@@ -278,18 +278,12 @@ export const ResumenModal: React.FC<Props> = React.memo(({ datos, respuestas, on
                     </div>
 
                     <span
-                      className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full border shrink-0 leading-none ${
+                      className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-lg border shrink-0 leading-none ${
                         tieneBarreras
                           ? 'bg-barrier-danger-bg text-barrier-danger-text border-barrier-danger-border'
                           : 'bg-barrier-safe-bg text-barrier-safe-text border-barrier-safe-border'
                       }`}
                     >
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          tieneBarreras ? 'bg-barrier-danger-icon' : 'bg-barrier-safe-icon'
-                        }`}
-                        aria-hidden="true"
-                      />
                       {conteo ? (
                         <span>{conteo.barreras}/{conteo.total} {conteo.barreras === 1 ? 'barrera' : 'barreras'}</span>
                       ) : (

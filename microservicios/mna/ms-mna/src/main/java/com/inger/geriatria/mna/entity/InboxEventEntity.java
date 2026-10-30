@@ -25,7 +25,7 @@ public class InboxEventEntity {
     @Column(name = "id_usuario", length = 50)
     private String idUsuario;
 
-    @Column(name = "id_paciente", length = 20)
+    @Column(name = "id_paciente", length = 64)
     private String idPaciente;
 
     @Column(name = "estado", length = 20, nullable = false)

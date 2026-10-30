@@ -108,10 +108,10 @@ export const HeaderEvaluacion: React.FC<Props> = ({
                 type="button"
                 onClick={onAutoLlenar}
                 disabled={cargando}
-                className="tap-target px-3.5 py-2 bg-[#FFFBEB] hover:bg-[#FEF3C7] border-2 border-[#D97706] text-[#92400E] rounded-lg text-sm font-bold flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer shadow-xs disabled:opacity-50"
+                className="tap-target px-3.5 py-2 bg-[#FAF7F2] hover:bg-[#F3ECE1] border border-[#B38E5D] text-[#3C2415] rounded-lg text-sm font-bold flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer shadow-xs disabled:opacity-50"
                 title="Llenar todas las preguntas automáticamente para pruebas rápidas"
               >
-                <Wand2 className="w-4 h-4 text-[#B45309]" />
+                <Wand2 className="w-4 h-4 text-[#B38E5D]" />
                 <span className="hidden sm:inline">Auto-llenar Test</span>
                 <span className="sm:hidden">Auto</span>
               </button>
@@ -151,11 +151,11 @@ export const HeaderEvaluacion: React.FC<Props> = ({
               <div className="flex items-center gap-2">
                 <span>Progreso del instrumento:</span>
                 {todasRespondidas ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#166534] bg-[#DCFCE7] border border-[#86EFAC] px-2 py-0.5 rounded-full">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#166534] bg-[#DCFCE7] border border-[#86EFAC] px-2 py-0.5 rounded-md">
                     ✓ Instrumento completo (Listo para guardar)
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#92400E] bg-[#FEF3C7] border border-[#FCD34D] px-2 py-0.5 rounded-full">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#92400E] bg-[#FEF3C7] border border-[#FCD34D] px-2 py-0.5 rounded-md">
                     Faltan {totalPreguntas - totalRespondidas} preguntas por responder
                   </span>
                 )}

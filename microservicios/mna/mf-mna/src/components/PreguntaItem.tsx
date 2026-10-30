@@ -56,7 +56,7 @@ export const PreguntaItem: React.FC<PreguntaItemProps> = ({
 
         <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
           {respondida && (
-            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F0FDF4] border border-[#BBF7D0] text-[#166534] text-xs font-extrabold shadow-2xs">
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F0FDF4] border border-[#BBF7D0] text-[#166534] text-xs font-extrabold shadow-2xs">
               <CheckCircle2 className="w-3.5 h-3.5 text-[#16A34A]" />
               <span>{valorSeleccionado} pt{valorSeleccionado !== 1 ? 's' : ''}</span>
             </div>
@@ -71,7 +71,7 @@ export const PreguntaItem: React.FC<PreguntaItemProps> = ({
             aria-controls={`nota-${pregunta.id}`}
             className={`tap-target px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
               mostrarNota || (nota && nota.trim().length > 0)
-                ? 'bg-[#FFFBEB] border-2 border-[#D97706] text-[#92400E]'
+                ? 'bg-[#FDFBF7] border-2 border-[#8D5B36] text-[#691C32] shadow-xs'
                 : 'bg-[#EFE8DC] border border-[#C4B5A0] text-[#5C4331] hover:bg-[#DFD5C4]'
             }`}
           >

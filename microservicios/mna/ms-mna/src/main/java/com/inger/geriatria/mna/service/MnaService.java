@@ -88,11 +88,11 @@ public class MnaService {
         }
     }
 
-    public TrackResponseDTO track(String idOperacion) {
+    public Optional<TrackResponseDTO> track(String idOperacion) {
         return track(idOperacion, null, null);
     }
 
-    public TrackResponseDTO track(String idOperacion, String callerSubject, String callerPaciente) {
+    public Optional<TrackResponseDTO> track(String idOperacion, String callerSubject, String callerPaciente) {
         return inboxEventRepository.findByIdOperacion(idOperacion)
                 .map(inbox -> {
                     validarAccesoOperacion(inbox, callerSubject, callerPaciente);
@@ -102,8 +102,7 @@ public class MnaService {
                             inbox.getIdOperacion(),
                             inbox.getIdTest()
                     );
-                })
-                .orElse(new TrackResponseDTO("received", null, idOperacion, null));
+                });
     }
 
     private void validarAccesoOperacion(InboxEventEntity inbox, String callerSubject, String callerPaciente) {
@@ -126,15 +125,30 @@ public class MnaService {
     }
 
     public Optional<TestDetalleResponseDTO> obtenerDetalle(Long idTest, String idPaciente) {
-        return obtenerDetalle(idTest, idPaciente, null);
+        return obtenerDetalle(idTest, idPaciente, null, Collections.emptyList());
     }
 
     public Optional<TestDetalleResponseDTO> obtenerDetalle(Long idTest, String idPaciente, String idGeriatra) {
+        return obtenerDetalle(idTest, idPaciente, idGeriatra, Collections.emptyList());
+    }
+
+    public Optional<TestDetalleResponseDTO> obtenerDetalle(Long idTest, String idPaciente, String idGeriatra, List<String> roles) {
         Optional<TestMnaEntity> opt;
+        boolean esAdmin = roles != null && roles.stream().anyMatch(r ->
+                r.equalsIgnoreCase("ADMIN") || r.equalsIgnoreCase("ROLE_ADMIN"));
+        boolean esGeriatraOProf = roles != null && roles.stream().anyMatch(r ->
+                r.equalsIgnoreCase("GERIATRA") || r.equalsIgnoreCase("ROLE_GERIATRA") ||
+                r.equalsIgnoreCase("MEDICO") || r.equalsIgnoreCase("ROLE_MEDICO"));
+
         if (idPaciente != null && !idPaciente.isBlank()) {
             opt = testMnaRepository.findByIdTestAndUidPaciente(idTest, idPaciente);
+        } else if (esAdmin) {
+            opt = testMnaRepository.findById(idTest);
         } else if (idGeriatra != null && !idGeriatra.isBlank()) {
             opt = testMnaRepository.findByIdTestAndIdGeriatra(idTest, idGeriatra);
+            if (opt.isEmpty() && esGeriatraOProf) {
+                opt = testMnaRepository.findById(idTest);
+            }
         } else {
             opt = Optional.empty();
         }
