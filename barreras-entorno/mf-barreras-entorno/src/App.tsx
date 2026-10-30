@@ -1,13 +1,13 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Toaster, toast } from 'sonner';
-import { CATALOGO_DIMENSIONES } from './data/catalogoPreguntas';
+import { CATALOGO_DIMENSIONES, esPreguntaConBarrera } from './data/catalogoPreguntas';
 import { HeaderEvaluacion } from './components/HeaderEvaluacion';
 import { SeccionCard } from './components/SeccionCard';
 import { ResumenModal } from './components/ResumenModal';
 import { HistorialView } from './components/HistorialView';
 import { BarrerasApiService } from './services/barrerasService';
 import { PreviewResponse, TestPayload, RespuestaPayload } from './types/barreras.types';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, RotateCcw, Send, Loader2 } from 'lucide-react';
 
 interface AppProps {
   idGeriatra?: string;
@@ -43,6 +43,31 @@ export const App: React.FC<AppProps> = ({
   const totalRespondidas = useMemo(() => {
     return preguntasActivas.filter((p) => respuestas[p.id] !== undefined).length;
   }, [preguntasActivas, respuestas]);
+
+  const todasRespondidas = totalPreguntas > 0 && totalRespondidas === totalPreguntas;
+  const porcentaje = totalPreguntas > 0 ? Math.round((totalRespondidas / totalPreguntas) * 100) : 0;
+
+  // Conteo en vivo de factores de barrera detectados según criterio clínico del EC0964
+  const totalBarreras = useMemo(() => {
+    return preguntasActivas.filter((p) => esPreguntaConBarrera(p.id, respuestas[p.id])).length;
+  }, [preguntasActivas, respuestas]);
+
+  // Clasificación y badge de estado clínico para la bottom bar
+  const badgeClasificacion = useMemo(() => {
+    if (totalRespondidas === 0) {
+      return { cls: 'bg-[#EDE6DC] text-[#5C4331] border-[#DDD3C4]', texto: 'Sin iniciar' };
+    }
+    if (!todasRespondidas) {
+      return { cls: 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]', texto: `${totalRespondidas}/${totalPreguntas} respondidas` };
+    }
+    if (totalBarreras === 0) {
+      return { cls: 'bg-[#F0FDF4] text-[#166534] border-[#BBF7D0]', texto: 'Sin barreras' };
+    }
+    if (totalBarreras <= 3) {
+      return { cls: 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]', texto: `${totalBarreras} ${totalBarreras === 1 ? 'barrera' : 'barreras'}` };
+    }
+    return { cls: 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]', texto: `${totalBarreras} barreras` };
+  }, [totalRespondidas, totalPreguntas, todasRespondidas, totalBarreras]);
 
   const handleCambiarValor = (id: string, valor: number) => {
     setRespuestas((prev) => ({ ...prev, [id]: valor }));
@@ -103,6 +128,17 @@ export const App: React.FC<AppProps> = ({
     setNotas(notasNuevas);
     setOtrasBarreras('Prueba automática: banqueta con baches y falta de rampa en acceso.');
     toast.success('Todas las preguntas se han respondido automáticamente para pruebas');
+  };
+
+  const handleReiniciar = () => {
+    if (totalRespondidas > 0 && !window.confirm('¿Desea restablecer todas las respuestas del test?')) {
+      return;
+    }
+    setRespuestas({});
+    setNotas({});
+    setOtrasBarreras('');
+    setIdTestGuardado(null);
+    toast.info('Formulario restablecido');
   };
 
   const isMountedRef = useRef(true);
@@ -188,77 +224,75 @@ export const App: React.FC<AppProps> = ({
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F1EB] text-[#2B1D14] pb-16 flex flex-col justify-between">
+    <div className="min-h-screen bg-[#F5F1EB] text-[#2B1D14] flex flex-col font-sans antialiased">
       <Toaster position="top-right" richColors />
 
-      <div>
-        <HeaderEvaluacion
-          idPaciente={idPaciente}
-          idGeriatra={idGeriatra}
-          fecha={fechaActual}
-          totalRespondidas={totalRespondidas}
-          totalPreguntas={totalPreguntas}
-          cargando={cargando}
-          onGuardar={ejecutarGuardado}
-          onAutoLlenar={handleAutoLlenar}
-          onVerHistorial={() => setVista('historial')}
-        />
+      <HeaderEvaluacion
+        idPaciente={idPaciente}
+        idGeriatra={idGeriatra}
+        fecha={fechaActual}
+        totalRespondidas={totalRespondidas}
+        totalPreguntas={totalPreguntas}
+        totalBarreras={totalBarreras}
+        cargando={cargando}
+        onAutoLlenar={handleAutoLlenar}
+        onVerHistorial={() => setVista('historial')}
+      />
 
-        <main className="max-w-5xl mx-auto px-4 sm:px-6">
-          {/* Banner de Éxito cuando ya se guardó */}
-          {idTestGuardado && (
-            <div className="mb-6 p-4 bg-[#F0FDF4] border-2 border-[#BBF7D0] rounded-xl flex items-center gap-3 text-[#166534] shadow-sm animate-fadeIn">
-              <CheckCircle2 className="w-6 h-6 text-[#16A34A] shrink-0" />
-              <div>
-                <p className="font-bold text-sm">Evaluación Registrada con Éxito</p>
-                <p className="text-xs text-[#166534]/90">Identificador clínico oficial asignado: #{idTestGuardado}</p>
-              </div>
+      <main className="flex-1 max-w-5xl mx-auto w-full px-4 sm:px-6 pb-32 space-y-5">
+        {/* Banner de Éxito cuando ya se guardó */}
+        {idTestGuardado && (
+          <div className="p-4 bg-[#F0FDF4] border-2 border-[#BBF7D0] rounded-xl flex items-center gap-3 text-[#166534] shadow-sm animate-fadeIn">
+            <CheckCircle2 className="w-6 h-6 text-[#16A34A] shrink-0" />
+            <div>
+              <p className="font-bold text-sm">Evaluación Registrada con Éxito</p>
+              <p className="text-xs text-[#166534]/90">Identificador clínico oficial asignado: #{idTestGuardado}</p>
             </div>
-          )}
-
-          {/* Acordeones por Dimensión Clínica */}
-          <div className="space-y-4">
-            {CATALOGO_DIMENSIONES.map((dim) => (
-              <SeccionCard
-                key={dim.id}
-                seccion={dim}
-                respuestas={respuestas}
-                notas={notas}
-                onCambiarValor={handleCambiarValor}
-                onCambiarNota={handleCambiarNota}
-              />
-            ))}
           </div>
+        )}
 
-          {/* Sección Final de Otras Barreras */}
-          <div className="mt-6 p-5 sm:p-6 bg-[#FAF7F2] rounded-xl border-2 border-[#D5C9B8] shadow-sm">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2">
-              <label htmlFor="otras-barreras" className="block text-sm font-bold text-[#3C2415]">
-                Otras barreras del entorno no contempladas en las secciones anteriores (opcional):
-              </label>
-              <span
-                className={`text-xs font-semibold tabular-nums shrink-0 ${
-                  otrasBarreras.length >= 240 ? 'text-[#B91C1C] font-bold' : 'text-[#7B5E43]'
-                }`}
-              >
-                {otrasBarreras.length}/255 caracteres
-              </span>
-            </div>
-            <textarea
-              id="otras-barreras"
-              rows={3}
-              maxLength={255}
-              value={otrasBarreras}
-              onChange={(e) => setOtrasBarreras(e.target.value.slice(0, 255))}
-              placeholder="Describa factores particulares del entorno (ej. obras públicas inconclusas, ausencia de alumbrado público, fauna nociva)..."
-              className="w-full px-3.5 py-2.5 text-sm bg-white border-2 border-[#B8A995] rounded-lg focus:border-[#691C32] text-[#2B1D14] transition-colors outline-none"
+        {/* Acordeones por Dimensión Clínica */}
+        <div className="space-y-4">
+          {CATALOGO_DIMENSIONES.map((dim) => (
+            <SeccionCard
+              key={dim.id}
+              seccion={dim}
+              respuestas={respuestas}
+              notas={notas}
+              onCambiarValor={handleCambiarValor}
+              onCambiarNota={handleCambiarNota}
             />
+          ))}
+        </div>
+
+        {/* Sección Final de Otras Barreras */}
+        <div className="p-5 sm:p-6 bg-[#FAF7F2] rounded-xl border-2 border-[#D5C9B8] shadow-sm">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2">
+            <label htmlFor="otras-barreras" className="block text-sm font-bold text-[#3C2415]">
+              Otras barreras del entorno no contempladas en las secciones anteriores (opcional):
+            </label>
+            <span
+              className={`text-xs font-semibold tabular-nums shrink-0 ${
+                otrasBarreras.length >= 240 ? 'text-[#B91C1C] font-bold' : 'text-[#7B5E43]'
+              }`}
+            >
+              {otrasBarreras.length}/255 caracteres
+            </span>
           </div>
-        </main>
-      </div>
+          <textarea
+            id="otras-barreras"
+            rows={3}
+            maxLength={255}
+            value={otrasBarreras}
+            onChange={(e) => setOtrasBarreras(e.target.value.slice(0, 255))}
+            placeholder="Describa factores particulares del entorno (ej. obras públicas inconclusas, ausencia de alumbrado público, fauna nociva)..."
+            className="w-full px-3.5 py-2.5 text-sm bg-white border-2 border-[#B8A995] rounded-lg focus:border-[#691C32] text-[#2B1D14] transition-colors outline-none"
+          />
+        </div>
+      </main>
 
       {/* Pie de Plataforma Alineado al Shell */}
-      <footer className="mt-12 bg-[#EDE6DC] border-t-2 border-[#C9BBA7] py-4 px-4 sm:px-6">
+      <footer className="mt-8 bg-[#EDE6DC] border-t-2 border-[#C9BBA7] py-4 px-4 sm:px-6 mb-20 sm:mb-16">
         <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between text-xs text-[#5C4331] gap-2">
           <div>
             <strong className="text-[#2B1D14]">Plataforma de Valoración Geriátrica Integral</strong>
@@ -269,6 +303,117 @@ export const App: React.FC<AppProps> = ({
           </div>
         </div>
       </footer>
+
+      {/* Barra de acción fija inferior con estilo institucional y barra de progreso */}
+      <aside className="fixed bottom-0 inset-x-0 bg-[#FAF7F2]/95 backdrop-blur-md border-t-2 border-[#B38E5D] shadow-[0_-8px_24px_rgba(43,29,20,0.12)] z-30 transition-all">
+        {/* Barra de progreso integrada en el borde superior */}
+        <div
+          className="w-full bg-[#DDD0BF] h-2 overflow-hidden"
+          role="progressbar"
+          aria-valuenow={porcentaje}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Progreso de la evaluación de barreras del entorno"
+        >
+          <div
+            className={`h-full transition-all duration-300 ease-out ${
+              todasRespondidas ? 'bg-[#16A34A]' : 'bg-[#691C32]'
+            }`}
+            style={{ width: `${porcentaje}%` }}
+          />
+        </div>
+
+        <div className="max-w-5xl mx-auto px-4 py-3 sm:px-6 flex items-center justify-between gap-4">
+          {/* Indicadores de avance clínico y barreras detectadas */}
+          <div className="flex items-center gap-4 min-w-0">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#7B4D29]">
+                  Avance de Evaluación
+                </span>
+                <span
+                  className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${
+                    todasRespondidas
+                      ? 'bg-[#F0FDF4] text-[#166534] border-[#BBF7D0]'
+                      : 'bg-[#EDE6DC] text-[#5C4331] border-[#DDD3C4]'
+                  }`}
+                >
+                  {porcentaje}%
+                </span>
+              </div>
+              <div className="text-xs sm:text-sm font-bold text-[#2B1D14] flex items-center gap-1.5 flex-wrap">
+                <span>{totalRespondidas} de {totalPreguntas} preguntas</span>
+                <span className="text-[#8C7A6B]">·</span>
+                <span className="text-xs font-semibold text-[#5C4331]">
+                  {todasRespondidas
+                    ? 'Completo para guardar'
+                    : `${totalPreguntas - totalRespondidas} pendiente${totalPreguntas - totalRespondidas > 1 ? 's' : ''}`}
+                </span>
+              </div>
+            </div>
+
+            {/* Barreras detectadas en vivo */}
+            <div className="hidden sm:flex items-center gap-2.5 pl-4 border-l-2 border-[#DDD0BF]">
+              <div className="flex flex-col">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#7B4D29]">Barreras</span>
+                <div className="flex items-baseline gap-1">
+                  <span className="text-xl font-extrabold text-[#2B1D14] tabular-nums">
+                    {totalBarreras}
+                  </span>
+                  <span className="text-xs font-semibold text-[#5C4331]">
+                    {totalBarreras === 1 ? 'factor' : 'factores'}
+                  </span>
+                </div>
+              </div>
+              <span className={`px-2.5 py-1 rounded-lg text-xs font-extrabold border ${badgeClasificacion.cls}`}>
+                {badgeClasificacion.texto}
+              </span>
+            </div>
+          </div>
+
+          {/* Botones de acción */}
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={handleReiniciar}
+              disabled={cargando}
+              className="tap-target px-3.5 py-2.5 bg-[#FAF7F2] hover:bg-[#F3ECE1] border-2 border-[#DDD0BF] text-[#3C2415] rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer shadow-xs disabled:opacity-50"
+              title="Restablecer respuestas"
+            >
+              <RotateCcw className="w-4 h-4 text-[#7B4D29]" />
+              <span className="hidden md:inline">Restablecer</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={ejecutarGuardado}
+              disabled={cargando || !todasRespondidas}
+              className={`tap-target px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 transition-all active:scale-[0.98] shadow-md cursor-pointer ${
+                todasRespondidas
+                  ? 'bg-[#691C32] hover:bg-[#531527] text-white ring-2 ring-[#B38E5D]/50'
+                  : 'bg-[#C4B5A0] text-[#5C4331] cursor-not-allowed opacity-75'
+              }`}
+              title={
+                todasRespondidas
+                  ? 'Guardar evaluación clínica'
+                  : `Responda las ${totalPreguntas} preguntas para guardar`
+              }
+            >
+              {cargando ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin text-white" />
+                  <span>Guardando...</span>
+                </>
+              ) : (
+                <>
+                  <Send className="w-4 h-4" />
+                  <span>Guardar Evaluación</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      </aside>
 
       {/* Modal de Resultados */}
       {datosPreview && (

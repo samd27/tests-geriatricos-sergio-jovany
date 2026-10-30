@@ -667,6 +667,160 @@ EXPOSE 420X
 CMD ["nginx", "-g", "daemon off;"]
 ```
 
+### 5.5 Patrón Obligatorio de UI: Barra de Acción Inferior Fija (Bottom Action Bar)
+
+> [!IMPORTANT]
+> **Estándar Visual Obligatorio:** Todos los microfrontends (`mf-<nombre-test>`) deben implementar esta barra fija en la parte inferior (`fixed bottom-0 inset-x-0`). Este componente centraliza el progreso y las acciones de guardado/restablecimiento del test clínico, eliminando barras de progreso redundantes y botones dispersos en la cabecera superior.
+
+#### 5.5.1 Anatomía y Funcionalidad de la Barra
+1. **Barra de Progreso Integrada (`role="progressbar"`):**
+   - Se ubica en el borde superior del contenedor `<aside>`.
+   - Posee un ancho dinámico porcentual (`porcentaje = Math.round((totalRespondidas / totalPreguntas) * 100)`).
+   - Utiliza transición fluida (`transition-all duration-300 ease-out`).
+   - Color dinámico: Guinda institucional (`bg-[#691C32]`) mientras esté incompleto; cambia automáticamente a verde éxito (`bg-[#16A34A]`) al alcanzar el 100% de las preguntas requeridas.
+
+2. **Indicador de Avance de Evaluación:**
+   - Badge con el porcentaje actual (`{porcentaje}%`) en verde suave (`bg-[#F0FDF4] text-[#166534] border-[#BBF7D0]`) o arena suave (`bg-[#EDE6DC] text-[#5C4331] border-[#DDD3C4]`) según el estado.
+   - Detalle de preguntas: `X de Y preguntas` · `Z pendientes` o `Completo para guardar`.
+
+3. **Métrica Clínica en Tiempo Real (Live Metric):**
+   - **En tests cuantitativos** (ej. MNA®-SF, Barthel, Katz, SPPB): Muestra el puntaje acumulado en vivo (ej. `12 / 14 pts`) y un badge clínico de severidad (`Normal`, `Riesgo`, `Desnutrición`, etc.).
+   - **En tests cualitativos o de detección** (ej. Barreras del Entorno): Muestra el conteo de factores detectados en tiempo real (ej. `3 factores`) y su clasificación (`Sin barreras`, `X barreras leves`, etc.).
+
+4. **Botón de Restablecer (`RotateCcw`):**
+   - Permite al clínico reiniciar las respuestas tras una confirmación con `window.confirm('¿Desea restablecer todas las respuestas del test?')`.
+   - Limpia el estado de respuestas, notas y observaciones, emitiendo una notificación informativa con `toast.info('Formulario restablecido')`.
+
+5. **Botón de Guardar Evaluación (`Send` / `Loader2`):**
+   - Altura mínima táctil accesible (mínimo 48px / `tap-target`).
+   - Permanece deshabilitado mientras falten preguntas por contestar (`disabled={cargando || !todasRespondidas}`).
+   - Al estar habilitado, adopta el color guinda institucional destacado (`bg-[#691C32] hover:bg-[#531527] ring-2 ring-[#B38E5D]/50 text-white`).
+   - Durante la petición asíncrona a la API, muestra spinner animado (`Loader2`) y el texto `Guardando...`.
+
+#### 5.5.2 Reglas de Maquetación y Espaciado en `App.tsx`
+Para evitar que la barra fija tape elementos del formulario al final del scroll:
+- El elemento `<main>` debe incluir acolchado inferior suficiente: `pb-32`.
+- El `<footer>` debe incluir margen inferior responsivo: `mb-20 sm:mb-16`.
+- El componente `HeaderEvaluacion.tsx` debe quedar limpio: no debe incluir barra de progreso ni botón de guardado duplicados; únicamente los botones de cabecera como `Historial Paciente` y `Auto-llenar Test`.
+
+#### 5.5.3 Código de Referencia (`App.tsx`)
+
+```tsx
+{/* Barra de acción fija inferior con estilo institucional y barra de progreso */}
+<aside className="fixed bottom-0 inset-x-0 bg-[#FAF7F2]/95 backdrop-blur-md border-t-2 border-[#B38E5D] shadow-[0_-8px_24px_rgba(43,29,20,0.12)] z-30 transition-all">
+  {/* 1. Barra de progreso integrada en el borde superior */}
+  <div
+    className="w-full bg-[#DDD0BF] h-2 overflow-hidden"
+    role="progressbar"
+    aria-valuenow={porcentaje}
+    aria-valuemin={0}
+    aria-valuemax={100}
+    aria-label="Progreso de la evaluación"
+  >
+    <div
+      className={`h-full transition-all duration-300 ease-out ${
+        todasRespondidas ? 'bg-[#16A34A]' : 'bg-[#691C32]'
+      }`}
+      style={{ width: `${porcentaje}%` }}
+    />
+  </div>
+
+  <div className="max-w-5xl mx-auto px-4 py-3 sm:px-6 flex items-center justify-between gap-4">
+    {/* 2. Indicadores de avance clínico y métrica en vivo */}
+    <div className="flex items-center gap-4 min-w-0">
+      <div>
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#7B4D29]">
+            Avance de Evaluación
+          </span>
+          <span
+            className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${
+              todasRespondidas
+                ? 'bg-[#F0FDF4] text-[#166534] border-[#BBF7D0]'
+                : 'bg-[#EDE6DC] text-[#5C4331] border-[#DDD3C4]'
+            }`}
+          >
+            {porcentaje}%
+          </span>
+        </div>
+        <div className="text-xs sm:text-sm font-bold text-[#2B1D14] flex items-center gap-1.5 flex-wrap">
+          <span>{totalRespondidas} de {totalPreguntas} preguntas</span>
+          <span className="text-[#8C7A6B]">·</span>
+          <span className="text-xs font-semibold text-[#5C4331]">
+            {todasRespondidas
+              ? 'Completo para guardar'
+              : `${totalPreguntas - totalRespondidas} pendiente${totalPreguntas - totalRespondidas > 1 ? 's' : ''}`}
+          </span>
+        </div>
+      </div>
+
+      {/* Métrica / Puntaje acumulado en vivo */}
+      <div className="hidden sm:flex items-center gap-2.5 pl-4 border-l-2 border-[#DDD0BF]">
+        <div className="flex flex-col">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#7B4D29]">
+            {/* 'Puntaje' o 'Barreras' según el test */}
+            Puntaje
+          </span>
+          <div className="flex items-baseline gap-1">
+            <span className="text-xl font-extrabold text-[#2B1D14] tabular-nums">
+              {puntuacionTotal}
+            </span>
+            <span className="text-xs font-semibold text-[#5C4331]">
+              / 14 pts
+            </span>
+          </div>
+        </div>
+        <span className={`px-2.5 py-1 rounded-lg text-xs font-extrabold border ${badgeClasificacion.cls}`}>
+          {badgeClasificacion.texto}
+        </span>
+      </div>
+    </div>
+
+    {/* 3. Botones de acción */}
+    <div className="flex items-center gap-2.5 shrink-0">
+      <button
+        type="button"
+        onClick={handleReiniciar}
+        disabled={cargando}
+        className="tap-target px-3.5 py-2.5 bg-[#FAF7F2] hover:bg-[#F3ECE1] border-2 border-[#DDD0BF] text-[#3C2415] rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer shadow-xs disabled:opacity-50"
+        title="Restablecer respuestas"
+      >
+        <RotateCcw className="w-4 h-4 text-[#7B4D29]" />
+        <span className="hidden md:inline">Restablecer</span>
+      </button>
+
+      <button
+        type="button"
+        onClick={ejecutarGuardado}
+        disabled={cargando || !todasRespondidas}
+        className={`tap-target px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 transition-all active:scale-[0.98] shadow-md cursor-pointer ${
+          todasRespondidas
+            ? 'bg-[#691C32] hover:bg-[#531527] text-white ring-2 ring-[#B38E5D]/50'
+            : 'bg-[#C4B5A0] text-[#5C4331] cursor-not-allowed opacity-75'
+        }`}
+        title={
+          todasRespondidas
+            ? 'Guardar evaluación clínica'
+            : `Responda las ${totalPreguntas} preguntas para guardar`
+        }
+      >
+        {cargando ? (
+          <>
+            <Loader2 className="w-4 h-4 animate-spin text-white" />
+            <span>Guardando...</span>
+          </>
+        ) : (
+          <>
+            <Send className="w-4 h-4" />
+            <span>Guardar Evaluación</span>
+          </>
+        )}
+      </button>
+    </div>
+  </div>
+</aside>
+```
+
 ---
 
 ## 6. Checklist de Integración en el Ecosistema Base
@@ -844,7 +998,7 @@ Crea todo dentro de una nueva carpeta:
 
 ### Pasos de entrega:
 1. Microservicio en Spring Boot 3 (Java 21) con los 5 endpoints obligatorios (`/enqueue` con análisis clínico inmediato en `OperationResponseDTO`, `/track`, `/{idTest}`, `/pacientes/{idPaciente}/historial`, `/paciente/{idPaciente}/info`), validación Nimbus ES256, persistencia compacta (máscara de bits + tabla pacientes), migración Flyway y suite completa de tests de seguridad JUnit.
-2. Microfrontend en React 18 con Module Federation (`outputModule: true`, `library: { type: 'module' }`, polyfill de `process`) y componentes táctiles (48px tap targets).
+2. Microfrontend en React 18 con Module Federation (`outputModule: true`, `library: { type: 'module' }`, polyfill de `process`), **barra de acción inferior fija obligatoria (`Bottom Action Bar` según sección 5.5)** con barra de progreso integrada, métrica en tiempo real, restablecimiento y botón de guardado accesible (48px tap targets).
 3. Actualización de `docker-compose.yml`.
 4. Integración completa en el ecosistema (`gateway`, `manifest.json`, `app-routing.module.ts`, `sesion.component.ts`).
 5. Scripts de prueba E2E (`probar_flujo_completo.py`) y de seguridad OWASP (`test_api_security_owasp.py`) pasando al 100%.
