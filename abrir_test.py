@@ -4,6 +4,7 @@ Uso:
     python abrir_test.py [idGeriatra] [idPaciente] [test]
 
 Ejemplo:
+    python abrir_test.py G-010 P-001 gds15
     python abrir_test.py G-010 P-001 mna
 """
 import base64
@@ -56,7 +57,7 @@ def pedir_codigo(idGeriatra: str, idPaciente: str) -> str:
 def main():
     idGeriatra = sys.argv[1] if len(sys.argv) > 1 else "G-010"
     idPaciente = sys.argv[2] if len(sys.argv) > 2 else "P-001"
-    test = sys.argv[3] if len(sys.argv) > 3 else "mna"
+    test = sys.argv[3] if len(sys.argv) > 3 else "gds15"
 
     print(f"Generando codigo de acceso para Geriatra {idGeriatra} y Paciente {idPaciente} (Test: {test})...")
     codigo = pedir_codigo(idGeriatra, idPaciente)

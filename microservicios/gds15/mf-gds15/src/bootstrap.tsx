@@ -1,0 +1,59 @@
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import App from './App';
+import './index.css';
+
+// 1. Montaje en modo independiente (standalone)
+const devRoot = document.getElementById('root');
+if (devRoot) {
+  const root = ReactDOM.createRoot(devRoot);
+  const params = new URLSearchParams(window.location.search);
+  const idPaciente = params.get('idPaciente') || 'P-001';
+  const idGeriatra = params.get('idGeriatra') || 'G-010';
+  const token = params.get('token') || '';
+
+  // Sanitizar URL para evitar fuga de credenciales
+  if (window.location.search && (params.has('token') || params.has('idPaciente') || params.has('idGeriatra'))) {
+    const cleanUrl = window.location.pathname;
+    window.history.replaceState({}, document.title, cleanUrl);
+  }
+
+  root.render(
+    <React.StrictMode>
+      <App idPaciente={idPaciente} idGeriatra={idGeriatra} token={token} />
+    </React.StrictMode>
+  );
+}
+
+// 2. Registro de Custom Element para integración flexible
+class MfGds15Element extends HTMLElement {
+  private reactRoot: ReactDOM.Root | null = null;
+
+  connectedCallback() {
+    const mountPoint = document.createElement('div');
+    this.appendChild(mountPoint);
+    this.reactRoot = ReactDOM.createRoot(mountPoint);
+
+    const idPaciente = this.getAttribute('idPaciente') || 'P-001';
+    const idGeriatra = this.getAttribute('idGeriatra') || 'G-010';
+    const token = this.getAttribute('token') || '';
+
+    this.reactRoot.render(
+      <React.StrictMode>
+        <App idPaciente={idPaciente} idGeriatra={idGeriatra} token={token} />
+      </React.StrictMode>
+    );
+  }
+
+  disconnectedCallback() {
+    if (this.reactRoot) {
+      this.reactRoot.unmount();
+      this.reactRoot = null;
+    }
+  }
+}
+
+if (!customElements.get('mf-gds15')) {
+  customElements.define('mf-gds15', MfGds15Element);
+}
+

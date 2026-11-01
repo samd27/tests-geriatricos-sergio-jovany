@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calendar, User, History, Wand2 } from 'lucide-react';
+import { Calendar, User, History, Wand2, ArrowLeft } from 'lucide-react';
 
 interface Props {
   idPaciente: string;
@@ -59,9 +59,21 @@ export const HeaderEvaluacion: React.FC<Props> = ({
             </div>
           </div>
 
-          <div className="inline-flex items-center gap-2 bg-[#4F321F] border border-[#7B5235] px-3 py-1.5 rounded-md text-xs sm:text-sm">
-            <span className="text-[#D6C2A9]">Evaluador Clínico:</span>
-            <span className="font-extrabold text-white">{idGeriatra || 'G-010'}</span>
+                    <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => { window.location.href = '/sesion'; }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-[#FAF7F2] bg-[#5A3A25] hover:bg-[#6E482F] border border-[#C8AD8D] transition-all cursor-pointer shadow-xs active:scale-[0.98]"
+              title="Regresar a la selección de instrumentos"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 text-[#C8AD8D]" />
+              <span>Menú Principal</span>
+            </button>
+
+            <div className="inline-flex items-center gap-2 bg-[#4F321F] border border-[#7B5235] px-3 py-1.5 rounded-md text-xs sm:text-sm">
+              <span className="text-[#D6C2A9]">Evaluador:</span>
+              <span className="font-extrabold text-white">{idGeriatra || 'G-010'}</span>
+            </div>
           </div>
         </div>
       </div>
@@ -91,7 +103,17 @@ export const HeaderEvaluacion: React.FC<Props> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                    <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            <button
+              type="button"
+              onClick={() => { window.location.href = '/sesion'; }}
+              className="tap-target px-3.5 py-2 bg-[#FAF7F2] hover:bg-[#F3ECE1] border border-[#B38E5D] text-[#3C2415] rounded-lg text-sm font-bold flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer shadow-xs"
+              title="Regresar a la selección de instrumentos (Menú principal)"
+            >
+              <ArrowLeft className="w-4 h-4 text-[#7B4D29]" />
+              <span className="hidden sm:inline">Menú Principal</span>
+              <span className="sm:hidden">Menú</span>
+            </button>
             {onVerHistorial && (
               <button
                 type="button"
