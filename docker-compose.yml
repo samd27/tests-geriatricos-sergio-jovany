@@ -77,6 +77,47 @@ services:
     networks:
       - geriatrics-net
 
+  ms-gds15:
+    build:
+      context: ./microservicios/gds15/ms-gds15
+      dockerfile: Dockerfile
+    container_name: ms-gds15
+    restart: always
+    environment:
+      SERVER_PORT: 8007
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/TestGeriatricoGds15?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-changeme}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
+      RABBITMQ_EXCHANGE: tests.topic
+      GDS15_CREATE_QUEUE: gds15.create.v1
+      GDS15_CREATE_ROUTING_KEY: gds15.create.v1
+      JWT_PUBLIC_KEY_PATH: /run/secrets/public/jwt_public.pem
+      JWT_ISSUER: tests-geriatricos-auth
+      JWT_AUDIENCE: tests-geriatricos-api
+    ports:
+      - "127.0.0.1:8007:8007"
+    volumes:
+      - ../tests-geriatricos-microservicios/backend/secrets/public:/run/secrets/public:ro
+    networks:
+      - geriatrics-net
+
+  mf-gds15:
+    build:
+      context: ./microservicios/gds15/mf-gds15
+      dockerfile: Dockerfile
+    container_name: mf-gds15
+    restart: always
+    ports:
+      - "4208:4208"
+    volumes:
+      - ./microservicios/gds15/mf-gds15/dist:/usr/share/nginx/html:ro
+    networks:
+      - geriatrics-net
+
 networks:
   geriatrics-net:
     name: backend_geriatrics-net
