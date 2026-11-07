@@ -1,6 +1,7 @@
 package com.inger.geriatria.mna.controller;
 
 import com.inger.geriatria.mna.domain.MnaCalculator;
+import com.inger.geriatria.mna.client.PacienteClient;
 import com.inger.geriatria.mna.dto.request.TestRequestDTO;
 import com.inger.geriatria.mna.dto.response.*;
 import com.inger.geriatria.mna.service.MnaService;

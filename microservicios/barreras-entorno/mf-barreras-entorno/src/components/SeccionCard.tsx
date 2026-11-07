@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronUp, CheckCircle2, AlertCircle } from 'lucide-react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { DimensionClinica } from '../types/barreras.types';
 import { PreguntaItem } from './PreguntaItem';
 
 interface Props {
   seccion: DimensionClinica;
+  numeroSeccion: number;
   respuestas: Record<string, number>;
   notas: Record<string, string>;
   onCambiarValor: (id: string, valor: number) => void;
@@ -13,6 +14,7 @@ interface Props {
 
 export const SeccionCard: React.FC<Props> = ({
   seccion,
+  numeroSeccion,
   respuestas,
   notas,
   onCambiarValor,
@@ -29,6 +31,9 @@ export const SeccionCard: React.FC<Props> = ({
   const total = preguntasActivas.length;
   const completa = respondidas === total && total > 0;
 
+  // Título sin el prefijo "1. ", "2. ", etc., ya que el número va en el cuadrado
+  const tituloLimpio = seccion.titulo.replace(/^\d+\.\s*/, '');
+
   return (
     <div className="bg-[#FAF7F2] rounded-xl shadow-sm border-2 border-[#D5C9B8] overflow-hidden mb-5 transition-all hover:border-[#8D5B36] hover:shadow-md">
       <button
@@ -40,15 +45,18 @@ export const SeccionCard: React.FC<Props> = ({
         className="w-full px-5 py-4 flex items-center justify-between text-left bg-[#FAF7F2] hover:bg-[#EDE4D6] transition-colors border-b-2 border-[#DDD0BF] cursor-pointer"
       >
         <div className="flex items-center gap-3.5">
-          <div className="p-2.5 bg-[#EFE7DB] text-[#4A2E1B] border border-[#CBBCA7] rounded-xl shrink-0">
-            {completa ? (
-              <CheckCircle2 className="w-5 h-5 text-barrier-safe-icon" />
-            ) : (
-              <AlertCircle className="w-5 h-5 text-[#8D5B36]" />
-            )}
+          <div
+            className={`w-9 h-9 rounded-lg flex items-center justify-center font-extrabold text-sm shrink-0 shadow-sm transition-colors ${
+              completa
+                ? 'bg-[#691C32] text-white border border-[#691C32]'
+                : 'bg-[#5A3A25] text-[#FAF7F2] border border-[#C8AD8D]'
+            }`}
+            aria-hidden="true"
+          >
+            {numeroSeccion}
           </div>
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-[#2B1D14]">{seccion.titulo}</h2>
+            <h2 className="text-base sm:text-lg font-bold text-[#2B1D14]">{tituloLimpio}</h2>
             <p className="text-xs sm:text-sm text-[#5C4331] mt-0.5">{seccion.descripcion}</p>
           </div>
         </div>

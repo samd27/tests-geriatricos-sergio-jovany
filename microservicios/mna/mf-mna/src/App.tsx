@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Toaster, toast } from 'sonner';
-import { TipoAntropometria, PreviewResponse, RespuestaItem, TestPayload } from './types/mna.types';
+import { TipoAntropometria, PreviewResponse, RespuestaItem, TestPayload, PacienteMockData } from './types/mna.types';
 import { PREGUNTAS_MNA } from './data/catalogoPreguntas';
 import { HeaderEvaluacion } from './components/HeaderEvaluacion';
 import { PreguntaItem } from './components/PreguntaItem';
@@ -8,6 +8,7 @@ import { AntropometriaSection } from './components/AntropometriaSection';
 import { ResumenModal } from './components/ResumenModal';
 import { HistorialView } from './components/HistorialView';
 import { MnaApiService } from './services/mnaService';
+import { PacienteService } from './services/pacienteService';
 import { Send, CheckCircle2, RotateCcw, AlertCircle, FileText, Loader2 } from 'lucide-react';
 
 export interface AppProps {
@@ -34,6 +35,14 @@ export const App: React.FC<AppProps> = ({
   const [notaF, setNotaF] = useState<string>('');
 
   // Observaciones generales
+  // Estado de datos precargados del expediente (mock de pacientes)
+
+  const [pacienteInfo, setPacienteInfo] = useState<PacienteMockData | null>(null);
+
+  const [cargandoPaciente, setCargandoPaciente] = useState<boolean>(false);
+
+
+
   const [observaciones, setObservaciones] = useState<string>('');
 
   // Estados de control de UI
@@ -43,6 +52,68 @@ export const App: React.FC<AppProps> = ({
   const [idTestGuardado, setIdTestGuardado] = useState<number | undefined>(undefined);
 
   const fechaHoy = useMemo(() => new Date().toISOString().split('T')[0], []);
+
+
+
+  // Cargar datos demograficos y antropometricos iniciales del mock de pacientes
+
+  useEffect(() => {
+
+    let cancelado = false;
+
+    if (idPaciente) {
+
+      setCargandoPaciente(true);
+
+      PacienteService.obtenerPaciente(idPaciente)
+
+        .then((datos) => {
+
+          if (!cancelado && datos) {
+
+            setPacienteInfo(datos);
+
+            // Autocompletar peso y estatura del expediente
+
+            if (datos.peso !== undefined && datos.peso !== null) {
+
+              setPesoKg(datos.peso);
+
+            }
+
+            if (datos.estatura !== undefined && datos.estatura !== null) {
+
+              setTallaM(datos.estatura);
+
+            }
+
+            toast.info(`Expediente precargado: ${datos.nombres} ${datos.apellidoPaterno}`, {
+
+              description: `Edad: ${datos.edad} años | Peso: ${datos.peso} kg | Estatura: ${datos.estatura} m. Modifícalos en el formulario si cambiaron.`,
+
+              duration: 5000,
+
+            });
+
+          }
+
+        })
+
+        .finally(() => {
+
+          if (!cancelado) setCargandoPaciente(false);
+
+        });
+
+    }
+
+    return () => {
+
+      cancelado = true;
+
+    };
+
+  }, [idPaciente]);
 
   // Cálculo en vivo del IMC
   const imcCalculado = useMemo(() => {
@@ -233,10 +304,6 @@ export const App: React.FC<AppProps> = ({
       const operation_id = resp.operation_id;
       const analisis = resp.analisis;
 
-      if (analisis) {
-        setModalResumen(analisis);
-      }
-
       toast.success('Evaluación MNA®-SF registrada y encolada con éxito');
 
       // Espera inicial de procesamiento asíncrono
@@ -250,19 +317,24 @@ export const App: React.FC<AppProps> = ({
         intentos++;
         try {
           const track = await MnaApiService.consultarTrack(operation_id, token);
-          if (track.status === 'done') {
+          const est = (track as any).estado || (track as any).status;
+          if (est === 'done') {
             completado = true;
             if (track.idTest) {
               setIdTestGuardado(track.idTest);
             }
             break;
-          } else if (track.status === 'failed') {
+          } else if (est === 'failed') {
             break;
           }
         } catch {
           // Reintentar en siguiente ciclo
         }
-        await new Promise((res) => setTimeout(res, 500));
+        await new Promise((res) => setTimeout(res, 400));
+      }
+
+      if (analisis) {
+        setModalResumen(analisis);
       }
     } catch (error: any) {
       console.error('Error al guardar evaluación:', error);
@@ -379,7 +451,7 @@ export const App: React.FC<AppProps> = ({
             placeholder="Anotaciones globales de la evaluación nutricional..."
             rows={3}
             maxLength={255}
-            className="w-full px-3 py-2 text-sm border-2 border-[#DDD0BF] rounded-lg bg-[#FAF7F2] text-[#2B1D14] placeholder-[#8C7A6B] focus:border-[#691C32] focus:ring-1 focus:ring-[#691C32] outline-none transition-all"
+            className="w-full px-3 py-2 text-base border-2 border-[#DDD0BF] rounded-lg bg-[#FAF7F2] text-[#2B1D14] placeholder-[#8C7A6B] focus:border-[#691C32] focus:ring-1 focus:ring-[#691C32] outline-none transition-all"
           />
           <div className="flex justify-end mt-1">
             <span
@@ -393,7 +465,10 @@ export const App: React.FC<AppProps> = ({
       </main>
 
       {/* Barra de acción fija inferior con estilo institucional y barra de progreso */}
-      <aside className="fixed bottom-0 inset-x-0 bg-[#FAF7F2]/95 backdrop-blur-md border-t-2 border-[#B38E5D] shadow-[0_-8px_24px_rgba(43,29,20,0.12)] z-30 transition-all">
+      <aside
+        className="fixed bottom-0 inset-x-0 bg-[#FAF7F2]/95 backdrop-blur-md border-t-2 border-[#B38E5D] shadow-[0_-8px_24px_rgba(43,29,20,0.12)] z-30 transition-all"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+      >
         {/* Barra de progreso integrada en el borde superior */}
         <div
           className="w-full bg-[#DDD0BF] h-2 overflow-hidden"

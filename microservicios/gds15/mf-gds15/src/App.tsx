@@ -6,7 +6,7 @@ import { HistorialView } from './components/HistorialView';
 import { PREGUNTAS_GDS15 } from './data/catalogoPreguntas';
 import { Gds15ApiService } from './services/gds15Service';
 import { PreviewResponse, RespuestaItem, TestPayload } from './types/gds15.types';
-import { RotateCcw, Send, Loader2, Info, AlertTriangle, MessageSquare } from 'lucide-react';
+import { RotateCcw, Send, Loader2, AlertTriangle, MessageSquare } from 'lucide-react';
 
 export interface AppProps {
   idPaciente?: string;
@@ -129,23 +129,23 @@ export const App: React.FC<AppProps> = ({
         setAnalisisGuardado(fallbackAnalisis);
       }
 
-      setModalAbierto(true);
-
-      // Si tenemos operation_id, rastreamos en segundo plano para obtener el idTest
+      // Si tenemos operation_id, rastreamos para obtener el idTest asignado
       if (res.operation_id) {
-        (async () => {
-          for (let intento = 0; intento < 10; intento++) {
-            await new Promise((r) => setTimeout(r, 1200));
-            try {
-              const trackRes = await Gds15ApiService.rastrearOperacion(res.operation_id, token);
-              if (trackRes.estado === 'done' && trackRes.idTest) {
-                setIdTestGuardado(trackRes.idTest);
-                break;
-              }
-            } catch (ignored) {}
-          }
-        })();
+        await new Promise((r) => setTimeout(r, 350));
+        for (let intento = 0; intento < 15; intento++) {
+          try {
+            const trackRes = await Gds15ApiService.rastrearOperacion(res.operation_id, token);
+            const est = (trackRes as any).estado || (trackRes as any).status;
+            if (est === 'done' && trackRes.idTest) {
+              setIdTestGuardado(trackRes.idTest);
+              break;
+            }
+          } catch (ignored) {}
+          await new Promise((r) => setTimeout(r, 400));
+        }
       }
+
+      setModalAbierto(true);
     } catch (err: any) {
       console.error('Error al guardar test GDS-15:', err);
       setErrorGlobal(err.message || 'Error al comunicarse con el servidor. Intente nuevamente.');
@@ -165,11 +165,7 @@ export const App: React.FC<AppProps> = ({
     );
   }
 
-  const hoyStr = new Intl.DateTimeFormat('es-MX', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(new Date());
+  const fechaActual = useMemo(() => new Date().toISOString().split('T')[0], []);
 
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#2B1D14] flex flex-col font-sans">
@@ -177,7 +173,7 @@ export const App: React.FC<AppProps> = ({
       <HeaderEvaluacion
         idPaciente={idPaciente}
         idGeriatra={idGeriatra}
-        fecha={hoyStr}
+        fecha={fechaActual}
         totalRespondidas={totalRespondidas}
         totalPreguntas={totalPreguntas}
         puntuacionActual={puntajeEnVivo}
@@ -187,41 +183,6 @@ export const App: React.FC<AppProps> = ({
       />
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 pb-32">
-        {/* Banner de Instrucciones Clínicas Oficiales (Guía INGER · Anexo 5 y Protocolo Audiovisual) */}
-        <section className="bg-[#FAF7F2] border-2 border-[#B38E5D] rounded-2xl p-4 sm:p-5 mb-6 shadow-sm">
-          <div className="flex items-start gap-3.5">
-            <div className="p-2.5 bg-[#EDE6DC] rounded-xl text-[#7B4D29] shrink-0 border border-[#DDD0BF] shadow-2xs">
-              <Info className="w-5 h-5 text-[#7B4D29]" />
-            </div>
-            <div className="text-xs sm:text-sm text-[#2B1D14] space-y-3 flex-1">
-              <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[#DDD0BF] pb-2">
-                <span className="font-extrabold text-[#7B4D29] uppercase tracking-wider block text-[11px]">
-                  Instrucciones de Aplicación Clínica (Guía INGER · Anexo 5)
-                </span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#EDE6DC] text-[#5C4331] border border-[#C4B5A0]">
-                  Tiempo: 5 min aprox. · Máx: 15 pts
-                </span>
-              </div>
-
-              {/* Explicación al Paciente */}
-              <div className="p-3 bg-white rounded-xl border border-[#DDD0BF] shadow-2xs space-y-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#691C32] block">
-                  Explicación al Paciente:
-                </span>
-                <p className="leading-relaxed text-[#2B1D14]">
-                  Vea directamente a la persona mayor, logre su atención y explíquele:{' '}
-                  <strong className="text-[#3C2415]">
-                    «Le voy a hacer algunas preguntas para evaluar su estado afectivo, tome en cuenta únicamente cómo se ha sentido durante la última semana, por favor responda con Sí o No. Si existe algún comentario u observación que desee agregar, lo puede mencionar con toda confianza al final de las preguntas».
-                  </strong>
-                </p>
-              </div>
-
-              <p className="text-[11px] text-[#6A5648] pt-0.5">
-                Puntuación: 0 a 4 puntos = Normal; 5 o más puntos = Presencia de síntomas depresivos.
-              </p>
-            </div>
-          </div>
-        </section>
 
         {/* Notificación de Error Global */}
         {errorGlobal && (
@@ -276,75 +237,102 @@ export const App: React.FC<AppProps> = ({
       </main>
 
       {/* Barra de Acción Fija Inferior (Bottom Action Bar) */}
-      <footer className="fixed bottom-0 left-0 right-0 bg-[#FFFFFF] border-t-2 border-[#8D5B36] shadow-2xl z-40">
-        {/* Barra de progreso de diligenciamiento */}
-        <div className="w-full bg-[#E5DCCF] h-1.5" role="progressbar" aria-valuenow={porcentaje} aria-valuemin={0} aria-valuemax={100}>
+      {/* Barra de accion fija inferior con estilo institucional y barra de progreso */}
+      <aside
+        className="fixed bottom-0 inset-x-0 bg-[#FAF7F2]/95 backdrop-blur-md border-t-2 border-[#B38E5D] shadow-[0_-8px_24px_rgba(43,29,20,0.12)] z-30 transition-all"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+      >
+        {/* Barra de progreso integrada en el borde superior */}
+        <div
+          className="w-full bg-[#DDD0BF] h-2 overflow-hidden"
+          role="progressbar"
+          aria-valuenow={porcentaje}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Progreso de la evaluacion de depresion GDS-15"
+        >
           <div
-            className="bg-[#15803D] h-1.5 transition-all duration-300"
+            className={`h-full transition-all duration-300 ease-out ${
+              todasRespondidas ? "bg-[#16A34A]" : "bg-[#7B4D29]"
+            }`}
             style={{ width: `${porcentaje}%` }}
           />
         </div>
 
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-          {/* Métrica de Avance */}
-          <div className="flex items-center gap-3">
-            <div className="flex flex-col">
-              <span className="text-[10px] uppercase font-bold text-[#5C4331] tracking-wider">
-                Avance de evaluación
+        <div className="max-w-5xl mx-auto px-4 py-3 sm:px-6 flex items-center justify-between gap-4">
+          {/* Indicadores de avance clinico y puntaje */}
+          <div className="flex items-center gap-4 min-w-0">
+            <div>
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#7B4D29] block">
+                Avance de Evaluacion
               </span>
-              <span className="text-xs sm:text-sm font-extrabold text-[#2B1D14]">
-                {totalRespondidas} de {totalPreguntas} preguntas
-                <span className="font-normal text-[#5C4331] ml-1.5 hidden sm:inline">
-                  · {todasRespondidas ? 'Completo para guardar' : `${totalPreguntas - totalRespondidas} pendientes`}
-                </span>
-              </span>
-            </div>
-          </div>
-
-          {/* Puntaje en vivo */}
-          <div className="flex items-center gap-2.5 px-3 py-1.5 bg-[#FAF7F2] rounded-xl border border-[#DDD0BF]">
-            <div className="flex flex-col">
-              <span className="text-[10px] uppercase font-bold text-[#5C4331] tracking-wider">
-                Puntaje GDS
-              </span>
-              <div className="flex items-center gap-2">
-                <span className="text-base sm:text-lg font-black text-[#2B1D14]">
-                  {puntajeEnVivo} <span className="text-xs font-semibold text-[#5C4331]">/ 15 pts</span>
-                </span>
-                <span
-                  className={`text-[10px] font-black px-2 py-0.5 rounded-md ${
-                    categoriaEnVivo === 'SINTOMAS_DEPRESIVOS'
-                      ? 'bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA]'
-                      : 'bg-[#F0FDF4] text-[#166534] border border-[#BBF7D0]'
-                  }`}
-                >
-                  {categoriaEnVivo === 'SINTOMAS_DEPRESIVOS' ? 'Síntomas Depresivos' : 'Normal'}
+              <div className="text-xs sm:text-sm font-bold text-[#2B1D14] flex items-center gap-1.5 flex-wrap mt-0.5">
+                <span>{totalRespondidas} de {totalPreguntas} preguntas</span>
+                <span className="text-[#8C7A6B]">·</span>
+                <span className="text-xs font-semibold text-[#5C4331]">
+                  {todasRespondidas
+                    ? "Completo para guardar"
+                    : `${totalPreguntas - totalRespondidas} pendiente${totalPreguntas - totalRespondidas > 1 ? "s" : ""}`}
                 </span>
               </div>
             </div>
+
+            {/* Puntaje acumulado en vivo */}
+            <div className="hidden sm:flex items-center gap-2.5 pl-4 border-l-2 border-[#DDD0BF]">
+              <div className="flex flex-col">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#7B4D29]">Puntaje</span>
+                <div className="flex items-baseline gap-1">
+                  <span className="text-xl font-extrabold text-[#2B1D14] tabular-nums">
+                    {puntajeEnVivo}
+                  </span>
+                  <span className="text-xs font-semibold text-[#5C4331]">/ 15 pts</span>
+                </div>
+              </div>
+              <span
+                className={`px-2.5 py-1 rounded-lg text-xs font-extrabold border ${
+                  totalRespondidas === 0
+                    ? "bg-[#EDE6DC] text-[#5C4331] border-[#DDD3C4]"
+                    : categoriaEnVivo === "SINTOMAS_DEPRESIVOS"
+                    ? "bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]"
+                    : "bg-[#F0FDF4] text-[#166534] border-[#BBF7D0]"
+                }`}
+              >
+                {totalRespondidas === 0
+                  ? "Sin responder"
+                  : categoriaEnVivo === "SINTOMAS_DEPRESIVOS"
+                  ? "Sintomas Depresivos"
+                  : "Normal"}
+              </span>
+            </div>
           </div>
 
-          {/* Botones de Acción */}
-          <div className="flex items-center gap-2">
+          {/* Botones de accion */}
+          <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={handleReiniciar}
-              title="Restablecer todas las respuestas"
-              className="tap-target px-3 sm:px-4 py-2 rounded-xl border border-[#C4B5A0] bg-[#FAF7F2] text-[#5C4331] hover:bg-[#EFE8DC] font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
+              disabled={cargando}
+              className="tap-target px-3.5 py-2.5 bg-[#FAF7F2] hover:bg-[#F3ECE1] border-2 border-[#DDD0BF] text-[#3C2415] rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer shadow-xs disabled:opacity-50"
+              title="Restablecer respuestas"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Restablecer</span>
+              <RotateCcw className="w-4 h-4 text-[#7B4D29]" />
+              <span className="hidden md:inline">Restablecer</span>
             </button>
 
             <button
               type="button"
               onClick={ejecutarGuardado}
               disabled={!todasRespondidas || cargando}
-              className={`tap-target px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 transition-all cursor-pointer shadow-md ${
+              className={`tap-target px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 transition-all active:scale-[0.98] shadow-md cursor-pointer ${
                 todasRespondidas && !cargando
-                  ? 'bg-[#3C2415] hover:bg-[#2B1D14] text-white ring-2 ring-[#B38E5D]/50 hover:shadow-lg'
-                  : 'bg-[#E5DCCF] text-[#8C7A6B] cursor-not-allowed border border-[#D5C7B5]'
+                  ? "bg-[#3C2415] hover:bg-[#4F321F] border border-[#2B1D14] text-white ring-2 ring-[#B38E5D]/50"
+                  : "bg-[#C4B5A0] text-[#5C4331] cursor-not-allowed opacity-75"
               }`}
+              title={
+                todasRespondidas
+                  ? "Guardar evaluacion clinica"
+                  : `Responda las ${totalPreguntas} preguntas para guardar`
+              }
             >
               {cargando ? (
                 <>
@@ -354,13 +342,13 @@ export const App: React.FC<AppProps> = ({
               ) : (
                 <>
                   <Send className="w-4 h-4" />
-                  <span>Guardar Evaluación</span>
+                  <span>Guardar Evaluacion</span>
                 </>
               )}
             </button>
           </div>
         </div>
-      </footer>
+      </aside>
 
       {/* Modal de Reporte e Impresión */}
       {modalAbierto && analisisGuardado && (

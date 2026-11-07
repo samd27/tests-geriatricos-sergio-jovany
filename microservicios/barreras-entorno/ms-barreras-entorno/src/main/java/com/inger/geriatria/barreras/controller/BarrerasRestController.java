@@ -64,9 +64,19 @@ public class BarrerasRestController {
             @PathVariable("idTest") Long idTest,
             @AuthenticationPrincipal Jwt jwt
     ) {
-        String idPaciente = (jwt != null) ? jwt.getClaimAsString("pac") : null;
-        String idGeriatra = (jwt != null) ? jwt.getSubject() : null;
-        return barrerasService.obtenerDetalle(idTest, idPaciente, idGeriatra)
+        String callerSubject = (jwt != null) ? jwt.getSubject() : null;
+        String claimPac = (jwt != null) ? jwt.getClaimAsString("pac") : null;
+        List<String> roles = extraerRoles(jwt);
+
+        boolean esPaciente = (callerSubject != null && callerSubject.toUpperCase().startsWith("P-")) ||
+                roles.stream().anyMatch(r -> r.equalsIgnoreCase("PACIENTE") || r.equalsIgnoreCase("ROLE_PACIENTE"));
+
+        String idPaciente = esPaciente
+                ? (claimPac != null && !claimPac.isBlank() ? claimPac : callerSubject)
+                : claimPac;
+        String idGeriatra = (!esPaciente) ? callerSubject : null;
+
+        return barrerasService.obtenerDetalle(idTest, idPaciente, idGeriatra, roles)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -120,8 +130,9 @@ public class BarrerasRestController {
                 throw new org.springframework.security.access.AccessDeniedException("Los pacientes no están autorizados para registrar o previsualizar evaluaciones clínicas");
             }
 
-            if (!tienePrefijoGeriatra && !esGeriatraOAdmin && (subject == null || subject.isBlank())) {
-                throw new org.springframework.security.access.AccessDeniedException("Identidad de evaluador invalida para registrar evaluaciones");
+            if (!esGeriatraOAdmin && !tienePrefijoGeriatra) {
+                throw new org.springframework.security.access.AccessDeniedException(
+                        "Identidad de evaluador invalida para registrar evaluaciones: se requiere rol de evaluador (GERIATRA, MEDICO, ADMIN)");
             }
         }
     }

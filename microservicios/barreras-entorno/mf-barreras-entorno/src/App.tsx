@@ -163,7 +163,8 @@ export const App: React.FC<AppProps> = ({
         const track = await BarrerasApiService.consultarTrack(operation_id, token);
         if (!isMountedRef.current) break;
 
-        if (track.status === 'done') {
+        const estado = (track as any).estado || track.status;
+        if (estado === 'done') {
           completado = true;
           setIdTestGuardado(track.idTest);
           if (analisis) {
@@ -171,7 +172,7 @@ export const App: React.FC<AppProps> = ({
           }
           toast.success(`Evaluación guardada exitosamente (Test #${track.idTest})`);
           break;
-        } else if (track.status === 'failed') {
+        } else if (estado === 'failed') {
           throw new Error(track.error || 'La operación falló al procesarse en el worker');
         }
 
@@ -236,10 +237,11 @@ export const App: React.FC<AppProps> = ({
 
         {/* Acordeones por Dimensión Clínica */}
         <div className="space-y-4">
-          {CATALOGO_DIMENSIONES.map((dim) => (
+          {CATALOGO_DIMENSIONES.map((dim, dimIdx) => (
             <SeccionCard
               key={dim.id}
               seccion={dim}
+              numeroSeccion={dimIdx + 1}
               respuestas={respuestas}
               notas={notas}
               onCambiarValor={handleCambiarValor}
@@ -269,26 +271,17 @@ export const App: React.FC<AppProps> = ({
             value={otrasBarreras}
             onChange={(e) => setOtrasBarreras(e.target.value.slice(0, 255))}
             placeholder="Describa factores particulares del entorno (ej. obras públicas inconclusas, ausencia de alumbrado público, fauna nociva)..."
-            className="w-full px-3.5 py-2.5 text-sm bg-white border-2 border-[#B8A995] rounded-lg focus:border-[#691C32] text-[#2B1D14] transition-colors outline-none"
+            className="w-full px-3.5 py-2.5 text-base bg-white border-2 border-[#B8A995] rounded-lg focus:border-[#691C32] text-[#2B1D14] transition-colors outline-none"
           />
         </div>
       </main>
 
       {/* Pie de Plataforma Alineado al Shell */}
-      <footer className="mt-8 bg-[#EDE6DC] border-t-2 border-[#C9BBA7] py-4 px-4 sm:px-6 mb-20 sm:mb-16">
-        <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between text-xs text-[#5C4331] gap-2">
-          <div>
-            <strong className="text-[#2B1D14]">Plataforma de Valoración Geriátrica Integral</strong>
-            <p className="text-[11px] text-[#6A5648] mt-0.5">Alineada a los criterios y metodologías de la Guía de Instrumentos de Evaluación Geriátrica Integral.</p>
-          </div>
-          <div>
-            <span>Expediente en consulta: <strong className="text-[#2B1D14]">{idPaciente}</strong></span>
-          </div>
-        </div>
-      </footer>
-
-      {/* Barra de acción fija inferior con estilo institucional y barra de progreso */}
-      <aside className="fixed bottom-0 inset-x-0 bg-[#FAF7F2]/95 backdrop-blur-md border-t-2 border-[#B38E5D] shadow-[0_-8px_24px_rgba(43,29,20,0.12)] z-30 transition-all">
+      {/* Barra de accion fija inferior con estilo institucional y barra de progreso */}
+      <aside
+        className="fixed bottom-0 inset-x-0 bg-[#FAF7F2]/95 backdrop-blur-md border-t-2 border-[#B38E5D] shadow-[0_-8px_24px_rgba(43,29,20,0.12)] z-30 transition-all"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+      >
         {/* Barra de progreso integrada en el borde superior */}
         <div
           className="w-full bg-[#DDD0BF] h-2 overflow-hidden"
@@ -296,30 +289,30 @@ export const App: React.FC<AppProps> = ({
           aria-valuenow={porcentaje}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-label="Progreso de la evaluación de barreras del entorno"
+          aria-label="Progreso de la evaluacion de barreras del entorno"
         >
           <div
             className={`h-full transition-all duration-300 ease-out ${
-              todasRespondidas ? 'bg-[#16A34A]' : 'bg-[#3C2415]'
+              todasRespondidas ? "bg-[#16A34A]" : "bg-[#7B4D29]"
             }`}
             style={{ width: `${porcentaje}%` }}
           />
         </div>
 
         <div className="max-w-5xl mx-auto px-4 py-3 sm:px-6 flex items-center justify-between gap-4">
-          {/* Indicadores de avance clínico y barreras detectadas */}
+          {/* Indicadores de avance clinico y barreras detectadas */}
           <div className="flex items-center gap-4 min-w-0">
             <div>
               <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#7B4D29] block">
-                Avance de Evaluación
+                Avance de Evaluacion
               </span>
-              <div className="text-xs sm:text-sm font-bold text-[#2B1D14] flex items-center gap-1.5 flex-wrap">
+              <div className="text-xs sm:text-sm font-bold text-[#2B1D14] flex items-center gap-1.5 flex-wrap mt-0.5">
                 <span>{totalRespondidas} de {totalPreguntas} preguntas</span>
                 <span className="text-[#8C7A6B]">·</span>
                 <span className="text-xs font-semibold text-[#5C4331]">
                   {todasRespondidas
-                    ? 'Completo para guardar'
-                    : `${totalPreguntas - totalRespondidas} pendiente${totalPreguntas - totalRespondidas > 1 ? 's' : ''}`}
+                    ? "Completo para guardar"
+                    : `${totalPreguntas - totalRespondidas} pendiente${totalPreguntas - totalRespondidas > 1 ? "s" : ""}`}
                 </span>
               </div>
             </div>
@@ -333,14 +326,14 @@ export const App: React.FC<AppProps> = ({
                     {totalBarreras}
                   </span>
                   <span className="text-xs font-semibold text-[#5C4331]">
-                    {totalBarreras === 1 ? 'factor' : 'factores'}
+                    {totalBarreras === 1 ? "factor" : "factores"}
                   </span>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Botones de acción */}
+          {/* Botones de accion */}
           <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
@@ -359,12 +352,12 @@ export const App: React.FC<AppProps> = ({
               disabled={cargando || !todasRespondidas}
               className={`tap-target px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 transition-all active:scale-[0.98] shadow-md cursor-pointer ${
                 todasRespondidas
-                  ? 'bg-[#3C2415] hover:bg-[#4F321F] text-white ring-2 ring-[#B38E5D]/50'
-                  : 'bg-[#C4B5A0] text-[#5C4331] cursor-not-allowed opacity-75'
+                  ? "bg-[#3C2415] hover:bg-[#4F321F] border border-[#2B1D14] text-white ring-2 ring-[#B38E5D]/50"
+                  : "bg-[#C4B5A0] text-[#5C4331] cursor-not-allowed opacity-75"
               }`}
               title={
                 todasRespondidas
-                  ? 'Guardar evaluación clínica'
+                  ? "Guardar evaluacion clinica"
                   : `Responda las ${totalPreguntas} preguntas para guardar`
               }
             >
@@ -376,7 +369,7 @@ export const App: React.FC<AppProps> = ({
               ) : (
                 <>
                   <Send className="w-4 h-4" />
-                  <span>Guardar Evaluación</span>
+                  <span>Guardar Evaluacion</span>
                 </>
               )}
             </button>
@@ -389,6 +382,7 @@ export const App: React.FC<AppProps> = ({
         <ResumenModal
           datos={datosPreview}
           respuestas={respuestas}
+          idTest={idTestGuardado}
           onCerrar={() => setDatosPreview(null)}
           onVerHistorial={() => setVista('historial')}
         />

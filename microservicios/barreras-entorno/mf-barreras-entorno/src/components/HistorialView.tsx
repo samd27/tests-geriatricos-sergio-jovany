@@ -156,30 +156,47 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
   return (
     <div className="min-h-screen bg-[#F5F1EB] text-[#2B1D14] flex flex-col justify-between">
       <div>
-        {/* 1. Pleca Superior de Identidad Institucional (Café oscuro con filo oro) */}
+        {/* 1. Pleca Superior de Identidad Institucional (Top Bar fija con botón Menú, sin logo, con paciente y evaluador) */}
         <header className="mb-6 shadow-sm">
-          <div className="bg-[#3C2415] text-[#FDFBF7] py-3 px-4 sm:px-6 border-b-[3px] border-[#B38E5D]">
-            <div className="max-w-5xl mx-auto flex items-center justify-between flex-wrap gap-3">
-              <div className="flex items-center gap-3">
-                <div
-                  className="w-10 h-10 rounded-lg bg-[#5A3A25] text-[#FAF7F2] border border-[#C8AD8D] flex items-center justify-center shrink-0 shadow-sm"
-                  aria-hidden="true"
+          <div
+            className="sticky top-0 z-40 bg-[#3C2415] text-[#FDFBF7] py-2.5 px-4 sm:px-6 border-b-[3px] border-[#B38E5D] shadow-md transition-all"
+            style={{ paddingTop: 'max(0.625rem, calc(0.625rem + env(safe-area-inset-top, 0px)))' }}
+          >
+            <div className="max-w-5xl mx-auto flex items-center justify-between flex-wrap gap-2.5 sm:gap-3">
+              {/* Lado izquierdo: Botón Menú Principal + Identidad del Sistema */}
+              <div className="flex items-center gap-2.5 sm:gap-3">
+                <button
+                  type="button"
+                  onClick={() => { window.location.href = '/sesion'; }}
+                  className="tap-target inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-[#FAF7F2] bg-[#5A3A25] hover:bg-[#6E482F] border border-[#C8AD8D] transition-all cursor-pointer shadow-xs active:scale-[0.98]"
+                  title="Regresar a la selección de instrumentos (Menú principal)"
                 >
-                  <History className="w-5 h-5 text-[#FAF7F2]" />
-                </div>
+                  <ArrowLeft className="w-3.5 h-3.5 text-[#C8AD8D]" />
+                  <span>Menú Principal</span>
+                </button>
+
                 <div className="flex flex-col">
                   <span className="text-xs sm:text-sm font-extrabold tracking-wider text-white">
                     SISTEMA DE EVALUACIÓN GERIÁTRICA
                   </span>
-                  <span className="text-[10px] sm:text-xs font-semibold text-[#E5D5C0] tracking-wide">
-                    GUÍA DE INSTRUMENTOS DE EVALUACIÓN GERIÁTRICA INTEGRAL
+                  <span className="text-[10px] sm:text-xs font-semibold text-[#E5D5C0] tracking-wide hidden sm:block">
+                    GUÍA DE INSTRUMENTOS DE EVALUACIÓN GERIÁTRICA INTEGRAL · ÁREA DE ENTORNO
                   </span>
                 </div>
               </div>
 
-              <div className="inline-flex items-center gap-2 bg-[#4F321F] border border-[#7B5235] px-3 py-1.5 rounded-md text-xs sm:text-sm">
-                <span className="text-[#D6C2A9]">Evaluador Clínico:</span>
-                <span className="font-extrabold text-white">{idGeriatra}</span>
+              {/* Lado derecho: Paciente y Evaluador */}
+              <div className="flex items-center gap-2 flex-wrap">
+                <div className="inline-flex items-center gap-1.5 bg-[#4F321F] border border-[#7B5235] px-2.5 py-1.5 rounded-md text-xs sm:text-sm">
+                  <User className="w-3.5 h-3.5 text-[#C8AD8D]" />
+                  <span className="text-[#D6C2A9]">Paciente:</span>
+                  <span className="font-extrabold text-white">{idPaciente || 'P-001'}</span>
+                </div>
+
+                <div className="inline-flex items-center gap-1.5 bg-[#4F321F] border border-[#7B5235] px-2.5 py-1.5 rounded-md text-xs sm:text-sm">
+                  <span className="text-[#D6C2A9]">Evaluador:</span>
+                  <span className="font-extrabold text-white">{idGeriatra || 'G-010'}</span>
+                </div>
               </div>
             </div>
           </div>
@@ -188,23 +205,9 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
           <div className="bg-[#EDE6DC] border-b border-[#DDD3C4] py-4 px-4 sm:px-6">
             <div className="max-w-5xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <div className="flex items-center gap-2.5 mb-2 flex-wrap">
-                  <button
-                    type="button"
-                    onClick={() => (window.location.href = '/sesion')}
-                    className="tap-target inline-flex items-center gap-1.5 px-3 py-1 bg-[#FAF7F2] hover:bg-[#F3ECE1] border border-[#B38E5D] text-[#3C2415] rounded-md text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-[0.98]"
-                    title="Regresar al panel de selección de escalas clínicas"
-                  >
-                    <ArrowLeft className="w-3.5 h-3.5 text-[#7B4D29]" />
-                    <span>Volver a Sesión</span>
-                  </button>
-
-                  <span className="inline-flex items-center gap-1.5 bg-[#FAF7F2] border border-[#D5C9B8] px-2.5 py-1 rounded-md text-xs font-semibold text-[#2B1D14]">
-                    <User className="w-3.5 h-3.5 text-[#7B4D29]" />
-                    Paciente: <strong className="font-extrabold text-[#2B1D14]">{idPaciente}</strong>
-                  </span>
-                </div>
-
+                <span className="text-xs font-bold uppercase tracking-wider text-[#7B4D29] block mb-0.5">
+                  Expediente Clínico · Estándar EC0964
+                </span>
                 <h1 className="text-xl sm:text-2xl font-extrabold text-[#2B1D14] tracking-tight">
                   Historial Clínico de Barreras del Entorno
                 </h1>
@@ -405,7 +408,10 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
       </div>
 
       {/* 3. Pie de Plataforma Institucional Idéntico al Formulario */}
-      <footer className="mt-12 bg-[#EDE6DC] border-t-2 border-[#C9BBA7] py-4 px-4 sm:px-6">
+      <footer
+        className="mt-12 bg-[#EDE6DC] border-t-2 border-[#C9BBA7] py-4 px-4 sm:px-6"
+        style={{ paddingBottom: 'max(1rem, calc(1rem + env(safe-area-inset-bottom, 0px)))' }}
+      >
         <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between text-xs text-[#5C4331] gap-2">
           <div>
             <strong className="text-[#2B1D14]">Plataforma de Valoración Geriátrica Integral</strong>
@@ -434,7 +440,7 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
           }}
           className="fixed inset-0 z-50 overflow-y-auto bg-[#2B1D14]/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-fadeIn"
         >
-          <div className="bg-[#FAF7F2] rounded-2xl shadow-2xl border border-[#DDD0BF] max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+          <div className="bg-[#FAF7F2] rounded-2xl shadow-2xl border border-[#DDD0BF] max-w-3xl w-full max-h-[90dvh] flex flex-col overflow-hidden">
             {/* Cabecera del Modal (Mismo diseño institucional que Resultado Clínico Preliminar) */}
             <div className="p-4 sm:p-5 border-b border-[#DDD0BF] flex items-center justify-between gap-3 bg-[#FAF7F2] sticky top-0 z-10">
               <div className="flex items-center gap-3 min-w-0 pr-1">

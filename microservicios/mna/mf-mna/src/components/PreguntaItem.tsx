@@ -155,7 +155,7 @@ export const PreguntaItem: React.FC<PreguntaItemProps> = ({
             value={nota}
             onChange={(e) => onNotaChange(e.target.value.slice(0, 255))}
             placeholder="Anotaciones cualitativas (ej. cambios en apetito, contexto farmacológico...)"
-            className="w-full px-3 py-2 text-sm border-2 border-[#DDD0BF] rounded-lg bg-[#FAF7F2] text-[#2B1D14] placeholder-[#8C7A6B] focus:border-[#691C32] focus:ring-1 focus:ring-[#691C32] outline-none transition-all"
+            className="w-full px-3 py-2 text-base border-2 border-[#DDD0BF] rounded-lg bg-[#FAF7F2] text-[#2B1D14] placeholder-[#8C7A6B] focus:border-[#691C32] focus:ring-1 focus:ring-[#691C32] outline-none transition-all"
             maxLength={255}
           />
         </div>

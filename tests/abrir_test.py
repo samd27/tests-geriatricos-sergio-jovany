@@ -23,7 +23,11 @@ def localizar_secreto() -> Path:
         candidato = p / "tests-geriatricos-microservicios" / "backend" / "secrets" / "terciario-dev.txt"
         if candidato.exists():
             return candidato
-    return base.parent.parent / "tests-geriatricos-microservicios" / "backend" / "secrets" / "terciario-dev.txt"
+    # Fallback si el repositorio hermano está en otra ruta típica
+    fallback_jovas = Path(r"C:\Users\jovas\Music\tests-geriatricos-microservicios\backend\secrets\terciario-dev.txt")
+    if fallback_jovas.exists():
+        return fallback_jovas
+    return base.parents[1].parent / "tests-geriatricos-microservicios" / "backend" / "secrets" / "terciario-dev.txt"
 
 ARCHIVO_SECRETO = localizar_secreto()
 

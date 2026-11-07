@@ -19,6 +19,7 @@ import { CATALOGO_DIMENSIONES, esPreguntaConBarrera } from '../data/catalogoPreg
 interface Props {
   datos: PreviewResponse;
   respuestas?: Record<string, number>;
+  idTest?: number | null;
   onCerrar: () => void;
   onVerHistorial?: () => void;
 }
@@ -26,7 +27,7 @@ interface Props {
 const ELEMENTOS_FOCALIZABLES_SELECTOR = 
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export const ResumenModal: React.FC<Props> = React.memo(({ datos, respuestas, onCerrar, onVerHistorial }) => {
+export const ResumenModal: React.FC<Props> = React.memo(({ datos, respuestas, idTest, onCerrar, onVerHistorial }) => {
   const { resultado, interpretacion, descripcion } = datos;
   const modalRef = useRef<HTMLDivElement>(null);
 
@@ -201,7 +202,7 @@ export const ResumenModal: React.FC<Props> = React.memo(({ datos, respuestas, on
     >
       <div
         ref={modalRef}
-        className="bg-gob-card rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-gob-cardBorder overflow-hidden"
+        className="bg-gob-card rounded-2xl max-w-2xl w-full max-h-[90dvh] flex flex-col shadow-2xl border border-gob-cardBorder overflow-hidden"
       >
         {/* Cabecera Contextual Dinámica */}
         <div className="p-4 sm:p-5 border-b border-gob-cardBorder flex items-center justify-between gap-3 bg-gob-card sticky top-0 z-10">
@@ -232,6 +233,28 @@ export const ResumenModal: React.FC<Props> = React.memo(({ datos, respuestas, on
 
         {/* Contenido con Scroll Suave */}
         <div className="p-5 sm:p-6 space-y-5 overflow-y-auto">
+          {/* Tarjeta de Resumen / Diagnóstico */}
+          <div className={`p-4 sm:p-5 rounded-xl border-2 ${alertaClinica.containerCls}`}>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <span className="text-xs font-bold uppercase tracking-wider block">
+                  {interpretacion || alertaClinica.etiquetaDiagnostico}
+                </span>
+                <div className="text-2xl sm:text-3xl font-black text-gob-text mt-1 tabular-nums">
+                  {totalBarreras} <span className="text-sm sm:text-base font-semibold text-gob-textMuted">/ 6 dimensiones con barreras</span>
+                </div>
+              </div>
+
+              {idTest && (
+                <div className="text-left sm:text-right shrink-0">
+                  <span className="font-mono text-xs sm:text-sm font-bold bg-[#EDE6DC] text-[#3C2415] px-3 py-1.5 rounded-lg border border-[#C9BBA7] inline-block shadow-2xs">
+                    Test #{idTest}
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+
           {/* Grilla de Dimensiones Evaluadas */}
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-gob-cardBorder">
@@ -313,7 +336,10 @@ export const ResumenModal: React.FC<Props> = React.memo(({ datos, respuestas, on
         </div>
 
         {/* Acciones de Cierre y Navegación */}
-        <div className="p-4 bg-gob-banner border-t border-gob-cardBorder flex flex-wrap items-center justify-between gap-3">
+        <div
+          className="p-4 bg-gob-banner border-t border-gob-cardBorder flex flex-wrap items-center justify-between gap-3"
+          style={{ paddingBottom: 'max(1rem, calc(1rem + env(safe-area-inset-bottom, 0px)))' }}
+        >
           <button
             type="button"
             onClick={() => window.print()}

@@ -124,3 +124,9 @@ docker-compose.override.yml
 *~
 *.orig
 *.swp
+
+# Bases de datos locales
+*.sqlite
+*.sqlite3
+microservicios/mock-pacientes/pacientes.db
+

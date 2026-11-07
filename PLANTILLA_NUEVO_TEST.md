@@ -46,13 +46,14 @@ tests-geriatricos-sergio-jovany/
 │               └── types/
 │
 ├── tests/
+│   ├── abrir_test.py / .ps1      # Acceso rápido en navegador
+│   ├── iniciar_todo.py / .ps1    # Inicializador del ecosistema completo
+│   ├── detener_todo.py / .ps1    # Detiene el ecosistema completo
 │   └── <nombre-test>/
 │       ├── probar_flujo_<nombre_test>.py # Plantilla de validación E2E de los 5 endpoints
 │       └── test_<nombre_test>_owasp.py   # Suite automatizada de verificación OWASP API Security
 │
-├── docker-compose.yml            # Orquestador con los servicios de cada test
-├── abrir_test.py                 # Acceso rápido en navegador
-└── integrar_en_ecosistema.ps1    # Script de integración automática con el ecosistema global
+└── docker-compose.yml            # Orquestador con los servicios de cada test
 ```
 
 ---
@@ -672,48 +673,206 @@ EXPOSE 420X
 CMD ["nginx", "-g", "daemon off;"]
 ```
 
-### 5.5 Patrón Obligatorio de UI: Barra de Acción Inferior Fija (Bottom Action Bar)
+### 5.5 Patrones Obligatorios de UI/UX en Microfrontends (`mf-<nombre-test>`)
 
 > [!IMPORTANT]
-> **Estándar Visual Obligatorio:** Todos los microfrontends (`mf-<nombre-test>`) deben implementar esta barra fija en la parte inferior (`fixed bottom-0 inset-x-0`). Este componente centraliza el progreso y las acciones de guardado/restablecimiento del test clínico, eliminando barras de progreso redundantes y botones dispersos en la cabecera superior.
+> **Estándar Visual y de Navegación Institucional:** Todos los microfrontends (`mf-<nombre-test>`) deben implementar esta arquitectura de componentes de interfaz. Define de forma homogénea las cabeceras institucionales fijas (Top Bar), la barra de acción inferior (Bottom Action Bar), el modal de resultados con número de test asignado y la vista independiente de historial clínico con métricas acumuladas.
 
-#### 5.5.1 Anatomía y Funcionalidad de la Barra
-1. **Barra de Progreso Integrada (`role="progressbar"`):**
-   - Se ubica en el borde superior del contenedor `<aside>`.
-   - Posee un ancho dinámico porcentual (`porcentaje = Math.round((totalRespondidas / totalPreguntas) * 100)`).
-   - Utiliza transición fluida (`transition-all duration-300 ease-out`).
-   - Color dinámico: Café institucional (`bg-[#7B4D29]`) mientras esté incompleto; cambia automáticamente a verde éxito (`bg-[#16A34A]`) al alcanzar el 100% de las preguntas requeridas. Nunca usar rojo para el progreso.
+---
 
-2. **Indicador de Avance de Evaluación:**
-   - Detalle claro de avance: `X de Y preguntas` · `Z pendientes` o `Completo para guardar`.
-   - **Regla Anti-Slop (No triplicar indicadores):** No colocar píldoras con `%` ni badges redundantes de avance que repitan la misma información de la barra superior.
+#### 5.5.1 Top Bar Institucional y Cabecera de Evaluación (`HeaderEvaluacion.tsx`)
 
-3. **Métrica Clínica en Tiempo Real (Live Metric):**
-   - **En tests cuantitativos** (ej. MNA®-SF, Barthel, Katz, SPPB): Muestra el puntaje acumulado en vivo (ej. `12 / 14 pts`) y su clasificación clínica dinámica en tiempo real (`Normal`, `Riesgo`, `Desnutrición`) a medida que el clínico responde, sin esperar al guardado.
-   - **En tests cualitativos o de detección** (ej. Barreras del Entorno): Muestra el conteo de factores detectados en tiempo real (ej. `X factores`).
+Toda cabecera de evaluación debe estructurarse en dos secciones bien diferenciadas:
 
-4. **Botón de Restablecer (`RotateCcw`):**
-   - Permite al clínico reiniciar las respuestas tras una confirmación con `window.confirm('¿Desea restablecer todas las respuestas del test?')`.
-   - Limpia el estado de respuestas, notas y observaciones, emitiendo una notificación informativa con `toast.info('Formulario restablecido')`.
+1. **Pleca Superior de Identidad Institucional (Top Bar fija en pantalla):**
+   - Siempre fija (`sticky top-0 z-40 bg-[#3C2415] text-[#FDFBF7] py-2.5 px-4 sm:px-6 border-b-[3px] border-[#B38E5D] shadow-md`).
+   - **Lado Izquierdo (Retorno + Identidad):**
+     - Botón accesible para regresar al panel principal: `Menú Principal` (`onClick={() => { window.location.href = '/sesion'; }}`) con icono `ArrowLeft` (`bg-[#5A3A25] hover:bg-[#6E482F] border border-[#C8AD8D] text-xs font-bold text-[#FAF7F2]`).
+     - Emblema clínico flotante en recuadro (`w-9 h-9 rounded-lg bg-[#5A3A25] border border-[#C8AD8D] items-center justify-center`).
+     - Título del sistema: `SISTEMA DE EVALUACIÓN GERIÁTRICA` (`text-xs sm:text-sm font-extrabold tracking-wider text-white`) y subtítulo de la guía o área clínica (`text-[10px] sm:text-xs font-semibold text-[#E5D5C0]`).
+   - **Lado Derecho (Contexto Clínico Unificado):**
+     - Insignia del **Paciente**: `<User className="w-3.5 h-3.5 text-[#C8AD8D]" /> Paciente: <span className="font-extrabold text-white">{idPaciente || 'P-001'}</span>` (y opcionalmente nombre/edad).
+     - Insignia del **Evaluador**: `Evaluador: <span className="font-extrabold text-white">{idGeriatra || 'G-010'}</span>`.
+     - Ambas insignias en contenedor café institucional (`bg-[#4F321F] border border-[#7B5235] px-2.5 py-1.5 rounded-md text-xs sm:text-sm`).
 
-5. **Botón de Guardar Evaluación (`Send` / `Loader2`):**
-   - Altura mínima táctil accesible (mínimo 48px / `tap-target`).
-   - Permanece deshabilitado mientras falten preguntas por contestar (`disabled={cargando || !todasRespondidas}`).
-   - Al estar habilitado, adopta estrictamente el **color café institucional** (`bg-[#3C2415] hover:bg-[#4F321F] border border-[#2B1D14] ring-2 ring-[#B38E5D]/50 text-white`). Prohibido usar rojo/guinda para este botón.
-   - Durante la petición asíncrona a la API, muestra spinner animado (`Loader2`) y el texto `Guardando...`.
+2. **Sub-cabecera Arena / Título y Acciones:**
+   - Contenedor color arena institucional (`bg-[#EDE6DC] border-b border-[#DDD3C4] py-3.5 px-4 sm:px-6 mb-6 shadow-xs`).
+   - **Lado Izquierdo (Identidad del Instrumento):**
+     - Nombre del estándar o metodología (ej. `Valoración Geriátrica Integral · Estándar EC0964` o `Escala de Yesavage y Sheikh`).
+     - Título oficial del test (`h1 className="text-xl sm:text-2xl font-extrabold text-[#2B1D14] tracking-tight"`).
+     - Metadatos con fecha estandarizada:
+       - Ficha paciente (`bg-[#FAF7F2] border border-[#D5C9B8] px-2.5 py-1 rounded-md`).
+       - Fecha en formato estándar `YYYY-MM-DD` con **un único icono** de calendario (`<Calendar className="w-3.5 h-3.5 text-[#7B4D29]" />`). Prohibido duplicar iconos de calendario.
+   - **Lado Derecho (Acciones Rápidas):**
+     - Botón `Historial Paciente` (`onVerHistorial`) con icono `History` (`bg-[#FAF7F2] hover:bg-[#F3ECE1] border border-[#B38E5D] text-[#3C2415] rounded-xl text-xs sm:text-sm font-bold`).
+     - Botón `Auto-llenar Test` (`onAutoLlenar`) con icono `Wand2` para simulación de respuestas en entornos de prueba.
 
-#### 5.5.2 Reglas de Maquetación y Espaciado en `App.tsx`
-Para evitar que la barra fija tape elementos del formulario al final del scroll:
-- El elemento `<main>` debe incluir acolchado inferior suficiente: `pb-32`.
-- El `<footer>` debe incluir margen inferior responsivo: `mb-20 sm:mb-16`.
-- El componente `HeaderEvaluacion.tsx` debe quedar limpio: no debe incluir barra de progreso ni botón de guardado duplicados; únicamente los botones de cabecera como `Historial Paciente` y `Auto-llenar Test`.
-
-#### 5.5.3 Código de Referencia (`App.tsx`)
+##### Código de Referencia (`HeaderEvaluacion.tsx`)
 
 ```tsx
-{/* Barra de acción fija inferior con estilo institucional y barra de progreso */}
+import React from 'react';
+import { Calendar, User, History, Wand2, ArrowLeft } from 'lucide-react';
+
+interface Props {
+  idPaciente: string;
+  idGeriatra: string;
+  fecha: string; // Formato YYYY-MM-DD
+  totalRespondidas: number;
+  totalPreguntas: number;
+  puntuacionActual: number;
+  cargando: boolean;
+  onVerHistorial?: () => void;
+  onAutoLlenar?: () => void;
+}
+
+export const HeaderEvaluacion: React.FC<Props> = ({
+  idPaciente,
+  idGeriatra,
+  fecha,
+  cargando,
+  onVerHistorial,
+  onAutoLlenar,
+}) => {
+  return (
+    <>
+      {/* 1. Pleca Superior de Identidad Institucional (Top Bar siempre fija en pantalla) */}
+      <div className="sticky top-0 z-40 bg-[#3C2415] text-[#FDFBF7] py-2.5 px-4 sm:px-6 border-b-[3px] border-[#B38E5D] shadow-md">
+        <div className="max-w-5xl mx-auto flex items-center justify-between flex-wrap gap-3">
+          {/* Lado izquierdo: Botón Menú Principal + Identidad del Sistema */}
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => { window.location.href = '/sesion'; }}
+              className="tap-target inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-[#FAF7F2] bg-[#5A3A25] hover:bg-[#6E482F] border border-[#C8AD8D] transition-all cursor-pointer shadow-xs active:scale-[0.98]"
+              title="Regresar a la selección de instrumentos (Menú principal)"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 text-[#C8AD8D]" />
+              <span>Menú Principal</span>
+            </button>
+
+            <div className="hidden sm:flex w-9 h-9 rounded-lg bg-[#5A3A25] text-[#FAF7F2] border border-[#C8AD8D] items-center justify-center shrink-0 shadow-sm">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4 text-[#FAF7F2]">
+                <path d="M12 4v16M4 12h16" />
+              </svg>
+            </div>
+            <div className="flex flex-col">
+              <span className="text-xs sm:text-sm font-extrabold tracking-wider text-white">
+                SISTEMA DE EVALUACIÓN GERIÁTRICA
+              </span>
+              <span className="text-[10px] sm:text-xs font-semibold text-[#E5D5C0] tracking-wide">
+                GUÍA DE INSTRUMENTOS DE EVALUACIÓN GERIÁTRICA INTEGRAL · ÁREA DE VALORACIÓN
+              </span>
+            </div>
+          </div>
+
+          {/* Lado derecho: Paciente y Evaluador */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="inline-flex items-center gap-1.5 bg-[#4F321F] border border-[#7B5235] px-2.5 py-1.5 rounded-md text-xs sm:text-sm">
+              <User className="w-3.5 h-3.5 text-[#C8AD8D]" />
+              <span className="text-[#D6C2A9]">Paciente:</span>
+              <span className="font-extrabold text-white">{idPaciente || 'P-001'}</span>
+            </div>
+
+            <div className="inline-flex items-center gap-1.5 bg-[#4F321F] border border-[#7B5235] px-2.5 py-1.5 rounded-md text-xs sm:text-sm">
+              <span className="text-[#D6C2A9]">Evaluador:</span>
+              <span className="font-extrabold text-white">{idGeriatra || 'G-010'}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. Sub-cabecera Arena / Título y Acciones */}
+      <div className="bg-[#EDE6DC] border-b border-[#DDD3C4] py-3.5 px-4 sm:px-6 mb-6 shadow-xs">
+        <div className="max-w-5xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-[#7B4D29] block mb-0.5">
+              Valoración Geriátrica Integral · Estándar Clínico
+            </span>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-[#2B1D14] tracking-tight">
+              Nombre Oficial del Instrumento Clínico
+            </h1>
+            <div className="flex items-center gap-3 text-xs sm:text-sm text-[#5C4331] mt-1.5 flex-wrap">
+              <span className="inline-flex items-center gap-1.5 bg-[#FAF7F2] border border-[#D5C9B8] px-2.5 py-1 rounded-md font-semibold text-[#2B1D14]">
+                <User className="w-3.5 h-3.5 text-[#7B4D29]" />
+                Paciente: <span className="font-extrabold text-[#2B1D14]">{idPaciente || 'P-001'}</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-[#5C4331] font-medium">
+                <Calendar className="w-3.5 h-3.5 text-[#7B4D29]" />
+                {fecha}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
+            {onVerHistorial && (
+              <button
+                type="button"
+                onClick={onVerHistorial}
+                disabled={cargando}
+                className="tap-target px-3.5 py-2 bg-[#FAF7F2] hover:bg-[#F3ECE1] border border-[#B38E5D] text-[#3C2415] rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer shadow-xs disabled:opacity-50"
+                title="Consultar historial de evaluaciones previas de este paciente"
+              >
+                <History className="w-4 h-4 text-[#7B4D29]" />
+                <span className="hidden sm:inline">Historial Paciente</span>
+                <span className="sm:hidden">Historial</span>
+              </button>
+            )}
+
+            {onAutoLlenar && (
+              <button
+                type="button"
+                onClick={onAutoLlenar}
+                disabled={cargando}
+                className="tap-target px-3 py-2 bg-[#FAF7F2] hover:bg-[#F3ECE1] border border-[#B38E5D] text-[#3C2415] rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer shadow-xs disabled:opacity-50"
+                title="Autocompletar respuestas de prueba para simulación rápida"
+              >
+                <Wand2 className="w-4 h-4 text-[#B38E5D]" />
+                <span className="hidden sm:inline">Auto-llenar</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+};
+```
+
+---
+
+#### 5.5.2 Barra de Acción Inferior Fija (Bottom Action Bar)
+
+Centraliza el estado de avance, el cálculo en vivo y las acciones principales de guardado y restablecimiento.
+
+1. **Barra de Progreso Integrada (`role="progressbar"`):**
+   - En el borde superior del contenedor `<aside>` (`h-2 overflow-hidden bg-[#DDD0BF]`).
+   - Porcentaje: `porcentaje = Math.round((totalRespondidas / totalPreguntas) * 100)`.
+   - Color dinámico: Café institucional (`bg-[#7B4D29]`) mientras esté en progreso; verde éxito (`bg-[#16A34A]`) al alcanzar el 100%. Nunca usar rojo para el progreso.
+
+2. **Indicador de Avance:** `X de Y preguntas` · `Z pendientes` o `Completo para guardar`. No duplicar píldoras ni porcentajes repetitivos.
+
+3. **Métrica en Tiempo Real (Live Metric):**
+   - Tests cuantitativos: Muestra el puntaje acumulado en vivo (ej. `12 / 14 pts`) y su categoría diagnóstica preliminar calculada en el cliente antes de enviar.
+   - Tests cualitativos: Muestra el conteo de factores o barreras identificadas (ej. `X factores`).
+
+4. **Botón de Restablecer (`RotateCcw`):**
+   - Botón secundario accesible (`bg-[#FAF7F2] border-2 border-[#DDD0BF] text-[#3C2415]`).
+   - Restablece el mapa de respuestas y notas tras confirmación.
+
+5. **Botón Guardar Evaluación (`Send` / `Loader2`):**
+   - Mínimo 48px de área táctil (`tap-target`).
+   - Deshabilitado mientras falten preguntas requeridas (`disabled={cargando || !todasRespondidas}`).
+   - Al habilitarse, adopta estrictamente el **café institucional** (`bg-[#3C2415] hover:bg-[#4F321F] text-white ring-2 ring-[#B38E5D]/50`). Prohibido usar rojo/guinda para este botón.
+   - Mientras guarda: spinner animado (`Loader2`) y texto `Guardando...`.
+
+6. **Regla de Maquetación Obligatoria en `App.tsx`:**
+   - `<main className="max-w-5xl mx-auto px-4 sm:px-6 pb-32">` (el `pb-32` es obligatorio para que la barra inferior fija no tape las últimas preguntas del formulario).
+
+##### Código de Referencia (`Bottom Action Bar`)
+
+```tsx
 <aside className="fixed bottom-0 inset-x-0 bg-[#FAF7F2]/95 backdrop-blur-md border-t-2 border-[#B38E5D] shadow-[0_-8px_24px_rgba(43,29,20,0.12)] z-30 transition-all">
-  {/* 1. Barra de progreso integrada en el borde superior */}
+  {/* Barra de progreso integrada */}
   <div
     className="w-full bg-[#DDD0BF] h-2 overflow-hidden"
     role="progressbar"
@@ -731,7 +890,7 @@ Para evitar que la barra fija tape elementos del formulario al final del scroll:
   </div>
 
   <div className="max-w-5xl mx-auto px-4 py-3 sm:px-6 flex items-center justify-between gap-4">
-    {/* 2. Indicadores de avance clínico y métrica en vivo */}
+    {/* Avance y métrica en tiempo real */}
     <div className="flex items-center gap-4 min-w-0">
       <div>
         <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#7B4D29] block">
@@ -748,26 +907,24 @@ Para evitar que la barra fija tape elementos del formulario al final del scroll:
         </div>
       </div>
 
-      {/* Métrica / Contador en vivo */}
       <div className="hidden sm:flex items-center gap-2.5 pl-4 border-l-2 border-[#DDD0BF]">
         <div className="flex flex-col">
           <span className="text-[10px] font-bold uppercase tracking-wider text-[#7B4D29]">
-            {/* 'Puntaje' o 'Barreras' según el test */}
-            Barreras
+            Puntaje Actual
           </span>
           <div className="flex items-baseline gap-1">
             <span className="text-xl font-extrabold text-[#2B1D14] tabular-nums">
-              {totalBarreras}
+              {puntajeEnVivo}
             </span>
             <span className="text-xs font-semibold text-[#5C4331]">
-              factores
+              / {totalPreguntas} pts
             </span>
           </div>
         </div>
       </div>
     </div>
 
-    {/* 3. Botones de acción */}
+    {/* Botones de acción */}
     <div className="flex items-center gap-2.5 shrink-0">
       <button
         type="button"
@@ -812,94 +969,574 @@ Para evitar que la barra fija tape elementos del formulario al final del scroll:
 </aside>
 ```
 
-#### 5.5.4 Modal de Resumen y Resultados Clínicos (`ResumenModal.tsx`)
-Todo modal que expone el diagnóstico o análisis clínico post-guardado debe respetar las siguientes directrices de diseño institucional y anti-slop:
+---
+
+#### 5.5.3 Modal de Resumen y Resultados Clínicos (`ResumenModal.tsx`)
+
+Despliega el diagnóstico oficial obtenido al guardar. Debe implementar estrictamente las siguientes reglas:
 
 1. **Cabecera Contextual Suave:**
    - Fondo arena claro (`bg-[#FAF7F2] border-b border-[#DDD3C4]`).
-   - Icono clínico de severidad en caja redondeada con bordes suaves (`p-2.5 rounded-xl border`).
-   - Título y subtítulo clínicos oficiales (`text-base font-bold text-[#2B1D14]` y `text-xs text-[#6A5648]`).
+   - Icono clínico de severidad en caja redondeada suave (`p-2.5 rounded-xl border`).
+   - Título y subtítulo clínicos oficiales (`text-base font-bold text-[#2B1D14]`).
 
-2. **Tarjeta de Puntaje Limpia (Anti-AI Slop):**
-   - **Prohibido el uso de cápsulas/píldoras (`rounded-full border`)** sobre el puntaje: La categoría diagnóstica se despliega como texto tipográfico limpio con jerarquía (`text-xs font-bold uppercase tracking-wider block`).
-   - **Enfoque directo en el puntaje:** Mostrar únicamente el puntaje cuantitativo (`3xl font-black text-[#2B1D14] / 14 puntos`) y el folio de evaluación.
-   - **Eliminar textos descriptivos redundantes debajo del puntaje**: Evitar párrafos largos debajo del puntaje principal para mantener el foco en las métricas clínicas.
+2. **Tarjeta de Puntaje y Diagnóstico (Anti-Slop):**
+   - **Prohibido el uso de píldoras (`rounded-full border`)**: La categoría diagnóstica se despliega como texto tipográfico limpio con jerarquía (`text-xs font-bold uppercase tracking-wider block`).
+   - **Enfoque directo en el resultado**: Muestra el puntaje cuantitativo (`3xl font-black text-[#2B1D14] / X puntos`) o conteo de factores.
+   - **Insignia `Test #{idTest}` obligatoria:**
+     - En lugar de decir "Folio de Evaluación", "Número de folio" o etiquetas descriptivas antiguas, debe mostrarse la insignia normalizada monoespaciada:
+       ```tsx
+       {idTest && (
+         <div className="text-left sm:text-right shrink-0">
+           <span className="font-mono text-xs sm:text-sm font-bold bg-[#EDE6DC] text-[#3C2415] px-3 py-1.5 rounded-lg border border-[#C9BBA7] inline-block shadow-2xs">
+             Test #{idTest}
+           </span>
+         </div>
+       )}
+       ```
+     - Esta insignia es idéntica a la desplegada en el historial clínico, garantizando consistencia visual instantánea.
 
-3. **Acciones del Pie:**
-   - Botón de impresión directa accesible (`Printer`).
-   - Botón de navegación al historial con icono `History` (`Ver en Historial`).
-   - Botón principal "Aceptar" con **color café institucional** (`bg-[#3C2415] hover:bg-[#4F321F] border border-[#2B1D14] text-white`).
+3. **Flujo Asíncrono de Resolución del `idTest`:**
+   - La petición `POST /enqueue` registra la operación y devuelve `operation_id` y `analisis`.
+   - El microfrontend sondea `GET /track/{operation_id}`.
+   - **Tolerancia a nombres de campo:** El DTO de respuesta puede serializar `estado` o `status`. El sondeo debe comprobar:
+     ```typescript
+     const estado = (track as any).estado || track.status;
+     if (estado === 'done' && track.idTest) {
+       setIdTestGuardado(track.idTest);
+     }
+     ```
+   - Pasar `idTest={idTestGuardado}` a `ResumenModal`.
+
+4. **Acciones del Pie:**
+   - Botón `Imprimir Resumen` con icono `Printer`.
+   - Botón `Ver en Historial` con icono `History` (`onVerHistorial`).
+   - Botón `Aceptar` / `Cerrar` con **café institucional** (`bg-[#3C2415] hover:bg-[#4F321F] text-white`).
+
+##### Código de Referencia (`ResumenModal.tsx`)
 
 ```tsx
-<div className="p-4 bg-[#EDE6DC] border-t border-[#DDD3C4] flex flex-wrap items-center justify-between gap-3">
-  {/* Botón de Impresión Directa */}
-  <button
-    type="button"
-    onClick={() => window.print()}
-    className="tap-target inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FAF7F2] hover:bg-[#F3ECE1] border border-[#B38E5D] text-xs font-bold text-[#3C2415] transition-colors cursor-pointer shadow-xs"
-  >
-    <Printer className="w-4 h-4 text-[#7B4D29]" />
-    <span>Imprimir Resumen</span>
-  </button>
+import React from 'react';
+import { PreviewResponse } from '../types/<nombre-test>.types';
+import { CheckCircle2, AlertTriangle, X, Printer, History } from 'lucide-react';
 
-  <div className="flex items-center gap-2.5 ml-auto">
-    {onVerHistorial && (
-      <button
-        type="button"
-        onClick={() => {
-          onCerrar();
-          onVerHistorial();
-        }}
-        className="tap-target inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#FAF7F2] hover:bg-[#F3ECE1] border border-[#B38E5D] text-[#3C2415] font-bold rounded-xl text-xs sm:text-sm leading-none transition-all active:scale-[0.98] cursor-pointer shadow-sm"
-      >
-        <History className="w-4 h-4 text-[#7B4D29]" aria-hidden="true" />
-        <span>Ver en Historial</span>
-      </button>
-    )}
-    <button
-      type="button"
-      onClick={onCerrar}
-      className="tap-target inline-flex items-center justify-center px-5 py-2 bg-[#3C2415] hover:bg-[#4F321F] border border-[#2B1D14] text-white font-bold rounded-xl text-xs sm:text-sm leading-none transition-all active:scale-[0.98] cursor-pointer shadow-sm"
+interface ResumenModalProps {
+  analisis: PreviewResponse;
+  idPaciente: string;
+  idGeriatra: string;
+  idTest?: number | null;
+  onClose: () => void;
+  onVerHistorial?: () => void;
+}
+
+export const ResumenModal: React.FC<ResumenModalProps> = ({
+  analisis,
+  idPaciente,
+  idGeriatra,
+  idTest,
+  onClose,
+  onVerHistorial,
+}) => {
+  const { resultado, interpretacion, descripcion } = analisis;
+  const esNormal = resultado.categoria === 'NORMAL';
+
+  const estilo = esNormal
+    ? {
+        icon: CheckCircle2,
+        containerCls: 'bg-[#F0FDF4] text-[#166534] border-[#BBF7D0]',
+        iconCls: 'text-[#16A34A]',
+        cardBg: 'bg-[#F0FDF4]/70 border-[#BBF7D0]',
+        labelColor: 'text-[#166534]',
+      }
+    : {
+        icon: AlertTriangle,
+        containerCls: 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]',
+        iconCls: 'text-[#DC2626]',
+        cardBg: 'bg-[#FEF2F2]/70 border-[#FECACA]',
+        labelColor: 'text-[#991B1B]',
+      };
+
+  const IconoAlerta = estilo.icon;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      className="fixed inset-0 z-50 bg-[#3C2415]/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
     >
-      Aceptar
-    </button>
-  </div>
-</div>
+      <div className="bg-[#FAF7F2] rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-[#D5C9B8] overflow-hidden my-auto animate-fadeIn">
+        {/* Cabecera */}
+        <div className="p-4 sm:p-5 border-b border-[#DDD3C4] flex items-center justify-between gap-3 bg-[#FAF7F2] sticky top-0 z-10">
+          <div className="flex items-center gap-3 min-w-0 pr-1">
+            <div className={`p-2.5 rounded-xl border flex items-center justify-center shadow-sm shrink-0 ${estilo.containerCls}`}>
+              <IconoAlerta className={`w-5 h-5 ${estilo.iconCls}`} aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-base sm:text-lg font-bold text-[#2B1D14] tracking-tight leading-snug break-words">
+                Resultado Clínico de Evaluación
+              </h3>
+              <p className="text-xs text-[#6A5648] leading-normal break-words">
+                Nombre Oficial del Test · Guía INGER
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="tap-target p-2 text-[#6A5648] hover:text-[#2B1D14] hover:bg-[#EDE6DC] rounded-xl transition-colors cursor-pointer shrink-0"
+            aria-label="Cerrar modal"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Cuerpo */}
+        <div className="p-5 sm:p-6 overflow-y-auto space-y-5">
+          {/* Tarjeta de Puntaje con Insignia Test #{idTest} */}
+          <div className={`p-5 rounded-2xl border-2 ${estilo.cardBg} transition-all`}>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <span className={`text-xs font-black uppercase tracking-wider block ${estilo.labelColor}`}>
+                  {interpretacion}
+                </span>
+                <div className="flex items-baseline gap-2 mt-1">
+                  <span className="text-3xl sm:text-4xl font-black text-[#2B1D14] tabular-nums">
+                    {resultado.puntuacionTotal}
+                  </span>
+                  <span className="text-sm font-bold text-[#5C4331]">
+                    / Puntos Totales
+                  </span>
+                </div>
+              </div>
+
+              {idTest && (
+                <div className="text-left sm:text-right shrink-0">
+                  <span className="font-mono text-xs sm:text-sm font-bold bg-[#EDE6DC] text-[#3C2415] px-3 py-1.5 rounded-lg border border-[#C9BBA7] inline-block shadow-2xs">
+                    Test #{idTest}
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Desglose de reactivos o dimensiones */}
+          {/* ... */}
+        </div>
+
+        {/* Pie */}
+        <div className="p-4 bg-[#EDE6DC] border-t border-[#DDD3C4] flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="tap-target inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FAF7F2] hover:bg-[#F3ECE1] border border-[#B38E5D] text-xs font-bold text-[#3C2415] transition-colors cursor-pointer shadow-xs"
+          >
+            <Printer className="w-4 h-4 text-[#7B4D29]" />
+            <span>Imprimir Resumen</span>
+          </button>
+
+          <div className="flex items-center gap-2.5 ml-auto">
+            {onVerHistorial && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onVerHistorial();
+                }}
+                className="tap-target inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#FAF7F2] hover:bg-[#F3ECE1] border border-[#B38E5D] text-[#3C2415] font-bold rounded-xl text-xs sm:text-sm leading-none transition-all active:scale-[0.98] cursor-pointer shadow-sm"
+              >
+                <History className="w-4 h-4 text-[#7B4D29]" />
+                <span>Ver en Historial</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="tap-target inline-flex items-center justify-center px-5 py-2 bg-[#3C2415] hover:bg-[#4F321F] border border-[#2B1D14] text-white font-bold rounded-xl text-xs sm:text-sm leading-none transition-all active:scale-[0.98] cursor-pointer shadow-sm"
+            >
+              Aceptar
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
 ```
 
-#### 5.5.5 Vista de Historial Clínico Completo (`HistorialView.tsx`)
-El historial debe diseñarse como una página/vista independiente completa (no como un modal reducido dentro del formulario):
+---
 
-1. **Cabecera de Historial Homogénea:**
-   - La fila superior contiene el botón de retorno y la identidad del paciente juntos:
-     ```tsx
-     <div className="flex items-center gap-2.5 mb-2 flex-wrap">
+#### 5.5.4 Vista de Historial Clínico Completo (`HistorialView.tsx`)
+
+El historial es una vista independiente (`vista === 'historial'`) diseñada para análisis longitudinal:
+
+1. **Top Bar Institucional en el Historial (Nuevo Estándar):**
+   - Implementa la misma barra fija superior institucional (`sticky top-0 z-40 bg-[#3C2415] text-[#FDFBF7] py-2.5 px-4 sm:px-6 border-b-[3px] border-[#B38E5D] shadow-md`).
+   - **Lado Izquierdo:**
+     - Botón `Menú Principal` (`onClick={() => { window.location.href = '/sesion'; }}`) con icono `ArrowLeft`.
+     - Título institucional: `SISTEMA DE EVALUACIÓN GERIÁTRICA` y guía clínica.
+     - **Regla anti-logo:** Prohibido colocar recuadros de logos o iconos gigantes (`w-10 h-10 <History />`) que saturen la barra superior.
+   - **Lado Derecho:**
+     - Fichas conjuntas de **Paciente** (`<User /> Paciente: {idPaciente}`) y **Evaluador** (`Evaluador: {idGeriatra}`).
+
+2. **Sub-cabecera Arena:**
+   - Título oficial: `Historial Clínico: <Nombre del Test>`.
+   - Botón `Actualizar` (`RotateCw`, recarga el historial del servidor con animación `animate-spin` si está cargando).
+   - Botón `Nueva Evaluación` (`PlusCircle`, llama a `onNuevaEvaluacion()` para alternar de regreso al formulario).
+
+3. **Grilla de 3 Métricas Resumen:**
+   Despliega tres tarjetas resumen en grilla responsiva (`grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6`):
+   - **Tarjeta 1 (Total):** Conteo acumulado de evaluaciones históricas (`{historial.length}`).
+   - **Tarjeta 2 (Última Valoración):** Fecha del test más reciente (`{historial[0]?.fechaCreacion || 'Sin registros'}`).
+   - **Tarjeta 3 (Diagnóstico Reciente):** Badge con icono, texto y puntaje de la última evaluación registrada.
+
+4. **Estados Clínicos de la Vista:**
+   - **Cargando:** Spinner centrado con texto `Consultando expediente clínico...`.
+   - **Error:** Caja de alerta roja (`bg-[#FEF2F2] border-[#FCA5A5]`) con mensaje claro y botón `Reintentar Consulta`.
+   - **Vacío:** Ilustración amigable con icono temático, título `No hay evaluaciones registradas`, mensaje explicativo y botón destacado `Iniciar Primera Evaluación`.
+
+5. **Tarjetas de Evaluaciones del Listado:**
+   - Distintivo monoespaciado del test: `Test #{item.idTest}` (`bg-[#EDE6DC] text-[#3C2415] border border-[#C9BBA7] px-2.5 py-1 rounded-md`).
+   - Fecha de creación (`YYYY-MM-DD` con icono `Calendar`).
+   - Badge de categoría clínica y puntaje (ej. `Normal (13/15 pts)`).
+   - Botón de acción `Ver Detalle Completo` con icono `ChevronRight` para abrir el modal de desglose.
+
+6. **Pie Institucional:** Footer inferior con créditos oficiales a las metodologías del INGER y el identificador de expediente en consulta.
+
+##### Código de Referencia (`HistorialView.tsx`)
+
+```tsx
+import React, { useEffect, useState } from 'react';
+import {
+  Calendar,
+  User,
+  PlusCircle,
+  RotateCw,
+  ArrowLeft,
+  CheckCircle2,
+  AlertTriangle,
+  ChevronRight,
+  X,
+  Printer,
+  Heart
+} from 'lucide-react';
+import { ApiService } from '../services/apiService';
+import { HistorialItem, TestDetalleResponse } from '../types/<nombre-test>.types';
+
+interface HistorialViewProps {
+  idPaciente: string;
+  idGeriatra?: string;
+  token: string;
+  onNuevaEvaluacion: () => void;
+}
+
+export const HistorialView: React.FC<HistorialViewProps> = ({
+  idPaciente,
+  idGeriatra = 'G-010',
+  token,
+  onNuevaEvaluacion,
+}) => {
+  const [historial, setHistorial] = useState<HistorialItem[]>([]);
+  const [cargando, setCargando] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  const [testSeleccionado, setTestSeleccionado] = useState<TestDetalleResponse | null>(null);
+
+  const cargarHistorial = async () => {
+    try {
+      setCargando(true);
+      setError(null);
+      const data = await ApiService.obtenerHistorial(idPaciente, token);
+      setHistorial(data || []);
+    } catch (err: any) {
+      setError(err.message || 'No se pudo cargar el historial del paciente');
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  useEffect(() => {
+    cargarHistorial();
+  }, [idPaciente, token]);
+
+  return (
+    <div className="min-h-screen bg-[#F5F1EB] text-[#2B1D14] flex flex-col justify-between font-sans antialiased">
+      <div>
+        {/* 1. Pleca Superior Fija (Top Bar sin logo, con botón Menú, paciente y evaluador) */}
+        <header className="mb-6 shadow-sm">
+          <div className="sticky top-0 z-40 bg-[#3C2415] text-[#FDFBF7] py-2.5 px-4 sm:px-6 border-b-[3px] border-[#B38E5D] shadow-md">
+            <div className="max-w-5xl mx-auto flex items-center justify-between flex-wrap gap-3">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => { window.location.href = '/sesion'; }}
+                  className="tap-target inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-[#FAF7F2] bg-[#5A3A25] hover:bg-[#6E482F] border border-[#C8AD8D] transition-all cursor-pointer shadow-xs active:scale-[0.98]"
+                  title="Regresar a la selección de instrumentos"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5 text-[#C8AD8D]" />
+                  <span>Menú Principal</span>
+                </button>
+
+                <div className="flex flex-col">
+                  <span className="text-xs sm:text-sm font-extrabold tracking-wider text-white">
+                    SISTEMA DE EVALUACIÓN GERIÁTRICA
+                  </span>
+                  <span className="text-[10px] sm:text-xs font-semibold text-[#E5D5C0] tracking-wide">
+                    GUÍA DE INSTRUMENTOS DE EVALUACIÓN GERIÁTRICA INTEGRAL
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 flex-wrap">
+                <div className="inline-flex items-center gap-1.5 bg-[#4F321F] border border-[#7B5235] px-2.5 py-1.5 rounded-md text-xs sm:text-sm">
+                  <User className="w-3.5 h-3.5 text-[#C8AD8D]" />
+                  <span className="text-[#D6C2A9]">Paciente:</span>
+                  <span className="font-extrabold text-white">{idPaciente || 'P-001'}</span>
+                </div>
+
+                <div className="inline-flex items-center gap-1.5 bg-[#4F321F] border border-[#7B5235] px-2.5 py-1.5 rounded-md text-xs sm:text-sm">
+                  <span className="text-[#D6C2A9]">Evaluador:</span>
+                  <span className="font-extrabold text-white">{idGeriatra || 'G-010'}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 2. Sub-cabecera Arena */}
+          <div className="bg-[#EDE6DC] border-b border-[#DDD3C4] py-4 px-4 sm:px-6">
+            <div className="max-w-5xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <span className="text-xs font-bold uppercase tracking-wider text-[#7B4D29] block mb-0.5">
+                  Expediente Clínico · Valoración Longitudinal
+                </span>
+                <h1 className="text-xl sm:text-2xl font-extrabold text-[#2B1D14] tracking-tight">
+                  Historial Clínico: Nombre del Test
+                </h1>
+              </div>
+
+              <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
+                <button
+                  type="button"
+                  onClick={cargarHistorial}
+                  disabled={cargando}
+                  className="tap-target px-3.5 py-2 bg-[#FAF7F2] hover:bg-[#F3ECE1] border border-[#B38E5D] text-[#3C2415] rounded-lg text-sm font-bold flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer shadow-xs disabled:opacity-50"
+                >
+                  <RotateCw className={`w-4 h-4 text-[#7B4D29] ${cargando ? 'animate-spin' : ''}`} />
+                  <span className="hidden sm:inline">Actualizar</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onNuevaEvaluacion}
+                  className="tap-target px-5 py-2 bg-[#3C2415] hover:bg-[#4F321F] border border-[#2B1D14] text-white rounded-lg text-sm font-bold flex items-center gap-2 shadow-md transition-all active:scale-[0.98] cursor-pointer"
+                >
+                  <PlusCircle className="w-4 h-4 text-[#E5D5C0]" />
+                  <span>Nueva Evaluación</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* 3. Contenido Principal */}
+        <main className="max-w-5xl mx-auto px-4 sm:px-6">
+          {/* Métricas Resumen */}
+          {!cargando && !error && historial.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+              <div className="bg-[#FAF7F2] rounded-xl border-2 border-[#D5C9B8] p-4 shadow-sm">
+                <span className="text-[11px] font-extrabold text-[#7B4D29] uppercase tracking-wider block">
+                  Total Evaluaciones
+                </span>
+                <p className="text-3xl font-extrabold text-[#2B1D14] mt-1 tabular-nums">{historial.length}</p>
+                <span className="text-xs text-[#6A5648] mt-0.5 block">Registros en el expediente</span>
+              </div>
+
+              <div className="bg-[#FAF7F2] rounded-xl border-2 border-[#D5C9B8] p-4 shadow-sm">
+                <span className="text-[11px] font-extrabold text-[#7B4D29] uppercase tracking-wider block">
+                  Última Valoración
+                </span>
+                <div className="flex items-center gap-2 mt-1.5">
+                  <Calendar className="w-4 h-4 text-[#7B4D29] shrink-0" />
+                  <p className="text-base sm:text-lg font-bold text-[#2B1D14]">
+                    {historial[0]?.fechaCreacion || 'Sin registros'}
+                  </p>
+                </div>
+                <span className="text-xs text-[#6A5648] mt-0.5 block">Evaluación más reciente</span>
+              </div>
+
+              <div className="bg-[#FAF7F2] rounded-xl border-2 border-[#D5C9B8] p-4 shadow-sm">
+                <span className="text-[11px] font-extrabold text-[#7B4D29] uppercase tracking-wider block">
+                  Diagnóstico Reciente
+                </span>
+                <div className="mt-1">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-extrabold px-2.5 py-1 rounded-md border bg-[#F0FDF4] text-[#166534] border-[#BBF7D0]">
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>Normal ({historial[0]?.puntuacionTotal} pts)</span>
+                  </span>
+                </div>
+                <span className="text-xs text-[#6A5648] mt-1 block">Estado clínico actual</span>
+              </div>
+            </div>
+          )}
+
+          {/* Listado de Evaluaciones con Distintivo Test #{item.idTest} */}
+          {!cargando && !error && historial.length > 0 && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between px-1">
+                <h2 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[#7B4D29]">
+                  Registros Históricos ({historial.length})
+                </h2>
+                <span className="text-xs text-[#6A5648] font-medium">
+                  Ordenado del más reciente al más antiguo
+                </span>
+              </div>
+
+              {historial.map((item) => (
+                <div
+                  key={item.idTest}
+                  className="bg-[#FAF7F2] rounded-xl border-2 border-[#D5C9B8] p-4 sm:p-5 shadow-sm transition-all hover:border-[#8D5B36] hover:shadow-md"
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                      <span className="font-mono text-xs font-bold bg-[#EDE6DC] text-[#3C2415] px-2.5 py-1 rounded-md border border-[#C9BBA7]">
+                        Test #{item.idTest}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2B1D14] bg-white border border-[#D5C9B8] px-2.5 py-1 rounded-md">
+                        <Calendar className="w-3.5 h-3.5 text-[#7B4D29]" />
+                        {item.fechaCreacion}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 text-xs font-extrabold px-2.5 py-1 rounded-md border bg-[#F0FDF4] text-[#166534] border-[#BBF7D0]">
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                        <span>Clasificación ({item.puntuacionTotal} pts)</span>
+                      </span>
+                    </div>
+
+                    <div className="shrink-0 flex items-center">
+                      <button
+                        type="button"
+                        onClick={() => setTestSeleccionado(item as any)}
+                        className="tap-target w-full sm:w-auto px-4 py-2 bg-[#FAF7F2] hover:bg-[#F3ECE1] border border-[#B38E5D] text-[#3C2415] rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-[0.98] cursor-pointer"
+                      >
+                        <span>Ver Detalle Completo</span>
+                        <ChevronRight className="w-4 h-4 text-[#7B4D29]" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </main>
+      </div>
+
+      {/* 4. Pie Institucional */}
+      <footer className="mt-12 bg-[#EDE6DC] border-t-2 border-[#C9BBA7] py-4 px-4 sm:px-6">
+        <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between text-xs text-[#5C4331] gap-2">
+          <div>
+            <strong className="text-[#2B1D14]">Plataforma de Valoración Geriátrica Integral</strong>
+            <p className="text-[11px] text-[#6A5648] mt-0.5">
+              Alineada a los criterios y metodologías de la Guía de Instrumentos de Evaluación Geriátrica Integral (INGER).
+            </p>
+          </div>
+          <div>
+            <span>Expediente en consulta: <strong className="text-[#2B1D14]">{idPaciente}</strong></span>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+};
+```
+
+---
+
+#### 5.5.5 Orquestación y Estados del Test en `App.tsx`
+
+La vista principal `App.tsx` integra y coordina el ciclo completo de la evaluación:
+
+1. **Fecha Homologada:**
+   ```typescript
+   const fechaActual = useMemo(() => new Date().toISOString().split('T')[0], []);
+   ```
+   Siempre en formato `YYYY-MM-DD`. Nunca utilizar cadenas localizadas largas en las peticiones o metadatos de cabecera.
+
+2. **Alternancia de Vistas:**
+   El componente conmuta limpiamente entre el formulario activo y el expediente histórico:
+   ```typescript
+   const [vista, setVista] = useState<'form' | 'historial'>(modo);
+   ```
+
+3. **Ciclo de Guardado Asíncrono Completo:**
+   ```typescript
+   const ejecutarGuardado = async () => {
+     setCargando(true);
+     try {
+       const idempotencyKey = `idemp-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+       const resp = await ApiService.encolarTest(payload, token, idempotencyKey);
+       const operation_id = resp.operation_id;
+       const analisis = resp.analisis;
+
+       toast.success('Evaluación registrada y encolada con éxito');
+
+       // Espera inicial breve (el worker suele procesar en < 200ms)
+       await new Promise((res) => setTimeout(res, 350));
+
+       let completado = false;
+       let intentos = 0;
+       const maxIntentos = 20;
+
+       while (!completado && intentos < maxIntentos) {
+         intentos++;
+         try {
+           const track = await ApiService.consultarTrack(operation_id, token);
+           const estado = (track as any).estado || track.status;
+           if (estado === 'done') {
+             completado = true;
+             if (track.idTest) {
+               setIdTestGuardado(track.idTest);
+             }
+             break;
+           } else if (estado === 'failed') {
+             break;
+           }
+         } catch {
+           // Reintentar en siguiente ciclo
+         }
+         await new Promise((res) => setTimeout(res, 400));
+       }
+
+       if (analisis) {
+         setModalResumen(analisis);
+       }
+     } catch (err: any) {
+       toast.error(err.message || 'Error al guardar evaluación');
+     } finally {
+       setCargando(false);
+     }
+   };
+   ```
+
+4. **Banner Informativo Post-Guardado en el Formulario:**
+   Al registrarse exitosamente un test, se despliega una alerta visual superior en el formulario:
+   ```tsx
+   {idTestGuardado && (
+     <section className="p-4 bg-[#F0FDF4] border-2 border-[#BBF7D0] rounded-xl flex items-center justify-between gap-3 text-[#166534] shadow-sm animate-fadeIn mb-5">
+       <div className="flex items-center gap-3">
+         <CheckCircle2 className="w-6 h-6 text-[#16A34A] shrink-0" />
+         <div>
+           <p className="font-bold text-sm">Evaluación Registrada con Éxito</p>
+           <p className="text-xs text-[#166534]/90">Identificador clínico oficial asignado: #{idTestGuardado}</p>
+         </div>
+       </div>
        <button
          type="button"
-         onClick={() => (window.location.href = '/sesion')}
-         className="tap-target inline-flex items-center gap-1.5 px-3 py-1 bg-[#FAF7F2] hover:bg-[#F3ECE1] border border-[#B38E5D] text-[#3C2415] rounded-md text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-[0.98]"
+         onClick={() => setVista('historial')}
+         className="tap-target px-3.5 py-1.5 bg-[#16A34A] hover:bg-[#15803D] text-white rounded-lg text-xs font-bold transition shadow-xs cursor-pointer"
        >
-         <ArrowLeft className="w-3.5 h-3.5 text-[#7B4D29]" />
-         <span>Volver a Sesión</span>
+         Ver Historial
        </button>
-       <span className="inline-flex items-center gap-1.5 bg-[#FAF7F2] border border-[#D5C9B8] px-2.5 py-1 rounded-md text-xs font-semibold text-[#2B1D14]">
-         <User className="w-3.5 h-3.5 text-[#7B4D29]" />
-         Paciente: <strong className="font-extrabold text-[#2B1D14]">{idPaciente}</strong>
-       </span>
-     </div>
-     ```
-   - El título principal (`Historial Clínico: <Nombre del Test>`) debe estar despejado de píldoras o frases redundantes de progreso como "Evaluaciones registradas" debajo del mismo.
-
-2. **Tarjetas de Evaluaciones Históricas:**
-   - Diseño limpio y directo: Cada tarjeta contiene únicamente:
-     - `Test #ID` (folio monospace)
-     - `Fecha de Creación` con icono de calendario (`Calendar`)
-     - `Badge de Categoría + Puntaje` (ej. `Normal (13/14 pts)`)
-     - Botón `Ver Detalle Completo` con icono `ChevronRight`
-   - No saturar la tarjeta del listado con chips de reactivos (`A: 2p, B: 3p...`) ni etiquetas como `Dr(a):`. Toda la inspección exhaustiva se traslada al modal de detalle.
-
-3. **Modal de Detalle Completo:**
-   - Se abre al pulsar "Ver Detalle Completo", donde el evaluador puede consultar la ficha completa, notas del geriatra y respuestas específicas a cada ítem clínico.
+     </section>
+   )}
+   ```
 
 ---
 

@@ -7,7 +7,13 @@ import {
   TrackResponse,
 } from '../types/mna.types';
 
-const API_BASE = process.env.REACT_APP_API_BASE || 'http://localhost:8000';
+const getApiBase = (): string => {
+  if (process.env.REACT_APP_API_BASE) return process.env.REACT_APP_API_BASE;
+  const host = typeof window !== 'undefined' && window.location?.hostname ? window.location.hostname : 'localhost';
+  return `http://${host}:8000`;
+};
+
+const API_BASE = getApiBase();
 
 export class MnaApiService {
   private static getHeaders(token: string, idempotencyKey?: string): HeadersInit {

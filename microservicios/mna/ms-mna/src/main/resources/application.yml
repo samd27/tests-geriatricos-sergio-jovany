@@ -60,3 +60,7 @@ management:
     health:
       show-details: when-authorized
 
+
+servicios:
+  pacientes:
+    url: ${PACIENTES_SERVICE_URL:http://ms-pacientes-mock:8085/api/pacientes}

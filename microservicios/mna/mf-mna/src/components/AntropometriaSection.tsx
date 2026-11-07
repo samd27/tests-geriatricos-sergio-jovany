@@ -10,6 +10,8 @@ interface AntropometriaSectionProps {
   puntajeF?: number;
   imcCalculado?: number;
   notaF?: string;
+  pesoOriginalMock?: number;
+  tallaOriginalMock?: number;
   onTipoFChange: (tipo: TipoAntropometria) => void;
   onPesoChange: (peso?: number) => void;
   onTallaChange: (talla?: number) => void;
@@ -25,6 +27,8 @@ export const AntropometriaSection: React.FC<AntropometriaSectionProps> = ({
   puntajeF,
   imcCalculado,
   notaF = '',
+  pesoOriginalMock,
+  tallaOriginalMock,
   onTipoFChange,
   onPesoChange,
   onTallaChange,
@@ -98,7 +102,7 @@ export const AntropometriaSection: React.FC<AntropometriaSectionProps> = ({
       </div>
 
       {/* Selector de Modo F1 vs F2 */}
-      <div className="flex p-1.5 bg-[#EDE6DC] rounded-xl border border-[#DDD3C4] max-w-lg mb-4 gap-1.5" role="tablist">
+      <div className="flex flex-col sm:flex-row p-1.5 bg-[#EDE6DC] rounded-xl border border-[#DDD3C4] max-w-lg mb-4 gap-1.5" role="tablist">
         <button
           type="button"
           onClick={() => onTipoFChange('F1_IMC')}
@@ -157,6 +161,19 @@ export const AntropometriaSection: React.FC<AntropometriaSectionProps> = ({
                   kg
                 </span>
               </div>
+              {pesoOriginalMock !== undefined && (
+                <div className="mt-1.5 flex items-center gap-1.5">
+                  {pesoKg === pesoOriginalMock ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-[#E8E1D5] text-[#4A3222] border border-[#D5C9B8]">
+                      ✓ Precargado del expediente ({pesoOriginalMock} kg)
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA]">
+                      ✎ Modificado en consulta (Expediente: {pesoOriginalMock} kg)
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
 
             <div>
@@ -182,6 +199,19 @@ export const AntropometriaSection: React.FC<AntropometriaSectionProps> = ({
                   metros
                 </span>
               </div>
+              {tallaOriginalMock !== undefined && (
+                <div className="mt-1.5 flex items-center gap-1.5">
+                  {tallaM === tallaOriginalMock ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-[#E8E1D5] text-[#4A3222] border border-[#D5C9B8]">
+                      ✓ Precargado del expediente ({tallaOriginalMock} m)
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA]">
+                      ✎ Modificado en consulta (Expediente: {tallaOriginalMock} m)
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
@@ -318,7 +348,7 @@ export const AntropometriaSection: React.FC<AntropometriaSectionProps> = ({
             value={notaF}
             onChange={(e) => onNotaFChange(e.target.value.slice(0, 255))}
             placeholder="Anotaciones antropométricas (ej. edema de miembros inferiores, amputación, escoliosis...)"
-            className="w-full px-3 py-2 text-sm border-2 border-[#DDD0BF] rounded-lg bg-[#FAF7F2] text-[#2B1D14] placeholder-[#8C7A6B] focus:border-[#691C32] focus:ring-1 focus:ring-[#691C32] outline-none transition-all"
+            className="w-full px-3 py-2 text-base border-2 border-[#DDD0BF] rounded-lg bg-[#FAF7F2] text-[#2B1D14] placeholder-[#8C7A6B] focus:border-[#691C32] focus:ring-1 focus:ring-[#691C32] outline-none transition-all"
             maxLength={255}
           />
         </div>

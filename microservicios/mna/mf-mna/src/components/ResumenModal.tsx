@@ -69,7 +69,7 @@ export const ResumenModal: React.FC<ResumenModalProps> = ({
       aria-labelledby="modal-titulo"
       onClick={handleBackdropClick}
     >
-      <div className="bg-[#FAF7F2] rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-[#D5C9B8] overflow-hidden my-auto animate-fadeIn">
+      <div className="bg-[#FAF7F2] rounded-2xl max-w-2xl w-full max-h-[90dvh] flex flex-col shadow-2xl border border-[#D5C9B8] overflow-hidden my-auto animate-fadeIn">
         {/* Cabecera Contextual Dinámica (estilo Barreras del Entorno) */}
         <div className="p-4 sm:p-5 border-b border-[#DDD3C4] flex items-center justify-between gap-3 bg-[#FAF7F2] sticky top-0 z-10">
           <div className="flex items-center gap-3 min-w-0 pr-1">
@@ -112,9 +112,10 @@ export const ResumenModal: React.FC<ResumenModalProps> = ({
               </div>
 
               {idTest && (
-                <div className="text-left sm:text-right text-xs text-[#5C4331]">
-                  <div>Folio de Evaluación:</div>
-                  <strong className="text-sm font-extrabold text-[#2B1D14]">#{idTest}</strong>
+                <div className="text-left sm:text-right shrink-0">
+                  <span className="font-mono text-xs sm:text-sm font-bold bg-[#EDE6DC] text-[#3C2415] px-3 py-1.5 rounded-lg border border-[#C9BBA7] inline-block shadow-2xs">
+                    Test #{idTest}
+                  </span>
                 </div>
               )}
             </div>
@@ -173,7 +174,10 @@ export const ResumenModal: React.FC<ResumenModalProps> = ({
         </div>
 
         {/* Acciones de Cierre y Navegación (estilo Barreras del Entorno con botón café) */}
-        <div className="p-4 bg-[#EDE6DC] border-t border-[#DDD3C4] flex flex-wrap items-center justify-between gap-2.5">
+        <div
+          className="p-4 bg-[#EDE6DC] border-t border-[#DDD3C4] flex flex-wrap items-center justify-between gap-2.5"
+          style={{ paddingBottom: 'max(1rem, calc(1rem + env(safe-area-inset-bottom, 0px)))' }}
+        >
           <button
             type="button"
             onClick={() => window.print()}

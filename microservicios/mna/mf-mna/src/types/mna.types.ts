@@ -1,5 +1,16 @@
 export type TipoAntropometria = 'F1_IMC' | 'F2_PANTORRILLA';
 
+export interface PacienteMockData {
+  id: string;
+  nombres: string;
+  apellidoPaterno: string;
+  apellidoMaterno: string;
+  edad: number;
+  peso: number;
+  estatura: number;
+  updatedAt?: string;
+}
+
 export interface OpcionPregunta {
   valor: number;
   texto: string;
@@ -61,7 +72,8 @@ export interface OperationResponse {
 }
 
 export interface TrackResponse {
-  estado: 'received' | 'processing' | 'done' | 'failed';
+  estado?: 'received' | 'processing' | 'done' | 'failed' | string;
+  status?: 'received' | 'processing' | 'done' | 'failed' | string;
   error?: string;
   operation_id: string;
   idTest?: number;
@@ -90,4 +102,3 @@ export interface HistorialItem {
   categoriaNutricional: 'NORMAL' | 'RIESGO_DESNUTRICION' | 'DESNUTRICION';
   interpretacion: string;
 }
-

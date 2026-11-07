@@ -5,6 +5,8 @@ interface Props {
   idPaciente: string;
   idGeriatra: string;
   fecha: string;
+  nombrePaciente?: string;
+  edadPaciente?: number;
   totalRespondidas: number;
   totalPreguntas: number;
   puntuacionActual: number;
@@ -17,26 +19,33 @@ export const HeaderEvaluacion: React.FC<Props> = ({
   idPaciente,
   idGeriatra,
   fecha,
-  totalRespondidas,
-  totalPreguntas,
-  puntuacionActual,
+  nombrePaciente,
+  edadPaciente,
   cargando,
   onVerHistorial,
   onAutoLlenar,
 }) => {
-  const todasRespondidas = totalPreguntas > 0 && totalRespondidas === totalPreguntas;
-  const porcentaje = totalPreguntas > 0 ? Math.round((totalRespondidas / totalPreguntas) * 100) : 0;
-
   return (
-    <header className="mb-6 shadow-sm">
-      {/* 1. Pleca Superior de Identidad Clínica (Correspondiente al Shell e INGER) */}
-      <div className="bg-[#3C2415] text-[#FDFBF7] py-3 px-4 sm:px-6 border-b-[3px] border-[#B38E5D]">
-        <div className="max-w-5xl mx-auto flex items-center justify-between flex-wrap gap-3">
-          <div className="flex items-center gap-3">
-            <div
-              className="w-10 h-10 rounded-lg bg-[#5A3A25] text-[#FAF7F2] border border-[#C8AD8D] flex items-center justify-center shrink-0 shadow-sm"
-              aria-hidden="true"
+    <>
+      {/* 1. Pleca Superior de Identidad Clínica (Top Bar siempre fija en pantalla) */}
+      <div
+        className="sticky top-0 z-40 bg-[#3C2415] text-[#FDFBF7] py-2.5 px-4 sm:px-6 border-b-[3px] border-[#B38E5D] shadow-md transition-all"
+        style={{ paddingTop: 'max(0.625rem, calc(0.625rem + env(safe-area-inset-top, 0px)))' }}
+      >
+        <div className="max-w-5xl mx-auto flex items-center justify-between flex-wrap gap-2.5 sm:gap-3">
+          {/* Lado izquierdo: Botón Menú Principal + Identidad del Sistema */}
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => { window.location.href = '/sesion'; }}
+              className="tap-target inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-[#FAF7F2] bg-[#5A3A25] hover:bg-[#6E482F] border border-[#C8AD8D] transition-all cursor-pointer shadow-xs active:scale-[0.98]"
+              title="Regresar a la selección de instrumentos (Menú principal)"
             >
+              <ArrowLeft className="w-3.5 h-3.5 text-[#C8AD8D]" />
+              <span>Menú Principal</span>
+            </button>
+
+            <div className="hidden sm:flex w-9 h-9 rounded-lg bg-[#5A3A25] text-[#FAF7F2] border border-[#C8AD8D] items-center justify-center shrink-0 shadow-sm">
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -44,7 +53,7 @@ export const HeaderEvaluacion: React.FC<Props> = ({
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                className="w-5 h-5 text-[#FAF7F2]"
+                className="w-4 h-4 text-[#FAF7F2]"
               >
                 <path d="M12 4v16M4 12h16" />
               </svg>
@@ -53,33 +62,35 @@ export const HeaderEvaluacion: React.FC<Props> = ({
               <span className="text-xs sm:text-sm font-extrabold tracking-wider text-white">
                 SISTEMA DE EVALUACIÓN GERIÁTRICA
               </span>
-              <span className="text-[10px] sm:text-xs font-semibold text-[#E5D5C0] tracking-wide">
+              <span className="text-[10px] sm:text-xs font-semibold text-[#E5D5C0] tracking-wide hidden sm:block">
                 GUÍA DE INSTRUMENTOS DE EVALUACIÓN GERIÁTRICA INTEGRAL
               </span>
             </div>
           </div>
 
-                    <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => { window.location.href = '/sesion'; }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-[#FAF7F2] bg-[#5A3A25] hover:bg-[#6E482F] border border-[#C8AD8D] transition-all cursor-pointer shadow-xs active:scale-[0.98]"
-              title="Regresar a la selección de instrumentos"
-            >
-              <ArrowLeft className="w-3.5 h-3.5 text-[#C8AD8D]" />
-              <span>Menú Principal</span>
-            </button>
+          {/* Lado derecho: Paciente y Evaluador */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="inline-flex items-center gap-1.5 bg-[#4F321F] border border-[#7B5235] px-2.5 py-1.5 rounded-md text-xs sm:text-sm">
+              <User className="w-3.5 h-3.5 text-[#C8AD8D]" />
+              <span className="text-[#D6C2A9]">Paciente:</span>
+              <span className="font-extrabold text-white">{idPaciente || 'P-001'}</span>
+              {nombrePaciente && (
+                <span className="text-[#E5D5C0] font-semibold border-l border-[#7B5235] pl-1.5 ml-0.5 hidden md:inline">
+                  {nombrePaciente} {edadPaciente ? `(${edadPaciente} a)` : ''}
+                </span>
+              )}
+            </div>
 
-            <div className="inline-flex items-center gap-2 bg-[#4F321F] border border-[#7B5235] px-3 py-1.5 rounded-md text-xs sm:text-sm">
+            <div className="inline-flex items-center gap-1.5 bg-[#4F321F] border border-[#7B5235] px-2.5 py-1.5 rounded-md text-xs sm:text-sm">
               <span className="text-[#D6C2A9]">Evaluador:</span>
-              <span className="font-extrabold text-white">{idGeriatra || 'G-010'}</span>
+              <span className="font-extrabold text-white">{idGeriatra || 'G-DEFAULT'}</span>
             </div>
           </div>
         </div>
       </div>
 
       {/* 2. Sub-cabecera Arena / Título y Acciones */}
-      <div className="bg-[#EDE6DC] border-b border-[#DDD3C4] py-4 px-4 sm:px-6">
+      <div className="bg-[#EDE6DC] border-b border-[#DDD3C4] py-3.5 px-4 sm:px-6 mb-6 shadow-xs">
         <div className="max-w-5xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-[#7B4D29] block mb-0.5">
@@ -92,28 +103,20 @@ export const HeaderEvaluacion: React.FC<Props> = ({
               <span className="inline-flex items-center gap-1.5 bg-[#FAF7F2] border border-[#D5C9B8] px-2.5 py-1 rounded-md font-semibold text-[#2B1D14]">
                 <User className="w-3.5 h-3.5 text-[#7B4D29]" />
                 Paciente: <span className="font-extrabold text-[#2B1D14]">{idPaciente || 'P-001'}</span>
+                {nombrePaciente && (
+                  <span className="text-[#5C4331] font-semibold border-l border-[#D5C9B8] pl-2 ml-1">
+                    {nombrePaciente} {edadPaciente ? `(${edadPaciente} años)` : ''}
+                  </span>
+                )}
               </span>
               <span className="inline-flex items-center gap-1.5 text-[#5C4331] font-medium">
-                <Calendar className="w-3.5 h-3.5" />
+                <Calendar className="w-3.5 h-3.5 text-[#7B4D29]" />
                 {fecha}
-              </span>
-              <span className="inline-flex items-center gap-1.5 bg-[#FAF7F2] border border-[#D5C9B8] px-2.5 py-1 rounded-md text-xs font-bold text-[#7B4D29]">
-                Puntaje acumulado: <strong className="text-[#2B1D14]">{puntuacionActual}</strong> / 14 pts
               </span>
             </div>
           </div>
 
-                    <div className="flex items-center gap-2 shrink-0 flex-wrap">
-            <button
-              type="button"
-              onClick={() => { window.location.href = '/sesion'; }}
-              className="tap-target px-3.5 py-2 bg-[#FAF7F2] hover:bg-[#F3ECE1] border border-[#B38E5D] text-[#3C2415] rounded-lg text-sm font-bold flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer shadow-xs"
-              title="Regresar a la selección de instrumentos (Menú principal)"
-            >
-              <ArrowLeft className="w-4 h-4 text-[#7B4D29]" />
-              <span className="hidden sm:inline">Menú Principal</span>
-              <span className="sm:hidden">Menú</span>
-            </button>
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
             {onVerHistorial && (
               <button
                 type="button"
@@ -143,6 +146,6 @@ export const HeaderEvaluacion: React.FC<Props> = ({
           </div>
         </div>
       </div>
-    </header>
+    </>
   );
 };

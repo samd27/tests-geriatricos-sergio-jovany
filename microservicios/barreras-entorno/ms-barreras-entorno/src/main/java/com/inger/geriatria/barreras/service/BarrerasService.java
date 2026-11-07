@@ -124,15 +124,30 @@ public class BarrerasService {
     }
 
     public Optional<TestDetalleResponseDTO> obtenerDetalle(Long idTest, String idPaciente) {
-        return obtenerDetalle(idTest, idPaciente, null);
+        return obtenerDetalle(idTest, idPaciente, null, Collections.emptyList());
     }
 
     public Optional<TestDetalleResponseDTO> obtenerDetalle(Long idTest, String idPaciente, String idGeriatra) {
+        return obtenerDetalle(idTest, idPaciente, idGeriatra, Collections.emptyList());
+    }
+
+    public Optional<TestDetalleResponseDTO> obtenerDetalle(Long idTest, String idPaciente, String idGeriatra, List<String> roles) {
         Optional<TestBarrerasEntity> opt;
+        boolean esAdmin = roles != null && roles.stream().anyMatch(r ->
+                r.equalsIgnoreCase("ADMIN") || r.equalsIgnoreCase("ROLE_ADMIN"));
+        boolean esGeriatraOProf = roles != null && roles.stream().anyMatch(r ->
+                r.equalsIgnoreCase("GERIATRA") || r.equalsIgnoreCase("ROLE_GERIATRA") ||
+                r.equalsIgnoreCase("MEDICO") || r.equalsIgnoreCase("ROLE_MEDICO"));
+
         if (idPaciente != null && !idPaciente.isBlank()) {
             opt = testBarrerasRepository.findByIdTestAndUidPaciente(idTest, idPaciente);
+        } else if (esAdmin) {
+            opt = testBarrerasRepository.findById(idTest);
         } else if (idGeriatra != null && !idGeriatra.isBlank()) {
             opt = testBarrerasRepository.findByIdTestAndIdGeriatra(idTest, idGeriatra);
+            if (opt.isEmpty() && esGeriatraOProf) {
+                opt = testBarrerasRepository.findById(idTest);
+            }
         } else {
             opt = Optional.empty();
         }
