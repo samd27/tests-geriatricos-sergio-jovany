@@ -18,7 +18,7 @@ def main():
         sister_repo = Path(r"C:\Users\jovas\Music\tests-geriatricos-microservicios")
 
     steps = [
-        ("Microservicios de Tests (GDS-15, MNA, Barreras del Entorno)", current_repo / "docker-compose.yml"),
+        ("Microservicios y Microfrontends (Áreas: Afectivo, Nutricional, Entorno)", current_repo / "docker-compose.yml"),
         ("Frontends Base (Shell Angular, Katz, Lawton, SPPB, Mini-Cog)", sister_repo / "frontends" / "docker-compose.yml"),
         ("Backend Base (Gateway, Auth, Workers, MySQL, RabbitMQ)", sister_repo / "backend" / "docker-compose.yml"),
     ]

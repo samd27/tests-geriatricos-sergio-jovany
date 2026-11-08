@@ -32,7 +32,7 @@ if (Test-Path $FrontendsCompose) {
     Write-Error "No se encontró $FrontendsCompose"
 }
 
-Write-Host "`n[3/4] Levantando Microservicios y Microfrontends Adicionales (GDS-15, MNA, Barreras)..." -ForegroundColor Yellow
+Write-Host "`n[3/4] Levantando Microservicios y Microfrontends (Áreas: Afectivo, Nutricional, Entorno)..." -ForegroundColor Yellow
 $CurrentCompose = Join-Path $CurrentDir "docker-compose.yml"
 if (Test-Path $CurrentCompose) {
     docker compose -f $CurrentCompose up -d

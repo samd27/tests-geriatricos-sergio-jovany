@@ -21,7 +21,7 @@ def main():
     steps = [
         ("Backend Base (MySQL, RabbitMQ, Auth, Gateway, Workers)", sister_repo / "backend" / "docker-compose.yml"),
         ("Frontends Base (Shell Angular, Katz, Lawton, SPPB, Mini-Cog)", sister_repo / "frontends" / "docker-compose.yml"),
-        ("Microservicios y Microfrontends (GDS-15, MNA, Barreras)", current_repo / "docker-compose.yml"),
+        ("Microservicios y Microfrontends (Áreas: Afectivo, Nutricional, Entorno)", current_repo / "docker-compose.yml"),
     ]
 
     for idx, (nombre, compose_file) in enumerate(steps, start=1):

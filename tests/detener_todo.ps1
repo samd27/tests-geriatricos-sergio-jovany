@@ -15,7 +15,7 @@ if (-not (Test-Path $SisterRepo)) {
     $SisterRepo = "C:\Users\jovas\Music\tests-geriatricos-microservicios"
 }
 
-Write-Host "`n[1/3] Deteniendo Microservicios de Tests (GDS-15, MNA, Barreras del Entorno)..." -ForegroundColor Yellow
+Write-Host "`n[1/3] Deteniendo Microservicios de Tests (Áreas: Afectivo, Nutricional, Entorno)..." -ForegroundColor Yellow
 $CurrentCompose = Join-Path $CurrentDir "docker-compose.yml"
 if (Test-Path $CurrentCompose) {
     docker compose -f $CurrentCompose down

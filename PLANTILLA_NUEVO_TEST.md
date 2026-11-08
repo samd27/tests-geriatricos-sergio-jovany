@@ -6,13 +6,21 @@ Este documento define la estructura estándar, convenciones de nombres, configur
 
 ## 1. Estructura de Directorios
 
-Cada nuevo test geriátrico se organiza dentro de la carpeta `microservicios/<nombre-test>/`, y sus suites de prueba automatizadas en `tests/<nombre-test>/`:
+Cada nuevo test geriátrico se organiza dentro del área clínica correspondiente (`microservicios/<area>/<nombre-test>/`), y sus suites de prueba automatizadas en `tests/<area>/<nombre-test>/`:
+
+Las 5 áreas clínicas oficiales del INGER son:
+- `afectivo/`: GDS-15, CESD-7.
+- `nutricional/`: MNA-SF, MUST, SARC-F.
+- `entorno/`: Barreras del Entorno Físico y Movilidad, Maltrato, OARS.
+- `cognitivo/`: Fluencia verbal, Mini-Cog, MMSE, MoCA.
+- `funcionamiento/`: ABVD (Katz), AIVD (Lawton), SPPB, FRAIL, Timed Up and Go, Agudeza visual/auditiva, Braden, Norton.
 
 ```text
 tests-geriatricos-sergio-jovany/
 ├── microservicios/
-│   └── <nombre-test>/
-│       ├── ms-<nombre-test>/         # Backend: Spring Boot 3.4.x + Java 21
+│   └── <area>/                       # afectivo | nutricional | entorno | cognitivo | funcionamiento
+│       └── <nombre-test>/
+│           ├── ms-<nombre-test>/     # Backend: Spring Boot 3.4.x + Java 21
 │       │   ├── pom.xml
 │       │   ├── Dockerfile
 │       │   └── src/

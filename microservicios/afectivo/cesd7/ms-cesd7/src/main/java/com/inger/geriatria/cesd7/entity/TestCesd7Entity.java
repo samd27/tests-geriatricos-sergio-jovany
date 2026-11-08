@@ -1,0 +1,84 @@
+package com.inger.geriatria.cesd7.entity;
+
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "test_cesd7", indexes = {
+        @Index(name = "idx_paciente_local_fecha", columnList = "id_paciente_local, fecha_creacion DESC"),
+        @Index(name = "idx_uid_paciente_fecha", columnList = "uid_paciente, fecha_creacion DESC"),
+        @Index(name = "idx_id_geriatra", columnList = "id_geriatra")
+})
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class TestCesd7Entity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id_test")
+    private Long idTest;
+
+    @Column(name = "tipo_test", length = 30, nullable = false)
+    @Builder.Default
+    private String tipoTest = "CESD_7";
+
+    @Column(name = "id_paciente_local", nullable = false)
+    private Long idPacienteLocal;
+
+    @Column(name = "uid_paciente", length = 64, nullable = false)
+    private String uidPaciente;
+
+    @Column(name = "id_geriatra", length = 32, nullable = false)
+    private String idGeriatra;
+
+    @Column(name = "fecha_creacion", nullable = false)
+    private LocalDate fechaCreacion;
+
+    @Column(name = "puntuacion_total", nullable = false)
+    private int puntuacionTotal;
+
+    @Column(name = "categoria_depresion", length = 50, nullable = false)
+    private String categoriaDepresion;
+
+    @Column(name = "interpretacion", length = 255, nullable = false)
+    private String interpretacion;
+
+    @Column(name = "descripcion", columnDefinition = "TEXT", nullable = false)
+    private String descripcion;
+
+    @Column(name = "observaciones", length = 255)
+    private String observaciones;
+
+    @Column(name = "respuestas_binarias", nullable = false)
+    @Builder.Default
+    private Long respuestasBinarias = 0L;
+
+    @Column(name = "notas_respuestas", columnDefinition = "JSON")
+    private String notasRespuestas;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    @Builder.Default
+    private LocalDateTime createdAt = LocalDateTime.now();
+
+    @Column(name = "updated_at", nullable = false)
+    @Builder.Default
+    private LocalDateTime updatedAt = LocalDateTime.now();
+
+    @PrePersist
+    protected void onCreate() {
+        this.createdAt = LocalDateTime.now();
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        this.updatedAt = LocalDateTime.now();
+    }
+}
+
