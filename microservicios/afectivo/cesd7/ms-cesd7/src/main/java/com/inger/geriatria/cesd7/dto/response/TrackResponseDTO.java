@@ -4,6 +4,7 @@ public record TrackResponseDTO(
         String estado,
         String error,
         String operation_id,
-        Long idTest
+        Long idTest,
+        String folio,
+        Integer numeroEvaluacion
 ) {}
-

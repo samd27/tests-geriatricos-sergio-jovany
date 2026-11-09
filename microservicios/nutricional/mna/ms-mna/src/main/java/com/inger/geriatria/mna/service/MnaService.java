@@ -100,7 +100,9 @@ public class MnaService {
                             inbox.getEstado(),
                             inbox.getError(),
                             inbox.getIdOperacion(),
-                            inbox.getIdTest()
+                            inbox.getIdTest(),
+                            inbox.getFolio(),
+                            inbox.getNumeroEvaluacion()
                     );
                 });
     }
@@ -177,8 +179,13 @@ public class MnaService {
                     notasMap
             );
 
+            String folio = t.getFolio() != null ? t.getFolio() : String.format("MNA-%04d", t.getIdTest());
+            int numEval = t.getNumeroEvaluacion() != null ? t.getNumeroEvaluacion() : 1;
+
             return new TestDetalleResponseDTO(
                     t.getIdTest(),
+                    folio,
+                    numEval,
                     t.getTipoTest(),
                     t.getUidPaciente(),
                     t.getIdGeriatra(),
@@ -203,6 +210,8 @@ public class MnaService {
         return pagina.getContent().stream()
                 .map(t -> new HistorialItemDTO(
                         t.getIdTest(),
+                        t.getFolio() != null ? t.getFolio() : String.format("MNA-%04d", t.getIdTest()),
+                        t.getNumeroEvaluacion() != null ? t.getNumeroEvaluacion() : 1,
                         t.getUidPaciente(),
                         t.getIdGeriatra(),
                         t.getFechaCreacion(),
@@ -224,6 +233,8 @@ public class MnaService {
                 .findFirstByUidPacienteOrderByFechaCreacionDescIdTestDesc(idPaciente)
                 .map(t -> new HistorialItemDTO(
                         t.getIdTest(),
+                        t.getFolio() != null ? t.getFolio() : String.format("MNA-%04d", t.getIdTest()),
+                        t.getNumeroEvaluacion() != null ? t.getNumeroEvaluacion() : 1,
                         t.getUidPaciente(),
                         t.getIdGeriatra(),
                         t.getFechaCreacion(),

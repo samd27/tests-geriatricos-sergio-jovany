@@ -66,6 +66,25 @@
   animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+@media (pointer: coarse) {
+  input, textarea, select {
+    font-size: 16px !important;
+  }
+}
+
+.tap-target {
+  min-height: 48px;
+  min-width: 48px;
+}
+
 @media print {
   body {
     background: white !important;
@@ -75,4 +94,3 @@
     display: none !important;
   }
 }
-

@@ -21,7 +21,7 @@ services:
       JWT_ISSUER: tests-geriatricos-auth
       JWT_AUDIENCE: tests-geriatricos-api
     ports:
-      - "127.0.0.1:8005:8005"
+      - "8005:8005"
     volumes:
       - ../tests-geriatricos-microservicios/backend/secrets/public:/run/secrets/public:ro
     networks:
@@ -60,7 +60,7 @@ services:
       JWT_ISSUER: tests-geriatricos-auth
       JWT_AUDIENCE: tests-geriatricos-api
     ports:
-      - "127.0.0.1:8006:8006"
+      - "8006:8006"
     volumes:
       - ../tests-geriatricos-microservicios/backend/secrets/public:/run/secrets/public:ro
     networks:
@@ -99,7 +99,7 @@ services:
       JWT_ISSUER: tests-geriatricos-auth
       JWT_AUDIENCE: tests-geriatricos-api
     ports:
-      - "127.0.0.1:8007:8007"
+      - "8007:8007"
     volumes:
       - ../tests-geriatricos-microservicios/backend/secrets/public:/run/secrets/public:ro
     networks:
@@ -113,8 +113,6 @@ services:
     restart: always
     ports:
       - "4208:4208"
-    volumes:
-      - ./microservicios/afectivo/gds15/mf-gds15/dist:/usr/share/nginx/html
     networks:
       - geriatrics-net
 
@@ -140,7 +138,7 @@ services:
       JWT_ISSUER: tests-geriatricos-auth
       JWT_AUDIENCE: tests-geriatricos-api
     ports:
-      - "127.0.0.1:8008:8008"
+      - "8008:8008"
     volumes:
       - ../tests-geriatricos-microservicios/backend/secrets/public:/run/secrets/public:ro
     networks:
@@ -154,8 +152,45 @@ services:
     restart: always
     ports:
       - "4209:4209"
+    networks:
+      - geriatrics-net
+
+  ms-braden:
+    build:
+      context: ./microservicios/funcionamiento/braden/ms-braden
+      dockerfile: Dockerfile
+    container_name: ms-braden
+    restart: always
+    environment:
+      SERVER_PORT: 8009
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/TestGeriatricoBraden?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-changeme}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
+      RABBITMQ_EXCHANGE: tests.topic
+      BRADEN_CREATE_QUEUE: braden.create.v1
+      BRADEN_CREATE_ROUTING_KEY: braden.create.v1
+      JWT_PUBLIC_KEY_PATH: /run/secrets/public/jwt_public.pem
+      JWT_ISSUER: tests-geriatricos-auth
+      JWT_AUDIENCE: tests-geriatricos-api
+    ports:
+      - "8009:8009"
     volumes:
-      - ./microservicios/afectivo/cesd7/mf-cesd7/dist:/usr/share/nginx/html
+      - ../tests-geriatricos-microservicios/backend/secrets/public:/run/secrets/public:ro
+    networks:
+      - geriatrics-net
+
+  mf-braden:
+    build:
+      context: ./microservicios/funcionamiento/braden/mf-braden
+      dockerfile: Dockerfile
+    container_name: mf-braden
+    restart: always
+    ports:
+      - "4210:4210"
     networks:
       - geriatrics-net
 

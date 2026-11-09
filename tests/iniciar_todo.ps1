@@ -16,18 +16,18 @@ if (-not (Test-Path $SisterRepo)) {
     $SisterRepo = "C:\Users\jovas\Music\tests-geriatricos-microservicios"
 }
 
-Write-Host "`n[1/4] Levantando Backend Base (MySQL, RabbitMQ, Auth, Gateway, Workers)..." -ForegroundColor Yellow
+Write-Host "`n[1/4] Levantando Backend Base Esencial (MySQL, RabbitMQ, Auth, Gateway)..." -ForegroundColor Yellow
 $BackendCompose = Join-Path $SisterRepo "backend\docker-compose.yml"
 if (Test-Path $BackendCompose) {
-    docker compose -f $BackendCompose up -d
+    docker compose -f $BackendCompose up -d mysql rabbitmq auth_service gateway
 } else {
     Write-Error "No se encontró $BackendCompose"
 }
 
-Write-Host "`n[2/4] Levantando Frontends Base (Shell Angular, Katz, Lawton, SPPB, Mini-Cog)..." -ForegroundColor Yellow
+Write-Host "`n[2/4] Levantando Frontend Base Esencial (Shell Angular)..." -ForegroundColor Yellow
 $FrontendsCompose = Join-Path $SisterRepo "frontends\docker-compose.yml"
 if (Test-Path $FrontendsCompose) {
-    docker compose -f $FrontendsCompose up -d
+    docker compose -f $FrontendsCompose up -d shell
 } else {
     Write-Error "No se encontró $FrontendsCompose"
 }

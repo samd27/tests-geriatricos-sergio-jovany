@@ -2,6 +2,7 @@ package com.inger.geriatria.cesd7.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.inger.geriatria.cesd7.dto.request.TestRequestDTO;
+import com.inger.geriatria.cesd7.dto.response.GuardadoResultDTO;
 import com.inger.geriatria.cesd7.entity.InboxEventEntity;
 import com.inger.geriatria.cesd7.repository.InboxEventRepository;
 import lombok.RequiredArgsConstructor;
@@ -53,13 +54,16 @@ public class Cesd7ConsumerWorker {
             inboxEventRepository.save(inbox);
 
             TestRequestDTO payload = objectMapper.readValue(inbox.getPayload(), TestRequestDTO.class);
-            Long idTest = cesd7Service.guardarDesdeWorker(payload, idGeriatra != null ? idGeriatra : inbox.getIdUsuario());
+            GuardadoResultDTO resultado = cesd7Service.guardarDesdeWorker(payload, idGeriatra != null ? idGeriatra : inbox.getIdUsuario());
 
-            inbox.setIdTest(idTest);
+            inbox.setIdTest(resultado.idTest());
+            inbox.setFolio(resultado.folio());
+            inbox.setNumeroEvaluacion(resultado.numeroEvaluacion());
             inbox.setEstado("done");
             inbox.setError(null);
             inboxEventRepository.save(inbox);
-            log.info("Operacion {} completada exitosamente, test registrado idTest={}", idOperacion, idTest);
+            log.info("Operacion {} completada exitosamente, test registrado idTest={}, folio={}, eval={}",
+                    idOperacion, resultado.idTest(), resultado.folio(), resultado.numeroEvaluacion());
         } catch (Exception e) {
             log.error("Error al procesar operacion {}: {}", idOperacion, e.getMessage(), e);
             inbox.setEstado("failed");

@@ -4,6 +4,8 @@ import java.time.LocalDate;
 
 public record HistorialItemDTO(
         Long idTest,
+        String folio,
+        Integer numeroEvaluacion,
         LocalDate fechaCreacion,
         String interpretacion,
         boolean barrerasMovilidadDomicilio,

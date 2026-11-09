@@ -105,7 +105,9 @@ public class Cesd7Service {
                             inbox.getEstado(),
                             inbox.getError(),
                             inbox.getIdOperacion(),
-                            inbox.getIdTest()
+                            inbox.getIdTest(),
+                            inbox.getFolio(),
+                            inbox.getNumeroEvaluacion()
                     );
                 });
     }
@@ -160,8 +162,13 @@ public class Cesd7Service {
 
             PreviewResponseDTO preview = calculator.calcular(respuestas, t.getObservaciones());
 
+            String folio = t.getFolio() != null ? t.getFolio() : String.format("CESD7-%04d", t.getIdTest());
+            int numEval = t.getNumeroEvaluacion() != null ? t.getNumeroEvaluacion() : 1;
+
             return new TestDetalleResponseDTO(
                     t.getIdTest(),
+                    folio,
+                    numEval,
                     t.getTipoTest(),
                     t.getUidPaciente(),
                     t.getIdGeriatra(),
@@ -188,6 +195,8 @@ public class Cesd7Service {
         return pagina.getContent().stream()
                 .map(t -> new HistorialItemDTO(
                         t.getIdTest(),
+                        t.getFolio() != null ? t.getFolio() : String.format("CESD7-%04d", t.getIdTest()),
+                        t.getNumeroEvaluacion() != null ? t.getNumeroEvaluacion() : 1,
                         t.getUidPaciente(),
                         t.getIdGeriatra(),
                         t.getFechaCreacion(),
@@ -210,6 +219,8 @@ public class Cesd7Service {
                 .findFirstByUidPacienteOrderByFechaCreacionDescIdTestDesc(idPaciente)
                 .map(t -> new HistorialItemDTO(
                         t.getIdTest(),
+                        t.getFolio() != null ? t.getFolio() : String.format("CESD7-%04d", t.getIdTest()),
+                        t.getNumeroEvaluacion() != null ? t.getNumeroEvaluacion() : 1,
                         t.getUidPaciente(),
                         t.getIdGeriatra(),
                         t.getFechaCreacion(),
@@ -229,7 +240,7 @@ public class Cesd7Service {
     }
 
     @Transactional
-    public Long guardarDesdeWorker(TestRequestDTO payload, String idGeriatra) {
+    public GuardadoResultDTO guardarDesdeWorker(TestRequestDTO payload, String idGeriatra) {
         validator.validarPayload(payload);
 
         PacienteEntity paciente = pacienteRepository.findByUidPaciente(payload.idPaciente())
@@ -245,12 +256,16 @@ public class Cesd7Service {
         Map<String, String> notasMap = Cesd7BitmaskUtil.extraerNotasMap(payload.respuestas());
         String notasJson = Cesd7BitmaskUtil.serializarNotasJson(notasMap, objectMapper);
 
+        int numeroEvaluacion = testCesd7Repository.findMaxNumeroEvaluacionByUidPaciente(payload.idPaciente())
+                .orElse(0) + 1;
+
         TestCesd7Entity entity = TestCesd7Entity.builder()
                 .tipoTest("CESD_7")
                 .idPacienteLocal(paciente.getIdPacienteLocal())
                 .uidPaciente(payload.idPaciente())
                 .idGeriatra(idGeriatra != null && !idGeriatra.isBlank() ? idGeriatra : "G-010")
                 .fechaCreacion(payload.fechaCreacion() != null ? payload.fechaCreacion() : LocalDate.now())
+                .numeroEvaluacion(numeroEvaluacion)
                 .puntuacionTotal(preview.resultado().puntuacionTotal())
                 .categoriaDepresion(preview.resultado().categoriaDepresion())
                 .interpretacion(preview.interpretacion())
@@ -260,8 +275,12 @@ public class Cesd7Service {
                 .notasRespuestas(notasJson)
                 .build();
 
-        TestCesd7Entity guardado = testCesd7Repository.save(entity);
-        return guardado.getIdTest();
+        TestCesd7Entity guardado = testCesd7Repository.saveAndFlush(entity);
+        String folio = String.format("CESD7-%04d", guardado.getIdTest());
+        guardado.setFolio(folio);
+        testCesd7Repository.save(guardado);
+
+        return new GuardadoResultDTO(guardado.getIdTest(), folio, numeroEvaluacion);
     }
 }
 

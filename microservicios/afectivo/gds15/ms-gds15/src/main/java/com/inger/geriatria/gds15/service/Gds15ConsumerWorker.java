@@ -6,6 +6,7 @@ import com.inger.geriatria.gds15.domain.Gds15BitmaskUtil;
 import com.inger.geriatria.gds15.domain.Gds15Calculator;
 import com.inger.geriatria.gds15.domain.Gds15Validator;
 import com.inger.geriatria.gds15.dto.request.TestRequestDTO;
+import com.inger.geriatria.gds15.dto.response.GuardadoResultDTO;
 import com.inger.geriatria.gds15.dto.response.PreviewResponseDTO;
 import com.inger.geriatria.gds15.dto.response.ResultadoDetalleDTO;
 import com.inger.geriatria.gds15.entity.InboxEventEntity;
@@ -69,14 +70,17 @@ public class Gds15ConsumerWorker {
             validator.validar(request);
             PreviewResponseDTO preview = calculator.calcular(request);
 
-            Long idTest = guardarTestEnTransaccion(request, idGeriatra, preview);
+            GuardadoResultDTO resultado = guardarTestEnTransaccion(request, idGeriatra, preview);
 
             inbox.setEstado("done");
-            inbox.setIdTest(idTest);
+            inbox.setIdTest(resultado.idTest());
+            inbox.setFolio(resultado.folio());
+            inbox.setNumeroEvaluacion(resultado.numeroEvaluacion());
             inbox.setError(null);
             inboxEventRepository.saveAndFlush(inbox);
 
-            log.info("Operacion {} procesada exitosamente. idTest: {}", idOperacion, idTest);
+            log.info("Operacion {} procesada exitosamente. idTest: {}, folio: {}, eval: {}",
+                    idOperacion, resultado.idTest(), resultado.folio(), resultado.numeroEvaluacion());
 
         } catch (IllegalArgumentException e) {
             log.warn("Error de validacion de negocio procesando operacion {}: {}", idOperacion, e.getMessage());
@@ -93,7 +97,7 @@ public class Gds15ConsumerWorker {
     }
 
     @Transactional
-    public Long guardarTestEnTransaccion(TestRequestDTO request, String idGeriatra, PreviewResponseDTO preview) {
+    public GuardadoResultDTO guardarTestEnTransaccion(TestRequestDTO request, String idGeriatra, PreviewResponseDTO preview) {
         // 1. Obtener o registrar paciente local
         PacienteEntity paciente = pacienteRepository.findByUidPaciente(request.idPaciente())
                 .orElseGet(() -> pacienteRepository.saveAndFlush(
@@ -108,13 +112,18 @@ public class Gds15ConsumerWorker {
         long bitmask = Gds15BitmaskUtil.toBitmask(request.respuestas());
         String notasJson = Gds15BitmaskUtil.extraerNotasJson(request.respuestas(), objectMapper);
 
-        // 3. Crear entidad del test GDS-15
+        // 3. Calcular numero de evaluacion para este paciente
+        int numeroEvaluacion = testGds15Repository.findMaxNumeroEvaluacionByUidPaciente(request.idPaciente())
+                .orElse(0) + 1;
+
+        // 4. Crear entidad del test GDS-15
         TestGds15Entity test = TestGds15Entity.builder()
                 .tipoTest("GDS_15")
                 .idPacienteLocal(paciente.getIdPacienteLocal())
                 .uidPaciente(request.idPaciente())
                 .idGeriatra(idGeriatra != null ? idGeriatra : "G-DEFAULT")
                 .fechaCreacion(request.fechaCreacion())
+                .numeroEvaluacion(numeroEvaluacion)
                 .puntuacionTotal(res.puntuacionTotal())
                 .categoriaDepresion(res.categoriaDepresion())
                 .interpretacion(preview.interpretacion())
@@ -125,7 +134,11 @@ public class Gds15ConsumerWorker {
                 .build();
 
         TestGds15Entity guardado = testGds15Repository.saveAndFlush(test);
-        return guardado.getIdTest();
+        String folio = String.format("GDS15-%04d", guardado.getIdTest());
+        guardado.setFolio(folio);
+        testGds15Repository.save(guardado);
+
+        return new GuardadoResultDTO(guardado.getIdTest(), folio, numeroEvaluacion);
     }
 }
 

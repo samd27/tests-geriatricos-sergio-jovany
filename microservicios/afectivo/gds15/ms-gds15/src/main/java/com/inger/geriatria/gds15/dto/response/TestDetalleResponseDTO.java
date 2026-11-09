@@ -7,6 +7,8 @@ import java.util.List;
 
 public record TestDetalleResponseDTO(
         Long idTest,
+        String folio,
+        Integer numeroEvaluacion,
         String tipoTest,
         String idPaciente,
         String idGeriatra,

@@ -1,0 +1,77 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: #F5F1EB;
+    color: #2B1D14;
+    min-height: 100dvh;
+    -webkit-tap-highlight-color: transparent;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+
+  button, a, [role="button"] {
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  input, textarea, select {
+    touch-action: manipulation;
+    font-size: 16px;
+  }
+
+  input, textarea {
+    caret-color: #691C32;
+  }
+
+  :focus-visible {
+    outline: 3px solid #691C32;
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: #E5D5C0;
+    color: #2B1D14;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #EDE6DC;
+}
+::-webkit-scrollbar-thumb {
+  background: #C4B5A0;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #8D5B36;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+@media (pointer: coarse) {
+  input, textarea, select {
+    font-size: 16px !important;
+  }
+}
+
+.tap-target {
+  min-height: 48px;
+  min-width: 48px;
+}

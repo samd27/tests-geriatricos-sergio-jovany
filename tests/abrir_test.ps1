@@ -4,6 +4,7 @@
 # Ejemplo: .\abrir_test.ps1 G-010 P-001 gds15
 #          .\abrir_test.ps1 G-010 P-001 mna
 #          .\abrir_test.ps1 G-010 P-001 barreras-entorno
+#          .\abrir_test.ps1 G-010 P-001 braden
 # ==============================================================================
 param (
     [string]$IdGeriatra = "G-010",

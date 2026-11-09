@@ -98,10 +98,12 @@ public class BarrerasService {
                             inbox.getEstado(),
                             inbox.getError(),
                             inbox.getIdOperacion(),
-                            inbox.getIdTest()
+                            inbox.getIdTest(),
+                            inbox.getFolio(),
+                            inbox.getNumeroEvaluacion()
                     );
                 })
-                .orElse(new TrackResponseDTO("received", null, idOperacion, null));
+                .orElse(new TrackResponseDTO("received", null, idOperacion, null, null, null));
     }
 
     private void validarAccesoOperacion(InboxEventEntity inbox, String callerSubject, String callerPaciente) {
@@ -172,8 +174,13 @@ public class BarrerasService {
                     notasMap
             );
 
+            String folio = t.getFolio() != null ? t.getFolio() : String.format("BARR-%04d", t.getIdTest());
+            int numEval = t.getNumeroEvaluacion() != null ? t.getNumeroEvaluacion() : 1;
+
             return new TestDetalleResponseDTO(
                     t.getIdTest(),
+                    folio,
+                    numEval,
                     t.getUidPaciente(),
                     t.getIdGeriatra(),
                     t.getFechaCreacion(),
@@ -196,6 +203,8 @@ public class BarrerasService {
         return tests.getContent().stream()
                 .map(t -> new HistorialItemDTO(
                         t.getIdTest(),
+                        t.getFolio() != null ? t.getFolio() : String.format("BARR-%04d", t.getIdTest()),
+                        t.getNumeroEvaluacion() != null ? t.getNumeroEvaluacion() : 1,
                         t.getFechaCreacion(),
                         t.getInterpretacion(),
                         t.isBarrerasMovilidadDomicilio(),

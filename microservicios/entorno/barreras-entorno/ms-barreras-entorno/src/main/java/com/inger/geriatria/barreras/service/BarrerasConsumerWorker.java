@@ -6,6 +6,7 @@ import com.inger.geriatria.barreras.domain.BarrerasBitmaskUtil;
 import com.inger.geriatria.barreras.domain.BarrerasCalculator;
 import com.inger.geriatria.barreras.domain.BarrerasValidator;
 import com.inger.geriatria.barreras.dto.request.TestRequestDTO;
+import com.inger.geriatria.barreras.dto.response.GuardadoResultDTO;
 import com.inger.geriatria.barreras.dto.response.PreviewResponseDTO;
 import com.inger.geriatria.barreras.entity.InboxEventEntity;
 import com.inger.geriatria.barreras.entity.PacienteEntity;
@@ -68,14 +69,17 @@ public class BarrerasConsumerWorker {
             validator.validar(request);
             PreviewResponseDTO preview = calculator.calcular(request.respuestas(), request.otrasBarreras());
 
-            Long idTest = guardarTestEnTransaccion(request, idGeriatra, preview);
+            GuardadoResultDTO resultado = guardarTestEnTransaccion(request, idGeriatra, preview);
 
             inbox.setEstado("done");
-            inbox.setIdTest(idTest);
+            inbox.setIdTest(resultado.idTest());
+            inbox.setFolio(resultado.folio());
+            inbox.setNumeroEvaluacion(resultado.numeroEvaluacion());
             inbox.setError(null);
             inboxEventRepository.saveAndFlush(inbox);
 
-            log.info("Operacion {} procesada exitosamente. idTest: {}", idOperacion, idTest);
+            log.info("Operacion {} procesada exitosamente. idTest: {}, folio: {}, eval: {}",
+                    idOperacion, resultado.idTest(), resultado.folio(), resultado.numeroEvaluacion());
 
         } catch (IllegalArgumentException e) {
             log.warn("Error de validacion de negocio procesando operacion {}: {}", idOperacion, e.getMessage());
@@ -92,7 +96,7 @@ public class BarrerasConsumerWorker {
     }
 
     @Transactional
-    public Long guardarTestEnTransaccion(TestRequestDTO request, String idGeriatra, PreviewResponseDTO preview) {
+    public GuardadoResultDTO guardarTestEnTransaccion(TestRequestDTO request, String idGeriatra, PreviewResponseDTO preview) {
         // 1. Obtener o crear paciente local con ID autoincremental (1, 2, 3...)
         PacienteEntity paciente = pacienteRepository.findByUidPaciente(request.idPaciente())
                 .orElseGet(() -> pacienteRepository.saveAndFlush(
@@ -107,6 +111,10 @@ public class BarrerasConsumerWorker {
         // 3. Extraer notas clínicas por pregunta en formato JSON compacto
         String notasJson = BarrerasBitmaskUtil.extraerNotasJson(request.respuestas(), objectMapper);
 
+        // 4. Calcular número de evaluación para este paciente
+        int numeroEvaluacion = testBarrerasRepository.findMaxNumeroEvaluacionByUidPaciente(request.idPaciente())
+                .orElse(0) + 1;
+
         boolean actividadFisica = "PRESENCIA".equalsIgnoreCase(preview.resultado().barrerasActividadFisica());
         boolean dispositivos = "PRESENCIA".equalsIgnoreCase(preview.resultado().barrerasDispositivosAuxiliares());
         boolean social = "PRESENCIA".equalsIgnoreCase(preview.resultado().barrerasParticipacionSocial());
@@ -117,6 +125,7 @@ public class BarrerasConsumerWorker {
                 .uidPaciente(request.idPaciente())
                 .idGeriatra(idGeriatra)
                 .fechaCreacion(request.fechaCreacion())
+                .numeroEvaluacion(numeroEvaluacion)
                 .respuestasBinarias(respuestasMask)
                 .notasRespuestas(notasJson)
                 .barrerasMovilidadDomicilio(preview.resultado().barrerasMovilidadDomicilio())
@@ -130,7 +139,11 @@ public class BarrerasConsumerWorker {
                 .descripcion(preview.descripcion())
                 .build();
 
-        TestBarrerasEntity guardado = testBarrerasRepository.save(entity);
-        return guardado.getIdTest();
+        TestBarrerasEntity guardado = testBarrerasRepository.saveAndFlush(entity);
+        String folio = String.format("BARR-%04d", guardado.getIdTest());
+        guardado.setFolio(folio);
+        testBarrerasRepository.save(guardado);
+
+        return new GuardadoResultDTO(guardado.getIdTest(), folio, numeroEvaluacion);
     }
 }

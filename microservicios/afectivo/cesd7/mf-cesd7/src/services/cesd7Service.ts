@@ -9,15 +9,18 @@ import {
 } from '../types/cesd7.types';
 
 const getHost = (): string => {
-  return typeof window !== 'undefined' && window.location?.hostname ? window.location.hostname : 'localhost';
+  if (typeof window !== 'undefined' && window.location?.hostname) {
+    return window.location.hostname;
+  }
+  return 'localhost';
 };
 
 const getApiBase = (): string => {
-  if (process.env.REACT_APP_API_BASE) return process.env.REACT_APP_API_BASE;
+  if (typeof process !== 'undefined' && (process.env as any)?.REACT_APP_API_BASE) {
+    return (process.env as any).REACT_APP_API_BASE;
+  }
   return `http://${getHost()}:8000`;
 };
-
-const API_BASE = getApiBase();
 
 export class Cesd7ApiService {
   private static getHeaders(token: string, idempotencyKey?: string): HeadersInit {
@@ -36,7 +39,7 @@ export class Cesd7ApiService {
 
   static async previsualizar(payload: TestPayload, token: string): Promise<PreviewResponse> {
     const host = getHost();
-    const url = `${API_BASE}/api/tests/cesd7/preview`;
+    const url = `${getApiBase()}/api/tests/cesd7/preview`;
     let res: Response;
     try {
       res = await fetch(url, {
@@ -71,7 +74,7 @@ export class Cesd7ApiService {
   static async encolarTest(payload: TestPayload, token: string, idempotencyKey?: string): Promise<OperationResponse> {
     const host = getHost();
     const key = idempotencyKey || `idemp-cesd7-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
-    const url = `${API_BASE}/api/tests/cesd7/enqueue`;
+    const url = `${getApiBase()}/api/tests/cesd7/enqueue`;
     let res: Response;
     try {
       res = await fetch(url, {
@@ -109,7 +112,7 @@ export class Cesd7ApiService {
 
   static async rastrearOperacion(operationId: string, token: string): Promise<TrackResponse> {
     const host = getHost();
-    const url = `${API_BASE}/api/tests/cesd7/track/${operationId}`;
+    const url = `${getApiBase()}/api/tests/cesd7/track/${operationId}`;
     let res: Response;
     try {
       res = await fetch(url, {
@@ -140,7 +143,7 @@ export class Cesd7ApiService {
 
   static async obtenerDetalle(idTest: number, token: string): Promise<TestDetalleResponse> {
     const host = getHost();
-    const url = `${API_BASE}/api/tests/cesd7/${idTest}`;
+    const url = `${getApiBase()}/api/tests/cesd7/${idTest}`;
     let res: Response;
     try {
       res = await fetch(url, {
@@ -172,7 +175,7 @@ export class Cesd7ApiService {
   static async obtenerHistorial(idPaciente: string, token: string, page = 1, size = 50): Promise<HistorialItem[]> {
     const host = getHost();
     const pacienteSanitizado = (idPaciente && idPaciente.trim().length > 0) ? idPaciente.trim() : 'P-001';
-    const url = `${API_BASE}/api/tests/cesd7/pacientes/${pacienteSanitizado}/historial?page=${page}&size=${size}`;
+    const url = `${getApiBase()}/api/tests/cesd7/pacientes/${pacienteSanitizado}/historial?page=${page}&size=${size}`;
     let res: Response;
 
     try {
@@ -205,7 +208,7 @@ export class Cesd7ApiService {
   static async obtenerInfoPaciente(idPaciente: string, token: string): Promise<PacienteInfo> {
     const host = getHost();
     const pacienteSanitizado = (idPaciente && idPaciente.trim().length > 0) ? idPaciente.trim() : 'P-001';
-    const url = `${API_BASE}/api/tests/cesd7/paciente/${pacienteSanitizado}/info`;
+    const url = `${getApiBase()}/api/tests/cesd7/paciente/${pacienteSanitizado}/info`;
     let res: Response;
 
     try {

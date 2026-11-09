@@ -6,6 +6,7 @@ import com.inger.geriatria.mna.domain.MnaBitmaskUtil;
 import com.inger.geriatria.mna.domain.MnaCalculator;
 import com.inger.geriatria.mna.domain.MnaValidator;
 import com.inger.geriatria.mna.dto.request.TestRequestDTO;
+import com.inger.geriatria.mna.dto.response.GuardadoResultDTO;
 import com.inger.geriatria.mna.dto.response.PreviewResponseDTO;
 import com.inger.geriatria.mna.dto.response.ResultadoDetalleDTO;
 import com.inger.geriatria.mna.entity.InboxEventEntity;
@@ -69,14 +70,17 @@ public class MnaConsumerWorker {
             validator.validar(request);
             PreviewResponseDTO preview = calculator.calcular(request);
 
-            Long idTest = guardarTestEnTransaccion(request, idGeriatra, preview);
+            GuardadoResultDTO resultado = guardarTestEnTransaccion(request, idGeriatra, preview);
 
             inbox.setEstado("done");
-            inbox.setIdTest(idTest);
+            inbox.setIdTest(resultado.idTest());
+            inbox.setFolio(resultado.folio());
+            inbox.setNumeroEvaluacion(resultado.numeroEvaluacion());
             inbox.setError(null);
             inboxEventRepository.saveAndFlush(inbox);
 
-            log.info("Operacion {} procesada exitosamente. idTest: {}", idOperacion, idTest);
+            log.info("Operacion {} procesada exitosamente. idTest: {}, folio: {}, eval: {}",
+                    idOperacion, resultado.idTest(), resultado.folio(), resultado.numeroEvaluacion());
 
         } catch (IllegalArgumentException e) {
             log.warn("Error de validacion de negocio procesando operacion {}: {}", idOperacion, e.getMessage());
@@ -93,7 +97,7 @@ public class MnaConsumerWorker {
     }
 
     @Transactional
-    public Long guardarTestEnTransaccion(TestRequestDTO request, String idGeriatra, PreviewResponseDTO preview) {
+    public GuardadoResultDTO guardarTestEnTransaccion(TestRequestDTO request, String idGeriatra, PreviewResponseDTO preview) {
         // 1. Obtener o registrar paciente local
         PacienteEntity paciente = pacienteRepository.findByUidPaciente(request.idPaciente())
                 .orElseGet(() -> pacienteRepository.saveAndFlush(
@@ -108,13 +112,18 @@ public class MnaConsumerWorker {
         long bitmask = MnaBitmaskUtil.toBitmask(request.respuestas(), res.tipoF());
         String notasJson = MnaBitmaskUtil.extraerNotasJson(request.respuestas(), objectMapper);
 
-        // 3. Crear entidad del test
+        // 3. Calcular numero de evaluacion para este paciente
+        int numeroEvaluacion = testMnaRepository.findMaxNumeroEvaluacionByUidPaciente(request.idPaciente())
+                .orElse(0) + 1;
+
+        // 4. Crear entidad del test
         TestMnaEntity test = TestMnaEntity.builder()
                 .tipoTest("MNA_SF")
                 .idPacienteLocal(paciente.getIdPacienteLocal())
                 .uidPaciente(request.idPaciente())
                 .idGeriatra(idGeriatra != null ? idGeriatra : "G-DEFAULT")
                 .fechaCreacion(request.fechaCreacion())
+                .numeroEvaluacion(numeroEvaluacion)
                 .puntajeA(res.puntajeA())
                 .puntajeB(res.puntajeB())
                 .puntajeC(res.puntajeC())
@@ -136,7 +145,11 @@ public class MnaConsumerWorker {
                 .build();
 
         TestMnaEntity guardado = testMnaRepository.saveAndFlush(test);
-        return guardado.getIdTest();
+        String folio = String.format("MNA-%04d", guardado.getIdTest());
+        guardado.setFolio(folio);
+        testMnaRepository.save(guardado);
+
+        return new GuardadoResultDTO(guardado.getIdTest(), folio, numeroEvaluacion);
     }
 }
 

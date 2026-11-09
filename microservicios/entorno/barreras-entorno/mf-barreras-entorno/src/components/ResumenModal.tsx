@@ -20,6 +20,10 @@ interface Props {
   datos: PreviewResponse;
   respuestas?: Record<string, number>;
   idTest?: number | null;
+  folio?: string;
+  numeroEvaluacion?: number;
+  idPaciente?: string;
+  idGeriatra?: string;
   onCerrar: () => void;
   onVerHistorial?: () => void;
 }
@@ -27,7 +31,7 @@ interface Props {
 const ELEMENTOS_FOCALIZABLES_SELECTOR = 
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export const ResumenModal: React.FC<Props> = React.memo(({ datos, respuestas, idTest, onCerrar, onVerHistorial }) => {
+export const ResumenModal: React.FC<Props> = React.memo(({ datos, respuestas, idTest, folio, numeroEvaluacion, idPaciente = 'P-001', idGeriatra = 'G-010', onCerrar, onVerHistorial }) => {
   const { resultado, interpretacion, descripcion } = datos;
   const modalRef = useRef<HTMLDivElement>(null);
 
@@ -232,37 +236,38 @@ export const ResumenModal: React.FC<Props> = React.memo(({ datos, respuestas, id
         </div>
 
         {/* Contenido con Scroll Suave */}
-        <div className="p-5 sm:p-6 space-y-5 overflow-y-auto">
+        <div className="p-4 sm:p-6 space-y-4 overflow-y-auto">
           {/* Tarjeta de Resumen / Diagnóstico */}
-          <div className={`p-4 sm:p-5 rounded-xl border-2 ${alertaClinica.containerCls}`}>
+          <div className={`p-4 sm:p-5 rounded-xl border-2 ${alertaClinica.containerCls} shadow-sm`}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider block">
+                <span className="text-xs font-bold uppercase tracking-wider block text-gob-textBronce">
                   {interpretacion || alertaClinica.etiquetaDiagnostico}
                 </span>
-                <div className="text-2xl sm:text-3xl font-black text-gob-text mt-1 tabular-nums">
-                  {totalBarreras} <span className="text-sm sm:text-base font-semibold text-gob-textMuted">/ 6 dimensiones con barreras</span>
+                <div className="flex items-baseline gap-2 mt-0.5">
+                  <span className="text-3xl sm:text-4xl font-extrabold text-gob-text tabular-nums">
+                    {totalBarreras}
+                  </span>
+                  <span className="text-sm font-semibold text-gob-textMuted">/ 6 dimensiones con barreras</span>
                 </div>
               </div>
 
-              {idTest && (
-                <div className="text-left sm:text-right shrink-0">
-                  <span className="font-mono text-xs sm:text-sm font-bold bg-[#EDE6DC] text-[#3C2415] px-3 py-1.5 rounded-lg border border-[#C9BBA7] inline-block shadow-2xs">
-                    Test #{idTest}
-                  </span>
-                </div>
-              )}
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold border shadow-2xs ${alertaClinica.containerCls}`}>
+                  {totalBarreras === 0 ? 'Entorno Favorable (Sin Barreras)' : totalBarreras <= 2 ? 'Riesgo Moderado de Barreras' : 'Alto Riesgo por Barreras'}
+                </span>
+              </div>
             </div>
           </div>
 
           {/* Grilla de Dimensiones Evaluadas */}
-          <div>
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-gob-cardBorder">
+          <div className="bg-white p-4 rounded-xl border-2 border-[#DDD0BF] shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-[#DDD0BF]">
               <div>
-                <h4 className="text-sm font-bold text-gob-text uppercase tracking-wider leading-none">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[#7B4D29]">
                   Desglose por Dimensión
                 </h4>
-                <p className="text-xs text-gob-textMuted mt-1">
+                <p className="text-xs text-[#6A5648] mt-0.5">
                   6 áreas clínicas evaluadas según el estándar EC0964
                 </p>
               </div>
@@ -271,7 +276,7 @@ export const ResumenModal: React.FC<Props> = React.memo(({ datos, respuestas, id
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {dimensiones.map((dim) => {
                 const Icono = dim.icono;
                 const conteo = getConteoBarrerasArea(dim.catalogoId);
@@ -280,20 +285,20 @@ export const ResumenModal: React.FC<Props> = React.memo(({ datos, respuestas, id
                 return (
                   <div
                     key={dim.id}
-                    className="p-3 bg-gob-btnSecBg rounded-xl border border-gob-cardBorder flex items-center justify-between shadow-[0_1px_3px_rgba(43,29,20,0.03)] transition-all hover:border-gob-cardBorderHover hover:shadow-sm gap-2.5 min-w-0"
+                    className="p-2.5 bg-[#FAF7F2] rounded-lg border border-[#DDD0BF] flex items-center justify-between gap-2 min-w-0"
                   >
-                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
                       <div
                         className={`p-1.5 rounded-lg shrink-0 border ${
                           tieneBarreras
                             ? 'bg-barrier-danger-bg text-barrier-danger-icon border-barrier-danger-border/60'
-                            : 'bg-gob-canvas text-gob-textBronce border-gob-cardBorder/60'
+                            : 'bg-white text-[#7B4D29] border-[#DDD0BF]'
                         }`}
                       >
                         <Icono className="w-4 h-4" aria-hidden="true" />
                       </div>
                       <span
-                        className="text-xs sm:text-sm font-semibold text-gob-text leading-snug break-words line-clamp-2"
+                        className="text-xs font-semibold text-[#2B1D14] truncate"
                         title={dim.titulo}
                       >
                         {dim.titulo}
@@ -301,7 +306,7 @@ export const ResumenModal: React.FC<Props> = React.memo(({ datos, respuestas, id
                     </div>
 
                     <span
-                      className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-lg border shrink-0 leading-none ${
+                      className={`inline-flex items-center gap-1.5 text-xs font-bold px-2 py-0.5 rounded-md border shrink-0 leading-none ${
                         tieneBarreras
                           ? 'bg-barrier-danger-bg text-barrier-danger-text border-barrier-danger-border'
                           : 'bg-barrier-safe-bg text-barrier-safe-text border-barrier-safe-border'
@@ -321,54 +326,61 @@ export const ResumenModal: React.FC<Props> = React.memo(({ datos, respuestas, id
 
           {/* Observaciones adicionales si fueron registradas */}
           {resultado.otrasBarreras && resultado.otrasBarreras.trim().length > 0 && (
-            <div className="p-3.5 bg-gob-btnSecBg border border-gob-cardBorder rounded-xl space-y-1 shadow-[0_1px_3px_rgba(43,29,20,0.03)] break-words">
-              <div className="flex items-center gap-1.5 text-gob-textBronce mb-1">
-                <FileText className="w-3.5 h-3.5" aria-hidden="true" />
-                <span className="text-xs font-bold uppercase tracking-wider leading-none">
-                  Otras Barreras Reportadas
-                </span>
-              </div>
-              <p className="text-xs sm:text-sm text-gob-text leading-relaxed text-pretty break-words">
-                {resultado.otrasBarreras}
-              </p>
+            <div className="bg-[#FAF7F2] p-4 rounded-xl border border-[#DDD0BF] text-xs text-[#5C4331]">
+              <span className="font-bold text-[#2B1D14] block mb-1">Otras Barreras Reportadas:</span>
+              <p className="italic">{resultado.otrasBarreras}</p>
             </div>
           )}
+
+          {/* Metadatos Clínicos */}
+          <div className="p-3 bg-[#FAF7F2] rounded-xl border border-[#DDD0BF] text-xs text-[#5C4331] grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div>
+              <span className="text-[10px] uppercase font-bold text-[#8C7A6B] block">Paciente</span>
+              <span className="font-bold text-[#2B1D14]">{idPaciente}</span>
+            </div>
+            <div>
+              <span className="text-[10px] uppercase font-bold text-[#8C7A6B] block">Evaluador</span>
+              <span className="font-bold text-[#2B1D14]">{idGeriatra}</span>
+            </div>
+            <div>
+              <span className="text-[10px] uppercase font-bold text-[#8C7A6B] block">Evaluación</span>
+              <span className="font-bold text-[#2B1D14]">Test #{numeroEvaluacion ?? idTest}</span>
+            </div>
+            <div>
+              <span className="text-[10px] uppercase font-bold text-[#8C7A6B] block">Folio Clínico</span>
+              <span className="font-mono font-bold text-[#2B1D14]">{folio || (idTest ? `BARR-${String(idTest).padStart(4, '0')}` : 'Asignando...')}</span>
+            </div>
+          </div>
         </div>
 
         {/* Acciones de Cierre y Navegación */}
-        <div
-          className="p-4 bg-gob-banner border-t border-gob-cardBorder flex flex-wrap items-center justify-between gap-3"
-          style={{ paddingBottom: 'max(1rem, calc(1rem + env(safe-area-inset-bottom, 0px)))' }}
-        >
+        <div className="p-4 sm:p-5 border-t border-[#DDD3C4] bg-[#FAF7F2] flex items-center justify-between flex-wrap gap-2.5">
           <button
             type="button"
             onClick={() => window.print()}
-            className="tap-target inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border-2 border-[#DDD0BF] text-xs font-bold text-[#3C2415] hover:bg-[#FAF7F2] transition-colors cursor-pointer shadow-xs"
+            className="tap-target px-3.5 py-2 rounded-lg border-2 border-[#DDD0BF] bg-white hover:bg-[#F3ECE1] text-[#2B1D14] text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs active:scale-[0.98]"
           >
             <Printer className="w-4 h-4 text-[#7B4D29]" />
             <span>Imprimir Resumen</span>
           </button>
 
-          <div className="flex items-center gap-2.5 ml-auto">
+          <div className="flex items-center gap-2">
             {onVerHistorial && (
               <button
                 type="button"
-                onClick={() => {
-                  onCerrar();
-                  onVerHistorial();
-                }}
-                className="tap-target inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-gob-btnSecBg hover:bg-gob-chipBg border border-gob-btnSecBorder text-gob-text font-bold rounded-xl text-xs sm:text-sm leading-none transition-all active:scale-[0.98] cursor-pointer shadow-sm"
+                onClick={onVerHistorial}
+                className="tap-target px-3.5 py-2 bg-[#FAF7F2] hover:bg-[#F3ECE1] border-2 border-[#DDD0BF] text-[#3C2415] rounded-lg text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer shadow-xs"
               >
-                <History className="w-4 h-4 text-gob-textBronce" aria-hidden="true" />
+                <History className="w-4 h-4 text-[#7B4D29]" />
                 <span>Ver en Historial</span>
               </button>
             )}
             <button
               type="button"
               onClick={onCerrar}
-              className="tap-target inline-flex items-center justify-center px-5 py-2 bg-[#3C2415] hover:bg-[#4F321F] border border-[#2B1D14] text-white font-bold rounded-xl text-xs sm:text-sm leading-none transition-all active:scale-[0.98] cursor-pointer shadow-sm"
+              className="tap-target px-5 py-2 bg-[#3C2415] hover:bg-[#4F321F] border border-[#2B1D14] text-white rounded-lg text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer shadow-md"
             >
-              Aceptar
+              <span>Aceptar</span>
             </button>
           </div>
         </div>

@@ -77,10 +77,14 @@ export interface TrackResponse {
   error?: string;
   operation_id: string;
   idTest?: number;
+  folio?: string;
+  numeroEvaluacion?: number;
 }
 
 export interface TestDetalleResponse {
   idTest: number;
+  folio?: string;
+  numeroEvaluacion?: number;
   tipoTest: string;
   idPaciente: string;
   idGeriatra: string;
@@ -95,6 +99,8 @@ export interface TestDetalleResponse {
 
 export interface HistorialItem {
   idTest: number;
+  folio?: string;
+  numeroEvaluacion?: number;
   idPaciente: string;
   idGeriatra: string;
   fechaCreacion: string;

@@ -19,18 +19,18 @@ def main():
         sister_repo = Path(r"C:\Users\jovas\Music\tests-geriatricos-microservicios")
 
     steps = [
-        ("Backend Base (MySQL, RabbitMQ, Auth, Gateway, Workers)", sister_repo / "backend" / "docker-compose.yml"),
-        ("Frontends Base (Shell Angular, Katz, Lawton, SPPB, Mini-Cog)", sister_repo / "frontends" / "docker-compose.yml"),
-        ("Microservicios y Microfrontends (Áreas: Afectivo, Nutricional, Entorno)", current_repo / "docker-compose.yml"),
+        ("Backend Base Esencial (MySQL, RabbitMQ, Auth, Gateway)", sister_repo / "backend" / "docker-compose.yml", ["mysql", "rabbitmq", "auth_service", "gateway"]),
+        ("Frontend Base Esencial (Shell Angular)", sister_repo / "frontends" / "docker-compose.yml", ["shell"]),
+        ("Microservicios y Microfrontends de este Repo", current_repo / "docker-compose.yml", []),
     ]
 
-    for idx, (nombre, compose_file) in enumerate(steps, start=1):
+    for idx, (nombre, compose_file, services) in enumerate(steps, start=1):
         print(f"\n[{idx}/3] Levantando {nombre}...")
         if not compose_file.exists():
             print(f"  [ERROR] No se encontró el archivo: {compose_file}")
             sys.exit(1)
 
-        cmd = ["docker", "compose", "-f", str(compose_file), "up", "-d"]
+        cmd = ["docker", "compose", "-f", str(compose_file), "up", "-d"] + services
         res = subprocess.run(cmd)
         if res.returncode != 0:
             print(f"  [ERROR] Falló al levantar {compose_file}")
@@ -41,6 +41,7 @@ def main():
     print("=" * 70)
     print("Acceso a la Plataforma:")
     print("  • Menú Principal (Shell): http://localhost:4200/sesion")
+    print("  • Braden (UPP Directo):   http://localhost:4200/braden/form/G-010/P-001 (Microfrontend :4210)")
     print("  • GDS-15 Directo:         http://localhost:4200/gds15/form/G-010/P-001")
     print("  • Gateway API:            http://localhost:8000")
     print("  • RabbitMQ Management:    http://localhost:15672 (guest/guest)")

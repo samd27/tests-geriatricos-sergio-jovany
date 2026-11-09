@@ -7,6 +7,8 @@ interface ResumenModalProps {
   idPaciente: string;
   idGeriatra: string;
   idTest?: number;
+  folio?: string;
+  numeroEvaluacion?: number;
   onClose?: () => void;
   onCerrar?: () => void;
   onVerHistorial?: () => void;
@@ -17,6 +19,8 @@ export const ResumenModal: React.FC<ResumenModalProps> = ({
   idPaciente,
   idGeriatra,
   idTest,
+  folio,
+  numeroEvaluacion,
   onClose,
   onCerrar,
   onVerHistorial,
@@ -31,19 +35,19 @@ export const ResumenModal: React.FC<ResumenModalProps> = ({
 
   const estilo = esNormal
     ? {
-        icon: CheckCircle2,
-        containerCls: 'bg-[#F0FDF4] text-[#166534] border-[#BBF7D0]',
-        iconCls: 'text-[#16A34A]',
-        cardBg: 'bg-[#F0FDF4]/70 border-[#BBF7D0]',
-        labelColor: 'text-[#166534]',
-      }
+      icon: CheckCircle2,
+      containerCls: 'bg-[#F0FDF4] text-[#166534] border-[#BBF7D0]',
+      iconCls: 'text-[#16A34A]',
+      cardBg: 'bg-[#F0FDF4]/70 border-[#BBF7D0]',
+      labelColor: 'text-[#166534]',
+    }
     : {
-        icon: AlertTriangle,
-        containerCls: 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]',
-        iconCls: 'text-[#DC2626]',
-        cardBg: 'bg-[#FEF2F2]/70 border-[#FECACA]',
-        labelColor: 'text-[#991B1B]',
-      };
+      icon: AlertTriangle,
+      containerCls: 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]',
+      iconCls: 'text-[#DC2626]',
+      cardBg: 'bg-[#FEF2F2]/70 border-[#FECACA]',
+      labelColor: 'text-[#991B1B]',
+    };
 
   const IconoAlerta = estilo.icon;
 
@@ -89,57 +93,39 @@ export const ResumenModal: React.FC<ResumenModalProps> = ({
           </button>
         </div>
 
-        {/* Cuerpo del Modal */}
-        <div className="p-5 sm:p-6 overflow-y-auto space-y-5">
-          {/* Tarjeta de Puntaje */}
-          <div className={`p-5 rounded-2xl border-2 ${estilo.cardBg} transition-all`}>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        {/* Contenido con Scroll */}
+        <div className="p-4 sm:p-6 overflow-y-auto space-y-4">
+          {/* Tarjeta Principal de Puntaje */}
+          <div className={`p-4 sm:p-5 rounded-xl border-2 ${estilo.cardBg} shadow-sm`}>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <span className={`text-xs font-black uppercase tracking-wider block ${estilo.labelColor}`}>
-                  {esNormal ? 'Estado Afectivo Normal' : 'Sospecha de Síntomas Depresivos'}
+                <span className="text-xs font-bold uppercase tracking-wider text-[#7B4D29]">
+                  Puntaje Total Obtenido
                 </span>
-                <div className="flex items-baseline gap-2 mt-1">
-                  <span className="text-3xl sm:text-4xl font-black text-[#2B1D14] tabular-nums">
+                <div className="flex items-baseline gap-2 mt-0.5">
+                  <span className="text-3xl sm:text-4xl font-extrabold text-[#2B1D14] tabular-nums">
                     {resultado.puntuacionTotal}
                   </span>
-                  <span className="text-sm font-bold text-[#5C4331]">
-                    / 21 puntos
-                  </span>
+                  <span className="text-sm font-semibold text-[#5C4331]">/ 21 puntos</span>
                 </div>
               </div>
 
-              {idTest && (
-                <div className="text-left sm:text-right shrink-0">
-                  <span className="font-mono text-xs sm:text-sm font-bold bg-[#EDE6DC] text-[#3C2415] px-3 py-1.5 rounded-lg border border-[#C9BBA7] inline-block shadow-2xs">
-                    Test #{idTest}
-                  </span>
-                </div>
-              )}
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold border shadow-2xs ${estilo.containerCls}`}>
+                  {esNormal ? 'Sin Sospecha de Depresión (≤ 1 pt)' : 'Sospecha de Depresión (≥ 2 pts)'}
+                </span>
+              </div>
             </div>
 
-            <div className="mt-3 pt-3 border-t border-[#DDD0BF]/60 text-xs sm:text-sm font-semibold text-[#2B1D14]">
-              {interpretacion}
-            </div>
-          </div>
-
-          {/* Ficha Contextual del Paciente */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3.5 bg-white rounded-xl border border-[#DDD0BF] text-xs">
-            <div>
-              <span className="text-[#7B4D29] font-bold block text-[11px] uppercase tracking-wider">Paciente</span>
-              <span className="font-extrabold text-[#2B1D14]">{idPaciente || 'P-001'}</span>
-            </div>
-            <div>
-              <span className="text-[#7B4D29] font-bold block text-[11px] uppercase tracking-wider">Evaluador</span>
-              <span className="font-extrabold text-[#2B1D14]">{idGeriatra || 'G-010'}</span>
-            </div>
-            <div>
-              <span className="text-[#7B4D29] font-bold block text-[11px] uppercase tracking-wider">Fecha</span>
-              <span className="font-extrabold text-[#2B1D14]">{new Date().toISOString().split('T')[0]}</span>
-            </div>
+            {interpretacion && (
+              <div className="mt-3 pt-3 border-t border-[#DDD0BF]/60 text-xs sm:text-sm font-semibold text-[#2B1D14]">
+                {interpretacion}
+              </div>
+            )}
           </div>
 
           {/* Descripción y Recomendaciones Clínicas */}
-          <div className="bg-white p-4 sm:p-5 rounded-xl border border-[#DDD0BF] space-y-3">
+          <div className="bg-white p-4 rounded-xl border-2 border-[#DDD0BF] shadow-xs space-y-2">
             <h4 className="text-xs font-bold uppercase tracking-wider text-[#7B4D29]">
               Recomendaciones y Criterio Clínico INGER
             </h4>
@@ -147,39 +133,57 @@ export const ResumenModal: React.FC<ResumenModalProps> = ({
               {descripcion}
             </p>
           </div>
+
+          {/* Metadatos Clínicos */}
+          <div className="p-3 bg-[#FAF7F2] rounded-xl border border-[#DDD0BF] text-xs text-[#5C4331] grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div>
+              <span className="text-[10px] uppercase font-bold text-[#8C7A6B] block">Paciente</span>
+              <span className="font-bold text-[#2B1D14]">{idPaciente || 'P-001'}</span>
+            </div>
+            <div>
+              <span className="text-[10px] uppercase font-bold text-[#8C7A6B] block">Evaluador</span>
+              <span className="font-bold text-[#2B1D14]">{idGeriatra || 'G-010'}</span>
+            </div>
+            <div>
+              <span className="text-[10px] uppercase font-bold text-[#8C7A6B] block">Evaluación</span>
+              <span className="font-bold text-[#2B1D14]">Test #{numeroEvaluacion ?? idTest}</span>
+            </div>
+            <div>
+              <span className="text-[10px] uppercase font-bold text-[#8C7A6B] block">Folio Clínico</span>
+              <span className="font-mono font-bold text-[#2B1D14]">{folio || (idTest ? `CESD7-${String(idTest).padStart(4, '0')}` : 'Asignando...')}</span>
+            </div>
+          </div>
         </div>
 
-        {/* Acciones del Pie */}
-        <div
-          className="p-4 bg-[#EDE6DC] border-t border-[#DDD3C4] flex flex-wrap items-center justify-between gap-3"
-          style={{ paddingBottom: 'max(1rem, calc(1rem + env(safe-area-inset-bottom, 0px)))' }}
-        >
+        {/* Pie de Acciones */}
+        <div className="p-4 sm:p-5 border-t border-[#DDD3C4] bg-[#FAF7F2] flex items-center justify-between flex-wrap gap-2.5">
           <button
             type="button"
             onClick={() => window.print()}
-            className="tap-target inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FAF7F2] hover:bg-[#F3ECE1] border border-[#B38E5D] text-xs font-bold text-[#3C2415] transition-colors cursor-pointer shadow-xs"
+            className="tap-target px-3.5 py-2 rounded-lg border-2 border-[#DDD0BF] bg-white hover:bg-[#F3ECE1] text-[#2B1D14] text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs active:scale-[0.98]"
           >
             <Printer className="w-4 h-4 text-[#7B4D29]" />
             <span>Imprimir Resumen</span>
           </button>
 
-          <div className="flex items-center gap-2.5 ml-auto">
+          <div className="flex items-center gap-2">
             {onVerHistorial && (
               <button
                 type="button"
                 onClick={onVerHistorial}
-                className="tap-target inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#FAF7F2] hover:bg-[#F3ECE1] border border-[#B38E5D] text-[#3C2415] font-bold rounded-xl text-xs sm:text-sm leading-none transition-all active:scale-[0.98] cursor-pointer shadow-xs"
+                className="tap-target px-3.5 py-2 bg-[#FAF7F2] hover:bg-[#F3ECE1] border-2 border-[#DDD0BF] text-[#3C2415] rounded-lg text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer shadow-xs"
               >
-                <History className="w-4 h-4 text-[#7B4D29]" aria-hidden="true" />
+                <History className="w-4 h-4 text-[#7B4D29]" />
                 <span>Ver en Historial</span>
               </button>
             )}
+
             <button
               type="button"
               onClick={handleCerrar}
-              className="tap-target inline-flex items-center justify-center px-5 py-2 bg-[#3C2415] hover:bg-[#4F321F] border border-[#2B1D14] text-white font-bold rounded-xl text-xs sm:text-sm leading-none transition-all active:scale-[0.98] cursor-pointer shadow-sm"
+              className="tap-target px-5 py-2 bg-[#3C2415] hover:bg-[#4F321F] border border-[#2B1D14] text-white rounded-lg text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer shadow-md"
             >
-              Aceptar
+              <span>Aceptar</span>
             </button>
           </div>
         </div>

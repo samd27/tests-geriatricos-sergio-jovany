@@ -11,6 +11,7 @@ if (devRoot) {
   const idPaciente = params.get('idPaciente') || 'P-001';
   const idGeriatra = params.get('idGeriatra') || 'G-010';
   const token = params.get('token') || '';
+  const modo = (params.get('modo') as 'form' | 'historial') || 'form';
 
   // Sanitizar URL para evitar fuga de credenciales
   if (window.location.search && (params.has('token') || params.has('idPaciente') || params.has('idGeriatra'))) {
@@ -20,7 +21,7 @@ if (devRoot) {
 
   root.render(
     <React.StrictMode>
-      <App idPaciente={idPaciente} idGeriatra={idGeriatra} token={token} />
+      <App idPaciente={idPaciente} idGeriatra={idGeriatra} token={token} modo={modo} />
     </React.StrictMode>
   );
 }
@@ -37,10 +38,11 @@ class MfCesd7Element extends HTMLElement {
     const idPaciente = this.getAttribute('idPaciente') || 'P-001';
     const idGeriatra = this.getAttribute('idGeriatra') || 'G-010';
     const token = this.getAttribute('token') || '';
+    const modo = (this.getAttribute('modo') as 'form' | 'historial') || 'form';
 
     this.reactRoot.render(
       <React.StrictMode>
-        <App idPaciente={idPaciente} idGeriatra={idGeriatra} token={token} />
+        <App idPaciente={idPaciente} idGeriatra={idGeriatra} token={token} modo={modo} />
       </React.StrictMode>
     );
   }

@@ -41,11 +41,15 @@ const DEFAULT_ORIGINS = [
   'http://localhost:4206', // Barreras Entorno
   'http://localhost:4207', // MNA
   'http://localhost:4208', // GDS15
+  'http://localhost:4209', // CESD7
+  'http://localhost:4210', // Braden
   'http://localhost:9000',
   'http://127.0.0.1:4200',
   'http://127.0.0.1:4206',
   'http://127.0.0.1:4207',
   'http://127.0.0.1:4208',
+  'http://127.0.0.1:4209',
+  'http://127.0.0.1:4210',
 ];
 
 const ALLOWED_ORIGINS = process.env.ALLOWED_ORIGINS

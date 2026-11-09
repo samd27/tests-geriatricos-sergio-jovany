@@ -24,6 +24,12 @@ public class TestMnaEntity {
     @Column(name = "id_test")
     private Long idTest;
 
+    @Column(name = "folio", length = 32, unique = true)
+    private String folio;
+
+    @Column(name = "numero_evaluacion", nullable = false)
+    private Integer numeroEvaluacion;
+
     @Column(name = "tipo_test", length = 30, nullable = false)
     @Builder.Default
     private String tipoTest = "MNA_SF";

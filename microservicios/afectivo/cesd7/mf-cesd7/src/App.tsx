@@ -1,12 +1,14 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { Toaster, toast } from 'sonner';
 import { HeaderEvaluacion } from './components/HeaderEvaluacion';
 import { PreguntaItem } from './components/PreguntaItem';
 import { ResumenModal } from './components/ResumenModal';
 import { HistorialView } from './components/HistorialView';
 import { PREGUNTAS_CESD7 } from './data/catalogoPreguntas';
 import { Cesd7ApiService } from './services/cesd7Service';
-import { PreviewResponse, RespuestaItem, TestPayload } from './types/cesd7.types';
-import { RotateCcw, Send, Loader2, AlertTriangle, MessageSquare } from 'lucide-react';
+import { PacienteService } from './services/pacienteService';
+import { PreviewResponse, RespuestaItem, TestPayload, PacienteMockData } from './types/cesd7.types';
+import { RotateCcw, Send, Loader2, AlertTriangle, MessageSquare, CheckCircle2 } from 'lucide-react';
 
 export interface AppProps {
   idPaciente?: string;
@@ -21,26 +23,88 @@ export const App: React.FC<AppProps> = ({
   token = '',
   modo = 'form',
 }) => {
+  const pacienteFinal = (idPaciente && idPaciente.trim().length > 0) ? idPaciente.trim() : 'P-001';
+  const geriatraFinal = (idGeriatra && idGeriatra.trim().length > 0) ? idGeriatra.trim() : 'G-010';
+
   const [vista, setVista] = useState<'form' | 'historial'>(modo);
+  const [origenHistorial, setOrigenHistorial] = useState<'shell' | 'test' | 'modal'>(
+    modo === 'historial' ? 'shell' : 'test'
+  );
   const [respuestasMap, setRespuestasMap] = useState<Record<string, number>>({});
   const [observacionesFinales, setObservacionesFinales] = useState<string>('');
   const [cargando, setCargando] = useState<boolean>(false);
   const [errorGlobal, setErrorGlobal] = useState<string | null>(null);
 
-  const handleVerHistorial = () => {
+  useEffect(() => {
+    if (modo) {
+      setVista(modo);
+      if (modo === 'historial') {
+        setOrigenHistorial('shell');
+      }
+    }
+  }, [modo]);
+
+  const handleVerHistorial = (origen: 'test' | 'modal' = 'test') => {
+    setOrigenHistorial(origen);
     setVista('historial');
   };
 
   const handleVolverAEvaluacion = () => {
+    setVista('form');
+    if (origenHistorial === 'modal') {
+      setModalAbierto(true);
+    }
+  };
+
+  const handleNuevaEvaluacion = () => {
+    setRespuestasMap({});
+    setObservacionesFinales('');
+    setErrorGlobal(null);
+    setAnalisisGuardado(null);
+    setIdTestGuardado(undefined);
+    setFolioGuardado(undefined);
+    setNumeroEvaluacionGuardado(undefined);
+    setModalAbierto(false);
+    setOrigenHistorial('test');
     setVista('form');
   };
 
   // Estados de post-guardado y modal
   const [analisisGuardado, setAnalisisGuardado] = useState<PreviewResponse | null>(null);
   const [idTestGuardado, setIdTestGuardado] = useState<number | undefined>(undefined);
+  const [folioGuardado, setFolioGuardado] = useState<string | undefined>(undefined);
+  const [numeroEvaluacionGuardado, setNumeroEvaluacionGuardado] = useState<number | undefined>(undefined);
   const [modalAbierto, setModalAbierto] = useState<boolean>(false);
 
+  // Datos precargados del paciente
+  const [pacienteInfo, setPacienteInfo] = useState<PacienteMockData | null>(null);
+  const [cargandoPaciente, setCargandoPaciente] = useState<boolean>(false);
+
   const fechaActual = useMemo(() => new Date().toISOString().split('T')[0], []);
+
+  // Cargar datos demográficos iniciales del mock de pacientes
+  useEffect(() => {
+    let cancelado = false;
+    if (pacienteFinal) {
+      setCargandoPaciente(true);
+      PacienteService.obtenerPaciente(pacienteFinal)
+        .then((datos) => {
+          if (!cancelado && datos) {
+            setPacienteInfo(datos);
+            toast.info(`Expediente precargado: ${datos.nombres} ${datos.apellidoPaterno}`, {
+              description: `Edad: ${datos.edad} años.`,
+              duration: 4000,
+            });
+          }
+        })
+        .finally(() => {
+          if (!cancelado) setCargandoPaciente(false);
+        });
+    }
+    return () => {
+      cancelado = true;
+    };
+  }, [idPaciente]);
 
   const totalPreguntas = PREGUNTAS_CESD7.length; // 7
   const totalRespondidas = Object.keys(respuestasMap).length;
@@ -59,7 +123,7 @@ export const App: React.FC<AppProps> = ({
         pts += puntosItem;
       }
     }
-    const cat = pts >= 5 ? 'SINTOMAS_DEPRESIVOS' : 'NORMAL';
+    const cat: 'NORMAL' | 'SINTOMAS_DEPRESIVOS' = pts >= 5 ? 'SINTOMAS_DEPRESIVOS' : 'NORMAL';
     return { puntajeEnVivo: pts, categoriaEnVivo: cat };
   }, [respuestasMap]);
 
@@ -78,6 +142,8 @@ export const App: React.FC<AppProps> = ({
       setErrorGlobal(null);
       setAnalisisGuardado(null);
       setIdTestGuardado(undefined);
+      setFolioGuardado(undefined);
+      setNumeroEvaluacionGuardado(undefined);
     }
   };
 
@@ -113,7 +179,7 @@ export const App: React.FC<AppProps> = ({
       }));
 
       const payload: TestPayload = {
-        idPaciente: idPaciente || 'P-001',
+        idPaciente: pacienteFinal,
         fechaCreacion: new Date().toISOString().split('T')[0],
         observaciones: observacionesFinales.trim().length > 0 ? observacionesFinales.trim() : undefined,
         respuestas: listaRespuestas,
@@ -148,8 +214,10 @@ export const App: React.FC<AppProps> = ({
           try {
             const trackRes = await Cesd7ApiService.rastrearOperacion(res.operation_id, token);
             const est = (trackRes as any).estado || (trackRes as any).status;
-            if (est === 'done' && trackRes.idTest) {
-              setIdTestGuardado(trackRes.idTest);
+            if (est === 'done' && (trackRes.idTest || trackRes.folio)) {
+              if (trackRes.idTest) setIdTestGuardado(trackRes.idTest);
+              if (trackRes.folio) setFolioGuardado(trackRes.folio);
+              if (trackRes.numeroEvaluacion) setNumeroEvaluacionGuardado(trackRes.numeroEvaluacion);
               break;
             }
           } catch (ignored) { }
@@ -158,6 +226,7 @@ export const App: React.FC<AppProps> = ({
       }
 
       setModalAbierto(true);
+      toast.success('Evaluación CESD-7 guardada exitosamente');
     } catch (err: any) {
       console.error('Error al guardar test CESD-7:', err);
       setErrorGlobal(err.message || 'Error al comunicarse con el servidor. Intente nuevamente.');
@@ -168,32 +237,68 @@ export const App: React.FC<AppProps> = ({
 
   if (vista === 'historial') {
     return (
-      <HistorialView
-        idPaciente={idPaciente}
-        idGeriatra={idGeriatra}
-        token={token}
-        onNuevaEvaluacion={handleVolverAEvaluacion}
-        onVolver={handleVolverAEvaluacion}
-      />
+      <div className="min-h-screen bg-[#F5F1EB] text-[#2B1D14]">
+        <Toaster position="top-right" richColors />
+        <HistorialView
+          idPaciente={pacienteFinal}
+          idGeriatra={geriatraFinal}
+          token={token}
+          nombrePaciente={
+            pacienteInfo ? `${pacienteInfo.nombres} ${pacienteInfo.apellidoPaterno}` : undefined
+          }
+          edadPaciente={pacienteInfo?.edad}
+          origen={origenHistorial}
+          onNuevaEvaluacion={handleNuevaEvaluacion}
+          onVolver={handleVolverAEvaluacion}
+        />
+      </div>
     );
   }
 
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#2B1D14] flex flex-col font-sans">
+      <Toaster position="top-right" richColors />
       {/* Encabezado Superior */}
       <HeaderEvaluacion
-        idPaciente={idPaciente}
-        idGeriatra={idGeriatra}
+        idPaciente={pacienteFinal}
+        idGeriatra={geriatraFinal}
         fecha={fechaActual}
+        nombrePaciente={
+          pacienteInfo ? `${pacienteInfo.nombres} ${pacienteInfo.apellidoPaterno}` : undefined
+        }
+        edadPaciente={pacienteInfo?.edad}
         totalRespondidas={totalRespondidas}
         totalPreguntas={totalPreguntas}
         puntuacionActual={puntajeEnVivo}
         cargando={cargando}
-        onVerHistorial={handleVerHistorial}
+        onVerHistorial={() => handleVerHistorial('test')}
         onAutoLlenar={handleAutoLlenar}
       />
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 pb-32 w-full">
+
+        {/* Banner de Éxito cuando ya se guardó */}
+        {(idTestGuardado || numeroEvaluacionGuardado) && (
+          <div className="p-4 bg-[#F0FDF4] border-2 border-[#BBF7D0] rounded-xl flex items-center justify-between gap-3 text-[#166534] shadow-sm animate-fadeIn mb-6">
+            <div className="flex items-center gap-3">
+              <CheckCircle2 className="w-6 h-6 text-[#16A34A] shrink-0" />
+              <div>
+                <p className="font-bold text-sm">Evaluación Registrada con Éxito</p>
+                <p className="text-xs text-[#166534]/90">
+                  Test #{numeroEvaluacionGuardado ?? idTestGuardado}
+                  {folioGuardado && ` · Folio oficial: ${folioGuardado}`}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setModalAbierto(true)}
+              className="tap-target px-3 py-1.5 bg-white border border-[#BBF7D0] text-[#166534] hover:bg-[#F0FDF4] rounded-lg text-xs font-bold transition shadow-2xs"
+            >
+              Ver Resumen
+            </button>
+          </div>
+        )}
 
         {/* Notificación de Error Global */}
         {errorGlobal && (
@@ -299,10 +404,10 @@ export const App: React.FC<AppProps> = ({
               </div>
               <span
                 className={`px-2.5 py-1 rounded-lg text-xs font-extrabold border ${totalRespondidas === 0
-                    ? 'bg-[#EDE6DC] text-[#5C4331] border-[#DDD3C4]'
-                    : categoriaEnVivo === 'SINTOMAS_DEPRESIVOS'
-                      ? 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
-                      : 'bg-[#F0FDF4] text-[#166534] border-[#BBF7D0]'
+                  ? 'bg-[#EDE6DC] text-[#5C4331] border-[#DDD3C4]'
+                  : categoriaEnVivo === 'SINTOMAS_DEPRESIVOS'
+                    ? 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
+                    : 'bg-[#F0FDF4] text-[#166534] border-[#BBF7D0]'
                   }`}
               >
                 {totalRespondidas === 0
@@ -332,8 +437,8 @@ export const App: React.FC<AppProps> = ({
               onClick={ejecutarGuardado}
               disabled={!todasRespondidas || cargando}
               className={`tap-target px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 transition-all active:scale-[0.98] shadow-md cursor-pointer ${todasRespondidas && !cargando
-                  ? 'bg-[#3C2415] hover:bg-[#4F321F] border border-[#2B1D14] text-white ring-2 ring-[#B38E5D]/50'
-                  : 'bg-[#C4B5A0] text-[#5C4331] cursor-not-allowed opacity-75'
+                ? 'bg-[#3C2415] hover:bg-[#4F321F] border border-[#2B1D14] text-white ring-2 ring-[#B38E5D]/50'
+                : 'bg-[#C4B5A0] text-[#5C4331] cursor-not-allowed opacity-75'
                 }`}
               title={
                 todasRespondidas
@@ -361,14 +466,15 @@ export const App: React.FC<AppProps> = ({
       {modalAbierto && analisisGuardado && (
         <ResumenModal
           analisis={analisisGuardado}
-          idPaciente={idPaciente}
-          idGeriatra={idGeriatra}
+          idPaciente={pacienteFinal}
+          idGeriatra={geriatraFinal}
           idTest={idTestGuardado}
+          folio={folioGuardado}
+          numeroEvaluacion={numeroEvaluacionGuardado}
           onClose={() => setModalAbierto(false)}
           onCerrar={() => setModalAbierto(false)}
           onVerHistorial={() => {
-            setModalAbierto(false);
-            handleVerHistorial();
+            handleVerHistorial('modal');
           }}
         />
       )}

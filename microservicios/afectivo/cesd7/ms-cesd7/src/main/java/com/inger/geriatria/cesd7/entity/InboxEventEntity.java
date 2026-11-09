@@ -38,6 +38,12 @@ public class InboxEventEntity {
     @Column(name = "id_test")
     private Long idTest;
 
+    @Column(name = "folio", length = 32)
+    private String folio;
+
+    @Column(name = "numero_evaluacion")
+    private Integer numeroEvaluacion;
+
     @Column(name = "payload", columnDefinition = "JSON", nullable = false)
     private String payload;
 

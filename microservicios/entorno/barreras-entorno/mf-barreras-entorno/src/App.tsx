@@ -6,7 +6,8 @@ import { SeccionCard } from './components/SeccionCard';
 import { ResumenModal } from './components/ResumenModal';
 import { HistorialView } from './components/HistorialView';
 import { BarrerasApiService } from './services/barrerasService';
-import { PreviewResponse, TestPayload, RespuestaPayload } from './types/barreras.types';
+import { PacienteService } from './services/pacienteService';
+import { PreviewResponse, TestPayload, RespuestaPayload, PacienteMockData } from './types/barreras.types';
 import { CheckCircle2, RotateCcw, Send, Loader2 } from 'lucide-react';
 
 interface AppProps {
@@ -23,14 +24,82 @@ export const App: React.FC<AppProps> = ({
   modo = 'form',
 }) => {
   const [vista, setVista] = useState<'form' | 'historial'>(modo);
+  const [origenHistorial, setOrigenHistorial] = useState<'shell' | 'test' | 'modal'>(
+    modo === 'historial' ? 'shell' : 'test'
+  );
+  const [modalAbierto, setModalAbierto] = useState<boolean>(false);
   const [respuestas, setRespuestas] = useState<Record<string, number>>({});
   const [notas, setNotas] = useState<Record<string, string>>({});
   const [otrasBarreras, setOtrasBarreras] = useState<string>('');
   const [cargando, setCargando] = useState<boolean>(false);
   const [datosPreview, setDatosPreview] = useState<PreviewResponse | null>(null);
   const [idTestGuardado, setIdTestGuardado] = useState<number | null>(null);
+  const [folioGuardado, setFolioGuardado] = useState<string | undefined>(undefined);
+  const [numeroEvaluacionGuardado, setNumeroEvaluacionGuardado] = useState<number | undefined>(undefined);
+
+  useEffect(() => {
+    if (modo) {
+      setVista(modo);
+      if (modo === 'historial') {
+        setOrigenHistorial('shell');
+      }
+    }
+  }, [modo]);
+
+  const handleVerHistorial = (origen: 'test' | 'modal' = 'test') => {
+    setOrigenHistorial(origen);
+    setVista('historial');
+  };
+
+  const handleVolverAEvaluacion = () => {
+    setVista('form');
+    if (origenHistorial === 'modal') {
+      setModalAbierto(true);
+    }
+  };
+
+  const handleNuevaEvaluacion = () => {
+    setRespuestas({});
+    setNotas({});
+    setOtrasBarreras('');
+    setDatosPreview(null);
+    setIdTestGuardado(null);
+    setFolioGuardado(undefined);
+    setNumeroEvaluacionGuardado(undefined);
+    setModalAbierto(false);
+    setOrigenHistorial('test');
+    setVista('form');
+  };
+
+  // Datos precargados del paciente
+  const [pacienteInfo, setPacienteInfo] = useState<PacienteMockData | null>(null);
+  const [cargandoPaciente, setCargandoPaciente] = useState<boolean>(false);
 
   const fechaActual = useMemo(() => new Date().toISOString().split('T')[0], []);
+
+  // Cargar datos demográficos iniciales del mock de pacientes
+  useEffect(() => {
+    let cancelado = false;
+    if (idPaciente) {
+      setCargandoPaciente(true);
+      PacienteService.obtenerPaciente(idPaciente)
+        .then((datos) => {
+          if (!cancelado && datos) {
+            setPacienteInfo(datos);
+            toast.info(`Expediente precargado: ${datos.nombres} ${datos.apellidoPaterno}`, {
+              description: `Edad: ${datos.edad} años.`,
+              duration: 4000,
+            });
+          }
+        })
+        .finally(() => {
+          if (!cancelado) setCargandoPaciente(false);
+        });
+    }
+    return () => {
+      cancelado = true;
+    };
+  }, [idPaciente]);
 
   // Cálculo de preguntas totales activas según condicionales
   const preguntasActivas = useMemo(() => {
@@ -121,6 +190,8 @@ export const App: React.FC<AppProps> = ({
     setNotas({});
     setOtrasBarreras('');
     setIdTestGuardado(null);
+    setFolioGuardado(undefined);
+    setNumeroEvaluacionGuardado(undefined);
     toast.info('Formulario restablecido');
   };
 
@@ -167,10 +238,13 @@ export const App: React.FC<AppProps> = ({
         if (estado === 'done') {
           completado = true;
           setIdTestGuardado(track.idTest);
+          if (track.folio) setFolioGuardado(track.folio);
+          if (track.numeroEvaluacion) setNumeroEvaluacionGuardado(track.numeroEvaluacion);
           if (analisis) {
             setDatosPreview(analisis);
           }
-          toast.success(`Evaluación guardada exitosamente (Test #${track.idTest})`);
+          setModalAbierto(true);
+          toast.success(`Evaluación guardada exitosamente (Test #${track.numeroEvaluacion ?? track.idTest}${track.folio ? ` · Folio ${track.folio}` : ''})`);
           break;
         } else if (estado === 'failed') {
           throw new Error(track.error || 'La operación falló al procesarse en el worker');
@@ -180,6 +254,10 @@ export const App: React.FC<AppProps> = ({
       }
 
       if (!completado && isMountedRef.current) {
+        if (analisis) {
+          setDatosPreview(analisis);
+          setModalAbierto(true);
+        }
         toast.warning('La operación continúa procesándose en segundo plano.');
       }
     } catch (err: any) {
@@ -201,7 +279,13 @@ export const App: React.FC<AppProps> = ({
           idPaciente={idPaciente}
           idGeriatra={idGeriatra}
           token={token}
-          onNuevaEvaluacion={() => setVista('form')}
+          nombrePaciente={
+            pacienteInfo ? `${pacienteInfo.nombres} ${pacienteInfo.apellidoPaterno}` : undefined
+          }
+          edadPaciente={pacienteInfo?.edad}
+          origen={origenHistorial}
+          onNuevaEvaluacion={handleNuevaEvaluacion}
+          onVolver={handleVolverAEvaluacion}
         />
       </div>
     );
@@ -215,23 +299,41 @@ export const App: React.FC<AppProps> = ({
         idPaciente={idPaciente}
         idGeriatra={idGeriatra}
         fecha={fechaActual}
+        nombrePaciente={
+          pacienteInfo ? `${pacienteInfo.nombres} ${pacienteInfo.apellidoPaterno}` : undefined
+        }
+        edadPaciente={pacienteInfo?.edad}
         totalRespondidas={totalRespondidas}
         totalPreguntas={totalPreguntas}
         totalBarreras={totalBarreras}
         cargando={cargando}
         onAutoLlenar={handleAutoLlenar}
-        onVerHistorial={() => setVista('historial')}
+        onVerHistorial={() => handleVerHistorial('test')}
       />
 
       <main className="flex-1 max-w-5xl mx-auto w-full px-4 sm:px-6 pb-32 space-y-5">
         {/* Banner de Éxito cuando ya se guardó */}
         {idTestGuardado && (
-          <div className="p-4 bg-[#F0FDF4] border-2 border-[#BBF7D0] rounded-xl flex items-center gap-3 text-[#166534] shadow-sm animate-fadeIn">
-            <CheckCircle2 className="w-6 h-6 text-[#16A34A] shrink-0" />
-            <div>
-              <p className="font-bold text-sm">Evaluación Registrada con Éxito</p>
-              <p className="text-xs text-[#166534]/90">Identificador clínico oficial asignado: #{idTestGuardado}</p>
+          <div className="p-4 bg-[#F0FDF4] border-2 border-[#BBF7D0] rounded-xl flex items-center justify-between gap-3 text-[#166534] shadow-sm animate-fadeIn">
+            <div className="flex items-center gap-3">
+              <CheckCircle2 className="w-6 h-6 text-[#16A34A] shrink-0" />
+              <div>
+                <p className="font-bold text-sm">Evaluación Registrada con Éxito</p>
+                <p className="text-xs text-[#166534]/90">
+                  Test #{numeroEvaluacionGuardado ?? idTestGuardado}
+                  {folioGuardado && ` · Folio oficial: ${folioGuardado}`}
+                </p>
+              </div>
             </div>
+            {datosPreview && (
+              <button
+                type="button"
+                onClick={() => setModalAbierto(true)}
+                className="tap-target px-3 py-1.5 bg-white border border-[#BBF7D0] text-[#166534] hover:bg-[#F0FDF4] rounded-lg text-xs font-bold transition shadow-2xs"
+              >
+                Ver Resumen
+              </button>
+            )}
           </div>
         )}
 
@@ -378,13 +480,17 @@ export const App: React.FC<AppProps> = ({
       </aside>
 
       {/* Modal de Resultados */}
-      {datosPreview && (
+      {modalAbierto && datosPreview && (
         <ResumenModal
           datos={datosPreview}
           respuestas={respuestas}
           idTest={idTestGuardado}
-          onCerrar={() => setDatosPreview(null)}
-          onVerHistorial={() => setVista('historial')}
+          folio={folioGuardado}
+          numeroEvaluacion={numeroEvaluacionGuardado}
+          idPaciente={idPaciente}
+          idGeriatra={idGeriatra}
+          onCerrar={() => setModalAbierto(false)}
+          onVerHistorial={() => handleVerHistorial('modal')}
         />
       )}
     </div>

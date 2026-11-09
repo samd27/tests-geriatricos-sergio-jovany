@@ -100,7 +100,9 @@ public class Gds15Service {
                             inbox.getEstado(),
                             inbox.getError(),
                             inbox.getIdOperacion(),
-                            inbox.getIdTest()
+                            inbox.getIdTest(),
+                            inbox.getFolio(),
+                            inbox.getNumeroEvaluacion()
                     );
                 });
     }
@@ -162,8 +164,13 @@ public class Gds15Service {
 
             PreviewResponseDTO preview = calculator.calcular(respuestas, t.getObservaciones());
 
+            String folio = t.getFolio() != null ? t.getFolio() : String.format("GDS15-%04d", t.getIdTest());
+            int numEval = t.getNumeroEvaluacion() != null ? t.getNumeroEvaluacion() : 1;
+
             return new TestDetalleResponseDTO(
                     t.getIdTest(),
+                    folio,
+                    numEval,
                     t.getTipoTest(),
                     t.getUidPaciente(),
                     t.getIdGeriatra(),
@@ -189,6 +196,8 @@ public class Gds15Service {
         return pagina.getContent().stream()
                 .map(t -> new HistorialItemDTO(
                         t.getIdTest(),
+                        t.getFolio() != null ? t.getFolio() : String.format("GDS15-%04d", t.getIdTest()),
+                        t.getNumeroEvaluacion() != null ? t.getNumeroEvaluacion() : 1,
                         t.getUidPaciente(),
                         t.getIdGeriatra(),
                         t.getFechaCreacion(),
@@ -210,6 +219,8 @@ public class Gds15Service {
                 .findFirstByUidPacienteOrderByFechaCreacionDescIdTestDesc(idPaciente)
                 .map(t -> new HistorialItemDTO(
                         t.getIdTest(),
+                        t.getFolio() != null ? t.getFolio() : String.format("GDS15-%04d", t.getIdTest()),
+                        t.getNumeroEvaluacion() != null ? t.getNumeroEvaluacion() : 1,
                         t.getUidPaciente(),
                         t.getIdGeriatra(),
                         t.getFechaCreacion(),

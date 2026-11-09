@@ -12,6 +12,7 @@ if (devRoot) {
   const idPaciente = params.get('idPaciente') || 'P-001';
   const idGeriatra = params.get('idGeriatra') || 'G-010';
   const token = params.get('token') || '';
+  const modo = (params.get('modo') as 'form' | 'historial') || 'form';
 
   // Mitigación WAP-01 (CWE-598): Sanitizar inmediatamente la URL para evitar persistencia
   // de credenciales y datos clínicos en el historial de navegación, logs y cabeceras Referer.
@@ -22,7 +23,7 @@ if (devRoot) {
 
   root.render(
     <React.StrictMode>
-      <App idPaciente={idPaciente} idGeriatra={idGeriatra} token={token} />
+      <App idPaciente={idPaciente} idGeriatra={idGeriatra} token={token} modo={modo} />
     </React.StrictMode>
   );
 }
@@ -39,10 +40,11 @@ class MfBarrerasEntornoElement extends HTMLElement {
     const idPaciente = this.getAttribute('idPaciente') || 'P-001';
     const idGeriatra = this.getAttribute('idGeriatra') || 'G-010';
     const token = this.getAttribute('token') || '';
+    const modo = (this.getAttribute('modo') as 'form' | 'historial') || 'form';
 
     this.reactRoot.render(
       <React.StrictMode>
-        <App idPaciente={idPaciente} idGeriatra={idGeriatra} token={token} />
+        <App idPaciente={idPaciente} idGeriatra={idGeriatra} token={token} modo={modo} />
       </React.StrictMode>
     );
   }

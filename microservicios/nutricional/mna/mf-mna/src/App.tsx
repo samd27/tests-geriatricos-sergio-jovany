@@ -47,9 +47,53 @@ export const App: React.FC<AppProps> = ({
 
   // Estados de control de UI
   const [vista, setVista] = useState<'form' | 'historial'>(modo);
+  const [origenHistorial, setOrigenHistorial] = useState<'shell' | 'test' | 'modal'>(
+    modo === 'historial' ? 'shell' : 'test'
+  );
   const [enviando, setEnviando] = useState<boolean>(false);
   const [modalResumen, setModalResumen] = useState<PreviewResponse | null>(null);
+  const [modalAbierto, setModalAbierto] = useState<boolean>(false);
   const [idTestGuardado, setIdTestGuardado] = useState<number | undefined>(undefined);
+  const [folioGuardado, setFolioGuardado] = useState<string | undefined>(undefined);
+  const [numeroEvaluacionGuardado, setNumeroEvaluacionGuardado] = useState<number | undefined>(undefined);
+
+  useEffect(() => {
+    if (modo) {
+      setVista(modo);
+      if (modo === 'historial') {
+        setOrigenHistorial('shell');
+      }
+    }
+  }, [modo]);
+
+  const handleVerHistorial = (origen: 'test' | 'modal' = 'test') => {
+    setOrigenHistorial(origen);
+    setVista('historial');
+  };
+
+  const handleVolverAEvaluacion = () => {
+    setVista('form');
+    if (origenHistorial === 'modal') {
+      setModalAbierto(true);
+    }
+  };
+
+  const handleNuevaEvaluacion = () => {
+    setModalAbierto(false);
+    setModalResumen(null);
+    setRespuestas({});
+    setTipoF('F1_IMC');
+    setPesoKg(undefined);
+    setTallaM(undefined);
+    setCircunferenciaPantorrillaCm(undefined);
+    setNotaF('');
+    setObservaciones('');
+    setIdTestGuardado(undefined);
+    setFolioGuardado(undefined);
+    setNumeroEvaluacionGuardado(undefined);
+    setOrigenHistorial('test');
+    setVista('form');
+  };
 
   const fechaHoy = useMemo(() => new Date().toISOString().split('T')[0], []);
 
@@ -323,6 +367,12 @@ export const App: React.FC<AppProps> = ({
             if (track.idTest) {
               setIdTestGuardado(track.idTest);
             }
+            if (track.folio) {
+              setFolioGuardado(track.folio);
+            }
+            if (track.numeroEvaluacion) {
+              setNumeroEvaluacionGuardado(track.numeroEvaluacion);
+            }
             break;
           } else if (est === 'failed') {
             break;
@@ -335,6 +385,7 @@ export const App: React.FC<AppProps> = ({
 
       if (analisis) {
         setModalResumen(analisis);
+        setModalAbierto(true);
       }
     } catch (error: any) {
       console.error('Error al guardar evaluación:', error);
@@ -352,7 +403,13 @@ export const App: React.FC<AppProps> = ({
           idPaciente={idPaciente}
           idGeriatra={idGeriatra}
           token={token}
-          onNuevaEvaluacion={() => setVista('form')}
+          nombrePaciente={
+            pacienteInfo ? `${pacienteInfo.nombres} ${pacienteInfo.apellidoPaterno}` : undefined
+          }
+          edadPaciente={pacienteInfo?.edad}
+          origen={origenHistorial}
+          onNuevaEvaluacion={handleNuevaEvaluacion}
+          onVolver={handleVolverAEvaluacion}
         />
       </div>
     );
@@ -371,7 +428,7 @@ export const App: React.FC<AppProps> = ({
         totalPreguntas={6}
         puntuacionActual={puntuacionTotal}
         cargando={enviando}
-        onVerHistorial={() => setVista('historial')}
+        onVerHistorial={() => handleVerHistorial('test')}
         onAutoLlenar={handleAutoLlenar}
       />
 
@@ -384,16 +441,30 @@ export const App: React.FC<AppProps> = ({
               <CheckCircle2 className="w-6 h-6 text-[#16A34A] shrink-0" />
               <div>
                 <p className="font-bold text-sm">Evaluación Registrada con Éxito</p>
-                <p className="text-xs text-[#166534]/90">Identificador clínico oficial asignado: #{idTestGuardado}</p>
+                <p className="text-xs text-[#166534]/90">
+                  Evaluación #{numeroEvaluacionGuardado ?? idTestGuardado}
+                  {folioGuardado && ` · Folio oficial: ${folioGuardado}`}
+                </p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setVista('historial')}
-              className="tap-target px-3.5 py-1.5 bg-white border border-[#BBF7D0] hover:bg-[#F0FDF4] text-[#166534] rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer"
-            >
-              Ver en Historial
-            </button>
+            <div className="flex items-center gap-2">
+              {modalResumen && (
+                <button
+                  type="button"
+                  onClick={() => setModalAbierto(true)}
+                  className="tap-target px-3 py-1.5 bg-white border border-[#BBF7D0] hover:bg-[#F0FDF4] text-[#166534] rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer"
+                >
+                  Ver Resumen
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => handleVerHistorial('test')}
+                className="tap-target px-3.5 py-1.5 bg-white border border-[#BBF7D0] hover:bg-[#F0FDF4] text-[#166534] rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer"
+              >
+                Ver en Historial
+              </button>
+            </div>
           </section>
         )}
 
@@ -560,17 +631,16 @@ export const App: React.FC<AppProps> = ({
       </aside>
 
       {/* Modal de resumen y resultado diagnóstico */}
-      {modalResumen && (
+      {modalAbierto && modalResumen && (
         <ResumenModal
           analisis={modalResumen}
           idPaciente={idPaciente}
           idGeriatra={idGeriatra}
           idTest={idTestGuardado}
-          onClose={() => setModalResumen(null)}
-          onVerHistorial={() => {
-            setModalResumen(null);
-            setVista('historial');
-          }}
+          folio={folioGuardado}
+          numeroEvaluacion={numeroEvaluacionGuardado}
+          onClose={() => setModalAbierto(false)}
+          onVerHistorial={() => handleVerHistorial('modal')}
         />
       )}
     </div>

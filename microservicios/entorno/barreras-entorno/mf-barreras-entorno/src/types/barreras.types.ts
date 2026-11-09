@@ -53,10 +53,14 @@ export interface TrackResponse {
   error: string | null;
   operation_id: string;
   idTest: number | null;
+  folio?: string;
+  numeroEvaluacion?: number;
 }
 
 export interface HistorialItem {
   idTest: number;
+  folio?: string;
+  numeroEvaluacion?: number;
   fechaCreacion: string;
   interpretacion: string;
   barrerasMovilidadDomicilio: boolean;
@@ -68,6 +72,8 @@ export interface HistorialItem {
 
 export interface TestDetalleResponse {
   idTest: number;
+  folio?: string;
+  numeroEvaluacion?: number;
   idPaciente: string;
   idGeriatra: string;
   fechaCreacion: string;
@@ -79,4 +85,15 @@ export interface TestDetalleResponse {
     valor: number;
     nota?: string;
   }[];
+}
+
+export interface PacienteMockData {
+  id: string;
+  nombres: string;
+  apellidoPaterno: string;
+  apellidoMaterno?: string;
+  edad: number;
+  peso?: number;
+  estatura?: number;
+  updatedAt?: string;
 }

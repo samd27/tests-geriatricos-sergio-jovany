@@ -4,6 +4,8 @@ import java.time.LocalDate;
 
 public record HistorialItemDTO(
         Long idTest,
+        String folio,
+        Integer numeroEvaluacion,
         String idPaciente,
         String idGeriatra,
         LocalDate fechaCreacion,
@@ -11,4 +13,3 @@ public record HistorialItemDTO(
         String categoriaNutricional,
         String interpretacion
 ) {}
-
