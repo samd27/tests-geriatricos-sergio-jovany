@@ -5,8 +5,8 @@ interface Props {
   idPaciente: string;
   idGeriatra: string;
   fecha: string;
-  totalRespondidas: number;
-  totalPreguntas: number;
+  totalRespondidas?: number;
+  totalPreguntas?: number;
   cargando: boolean;
   onVerHistorial?: () => void;
   onAutoLlenar?: () => void;
@@ -16,13 +16,10 @@ export const HeaderEvaluacion: React.FC<Props> = ({
   idPaciente,
   idGeriatra,
   fecha,
-  totalRespondidas,
-  totalPreguntas,
   cargando,
   onVerHistorial,
   onAutoLlenar,
 }) => {
-  const porcentaje = totalPreguntas > 0 ? Math.round((totalRespondidas / totalPreguntas) * 100) : 0;
 
   return (
     <>
@@ -102,9 +99,6 @@ export const HeaderEvaluacion: React.FC<Props> = ({
                 <Calendar className="w-3.5 h-3.5 text-[#7B4D29]" />
                 {fecha}
               </span>
-              <span className="inline-flex items-center gap-1.5 bg-[#F4EDE4] border border-[#D8C7B4] px-2 py-0.5 rounded-md text-xs font-bold text-[#5A3A25]">
-                Progreso: {totalRespondidas} / {totalPreguntas} ({porcentaje}%)
-              </span>
             </div>
           </div>
 
@@ -136,16 +130,6 @@ export const HeaderEvaluacion: React.FC<Props> = ({
                 <span className="hidden sm:inline">Auto-llenar</span>
               </button>
             )}
-          </div>
-        </div>
-
-        {/* Barra de Progreso Visual */}
-        <div className="max-w-5xl mx-auto mt-3">
-          <div className="w-full bg-[#D5C9B8] rounded-full h-2 overflow-hidden">
-            <div
-              className="bg-[#5A3A25] h-2 transition-all duration-300 rounded-full"
-              style={{ width: `${porcentaje}%` }}
-            />
           </div>
         </div>
       </div>
