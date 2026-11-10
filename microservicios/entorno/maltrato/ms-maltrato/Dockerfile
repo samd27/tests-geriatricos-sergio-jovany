@@ -19,7 +19,7 @@ RUN chown -R geriatria:geriatria /app
 
 USER geriatria
 
-EXPOSE 8009
+EXPOSE 8011
 
 ENTRYPOINT ["java", "-XX:+UseG1GC", "-XX:MaxRAMPercentage=75.0", "-jar", "app.jar"]
 

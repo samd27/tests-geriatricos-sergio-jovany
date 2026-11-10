@@ -7,7 +7,7 @@ Valida la cadena completa de los 5 endpoints estandarizados:
 5. Rastreo con GET /track/{operation_id} hasta estado 'done'.
 6. Consulta del detalle guardado con GET /{idTest} (decodifica máscara de 22 bits y detalles JSON B/C/D/E).
 7. Consulta del historial del paciente con GET /pacientes/{idPaciente}/historial.
-8. Consulta de info e historial previo con GET /paciente/{idPaciente}/info (puerto :8009).
+8. Consulta de info e historial previo con GET /paciente/{idPaciente}/info (puerto :8011).
 """
 
 import base64
@@ -25,7 +25,7 @@ if hasattr(sys.stderr, 'reconfigure'):
     sys.stderr.reconfigure(encoding='utf-8')
 
 API_BASE = os.getenv("API_BASE", "http://localhost:8000")
-MS_BASE = os.getenv("MS_BASE", "http://localhost:8009")
+MS_BASE = os.getenv("MS_BASE", "http://localhost:8011")
 
 def localizar_secreto() -> Path:
     base = Path(__file__).resolve()

@@ -45,7 +45,7 @@ export class MaltratoApiService {
         body: JSON.stringify(payload),
       });
       if (!res.ok) {
-        const fallbackRes = await fetch(`http://${host}:8009/api/maltrato/preview`, {
+        const fallbackRes = await fetch(`http://${host}:8011/api/maltrato/preview`, {
           method: 'POST',
           headers: this.getHeaders(token),
           body: JSON.stringify(payload),
@@ -53,7 +53,7 @@ export class MaltratoApiService {
         if (fallbackRes.ok) return fallbackRes.json();
       }
     } catch (e: any) {
-      res = await fetch(`http://${host}:8009/api/maltrato/preview`, {
+      res = await fetch(`http://${host}:8011/api/maltrato/preview`, {
         method: 'POST',
         headers: this.getHeaders(token),
         body: JSON.stringify(payload),
@@ -80,7 +80,7 @@ export class MaltratoApiService {
         body: JSON.stringify(payload),
       });
       if (!res.ok) {
-        const fallbackRes = await fetch(`http://${host}:8009/api/maltrato/enqueue`, {
+        const fallbackRes = await fetch(`http://${host}:8011/api/maltrato/enqueue`, {
           method: 'POST',
           headers: this.getHeaders(token, key),
           body: JSON.stringify(payload),
@@ -88,7 +88,7 @@ export class MaltratoApiService {
         if (fallbackRes.ok) return fallbackRes.json();
       }
     } catch (e: any) {
-      res = await fetch(`http://${host}:8009/api/maltrato/enqueue`, {
+      res = await fetch(`http://${host}:8011/api/maltrato/enqueue`, {
         method: 'POST',
         headers: this.getHeaders(token, key),
         body: JSON.stringify(payload),
@@ -117,14 +117,14 @@ export class MaltratoApiService {
         headers: this.getHeaders(token),
       });
       if (!res.ok) {
-        const fallbackRes = await fetch(`http://${host}:8009/api/maltrato/track/${operationId}`, {
+        const fallbackRes = await fetch(`http://${host}:8011/api/maltrato/track/${operationId}`, {
           method: 'GET',
           headers: this.getHeaders(token),
         });
         if (fallbackRes.ok) return fallbackRes.json();
       }
     } catch (e: any) {
-      res = await fetch(`http://${host}:8009/api/maltrato/track/${operationId}`, {
+      res = await fetch(`http://${host}:8011/api/maltrato/track/${operationId}`, {
         method: 'GET',
         headers: this.getHeaders(token),
       });
@@ -148,14 +148,14 @@ export class MaltratoApiService {
         headers: this.getHeaders(token),
       });
       if (!res.ok) {
-        const fallbackRes = await fetch(`http://${host}:8009/api/maltrato/${idTest}`, {
+        const fallbackRes = await fetch(`http://${host}:8011/api/maltrato/${idTest}`, {
           method: 'GET',
           headers: this.getHeaders(token),
         });
         if (fallbackRes.ok) return fallbackRes.json();
       }
     } catch (e: any) {
-      res = await fetch(`http://${host}:8009/api/maltrato/${idTest}`, {
+      res = await fetch(`http://${host}:8011/api/maltrato/${idTest}`, {
         method: 'GET',
         headers: this.getHeaders(token),
       });
@@ -181,14 +181,14 @@ export class MaltratoApiService {
         headers: this.getHeaders(token),
       });
       if (!res.ok) {
-        const fallbackRes = await fetch(`http://${host}:8009/api/maltrato/pacientes/${pacienteSanitizado}/historial?page=${page}&size=${size}`, {
+        const fallbackRes = await fetch(`http://${host}:8011/api/maltrato/pacientes/${pacienteSanitizado}/historial?page=${page}&size=${size}`, {
           method: 'GET',
           headers: this.getHeaders(token),
         });
         if (fallbackRes.ok) return fallbackRes.json();
       }
     } catch (e: any) {
-      res = await fetch(`http://${host}:8009/api/maltrato/pacientes/${pacienteSanitizado}/historial?page=${page}&size=${size}`, {
+      res = await fetch(`http://${host}:8011/api/maltrato/pacientes/${pacienteSanitizado}/historial?page=${page}&size=${size}`, {
         method: 'GET',
         headers: this.getHeaders(token),
       });
@@ -214,14 +214,14 @@ export class MaltratoApiService {
         headers: this.getHeaders(token),
       });
       if (!res.ok) {
-        const fallbackRes = await fetch(`http://${host}:8009/api/maltrato/paciente/${pacienteSanitizado}/info`, {
+        const fallbackRes = await fetch(`http://${host}:8011/api/maltrato/paciente/${pacienteSanitizado}/info`, {
           method: 'GET',
           headers: this.getHeaders(token),
         });
         if (fallbackRes.ok) return fallbackRes.json();
       }
     } catch (e: any) {
-      res = await fetch(`http://${host}:8009/api/maltrato/paciente/${pacienteSanitizado}/info`, {
+      res = await fetch(`http://${host}:8011/api/maltrato/paciente/${pacienteSanitizado}/info`, {
         method: 'GET',
         headers: this.getHeaders(token),
       });

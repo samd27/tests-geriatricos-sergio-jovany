@@ -151,9 +151,8 @@ export const HistorialView: React.FC<Props> = ({
               >
                 <div className="flex items-start gap-3.5">
                   <div
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                      esPositivo ? 'bg-[#FEF2F2] text-[#DC2626]' : 'bg-[#F0FDF4] text-[#15803D]'
-                    }`}
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${esPositivo ? 'bg-[#FEF2F2] text-[#DC2626]' : 'bg-[#F0FDF4] text-[#15803D]'
+                      }`}
                   >
                     {esPositivo ? <AlertTriangle className="w-5 h-5" /> : <CheckCircle2 className="w-5 h-5" />}
                   </div>
@@ -251,11 +250,10 @@ export const HistorialView: React.FC<Props> = ({
             <div className="p-4 sm:p-6 overflow-y-auto space-y-4">
               {/* Tarjeta de Calificación Global */}
               <div
-                className={`p-4 rounded-xl border flex items-center justify-between gap-3 ${
-                  testSeleccionado.resultado.maltratoDetectado
-                    ? 'bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]'
-                    : 'bg-[#F0FDF4] border-[#BBF7D0] text-[#166534]'
-                }`}
+                className={`p-4 rounded-xl border flex items-center justify-between gap-3 ${testSeleccionado.resultado.maltratoDetectado
+                  ? 'bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]'
+                  : 'bg-[#F0FDF4] border-[#BBF7D0] text-[#166534]'
+                  }`}
               >
                 <div>
                   <span className="text-xs font-bold uppercase tracking-wider block">Diagnóstico</span>
@@ -282,20 +280,18 @@ export const HistorialView: React.FC<Props> = ({
                     return (
                       <div
                         key={p.id}
-                        className={`p-3 rounded-xl border text-xs ${
-                          esSi
-                            ? 'bg-[#FEF2F2]/60 border-[#FECACA]'
-                            : 'bg-white border-[#DDD0BF]'
-                        }`}
+                        className={`p-3 rounded-xl border text-xs ${esSi
+                          ? 'bg-[#FEF2F2]/60 border-[#FECACA]'
+                          : 'bg-white border-[#DDD0BF]'
+                          }`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <span className="font-bold text-[#2B1D14]">
                             {p.numero}. {p.enunciado}
                           </span>
                           <span
-                            className={`font-black uppercase px-2 py-0.5 rounded shrink-0 ${
-                              esSi ? 'bg-[#DC2626] text-white' : 'bg-[#5A3A25] text-white'
-                            }`}
+                            className={`font-black uppercase px-2 py-0.5 rounded shrink-0 ${esSi ? 'bg-[#DC2626] text-white' : 'bg-[#5A3A25] text-white'
+                              }`}
                           >
                             {esSi ? '1. Sí' : '0. No'}
                           </span>

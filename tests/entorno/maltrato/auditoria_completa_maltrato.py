@@ -4,7 +4,7 @@ Cubre:
 2. Pruebas de Validación de Entrada (valores inválidos, claves desconocidas, payloads vacíos).
 3. Pruebas de Algoritmo Clínico INGER (Tamizaje 22 reactivos: Sin Maltrato vs Probable Maltrato en 5 dominios: Físico, Psicológico, Negligencia, Económico, Sexual).
 4. Pruebas de Persistencia Asíncrona y Codificación de 22 Bits (MySQL, Transactional Inbox, RabbitMQ).
-5. Pruebas de Microfrontends, Puertos y Navegabilidad (Shell :4200, remotes :4201-:4210, Webpack contenthash).
+5. Pruebas de Microfrontends, Puertos y Navegabilidad (Shell :4200, remotes :4201-:4211, Webpack contenthash).
 """
 
 import base64
@@ -22,7 +22,7 @@ if hasattr(sys.stderr, 'reconfigure'):
     sys.stderr.reconfigure(encoding='utf-8')
 
 API_BASE = os.getenv("API_BASE", "http://localhost:8000")
-MS_BASE = os.getenv("MS_BASE", "http://localhost:8009")
+MS_BASE = os.getenv("MS_BASE", "http://localhost:8011")
 
 def localizar_secreto() -> Path:
     base = Path(__file__).resolve()
@@ -315,7 +315,7 @@ def chequear_url(url, timeout=3):
 ok_shell, _ = chequear_url("http://localhost:4200/", timeout=4)
 registrar("Shell Angular (:4200) activo y respondiendo", ok_shell, "Puerto 4200")
 
-# Remotes de Microfrontends (incluyendo mfMaltrato en :4210)
+# Remotes de Microfrontends (incluyendo mfMaltrato en :4211)
 puertos_mf = {
     4201: "mfKatz",
     4202: "mfLawton",
@@ -325,7 +325,8 @@ puertos_mf = {
     4207: "mfMna",
     4208: "mfGds15",
     4209: "mfCesd7",
-    4210: "mfMaltrato"
+    4210: "mfBraden",
+    4211: "mfMaltrato"
 }
 
 todos_mf_ok = True

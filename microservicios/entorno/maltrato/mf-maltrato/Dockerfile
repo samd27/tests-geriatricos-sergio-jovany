@@ -13,7 +13,7 @@ FROM nginx:alpine
 COPY --from=build /app/dist /usr/share/nginx/html
 
 RUN echo 'server { \
-    listen 4210; \
+    listen 4211; \
     server_tokens off; \
     include /etc/nginx/mime.types; \
     types { \
@@ -34,7 +34,7 @@ RUN echo 'server { \
     } \
 }' > /etc/nginx/conf.d/default.conf
 
-EXPOSE 4210
+EXPOSE 4211
 
 CMD ["nginx", "-g", "daemon off;"]
 

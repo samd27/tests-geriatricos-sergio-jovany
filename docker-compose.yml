@@ -201,7 +201,7 @@ services:
     container_name: ms-maltrato
     restart: always
     environment:
-      SERVER_PORT: 8009
+      SERVER_PORT: 8011
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/TestGeriatricoMaltrato?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-changeme}
@@ -216,7 +216,7 @@ services:
       JWT_ISSUER: tests-geriatricos-auth
       JWT_AUDIENCE: tests-geriatricos-api
     ports:
-      - "127.0.0.1:8009:8009"
+      - "127.0.0.1:8011:8011"
     volumes:
       - ../tests-geriatricos-microservicios/backend/secrets/public:/run/secrets/public:ro
     networks:
@@ -229,7 +229,7 @@ services:
     container_name: mf-maltrato
     restart: always
     ports:
-      - "4210:4210"
+      - "4211:4211"
     volumes:
       - ./microservicios/entorno/maltrato/mf-maltrato/dist:/usr/share/nginx/html
     networks:

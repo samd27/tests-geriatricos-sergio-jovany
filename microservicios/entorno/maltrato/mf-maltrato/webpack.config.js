@@ -3,7 +3,7 @@ const { ModuleFederationPlugin } = require('webpack').container;
 const webpack = require('webpack');
 const path = require('path');
 
-const port = process.env.PORT || 4210;
+const port = process.env.PORT || 4211;
 
 module.exports = {
   context: __dirname,

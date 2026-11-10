@@ -1,5 +1,5 @@
 """Evaluación de Seguridad de Endpoints REST (OWASP API Security Top 10)
-Target: http://localhost:8009 (ms-maltrato)
+Target: http://localhost:8011 (ms-maltrato)
 """
 
 import json
@@ -8,7 +8,7 @@ import urllib.request
 import urllib.error
 import sys
 
-TARGET_URL = "http://localhost:8009"
+TARGET_URL = "http://localhost:8011"
 
 def print_result(api_id, name, passed, details):
     icon = "[PASS]" if passed else "[FAIL]"
