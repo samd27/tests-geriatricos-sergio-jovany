@@ -17,6 +17,16 @@ Las 5 áreas clínicas oficiales del INGER son:
 
 ```text
 tests-geriatricos-sergio-jovany/
+├── componentes-base/                 # REPOSITORIO CANÓNICO: Componentes frontend base de uso obligatorio
+│   ├── README.md                     # Guía y checklist de las 15 reglas anti-discrepancia
+│   ├── HeaderEvaluacion.tsx          # Top Bar fija institucional + Sub-cabecera del test
+│   ├── BottomActionBar.tsx           # Barra fija inferior de acciones con progreso integrado
+│   ├── CriterioCard.tsx              # Tarjeta de reactivo con diseño y paleta oficial
+│   ├── ResumenModal.tsx              # Modal de guardado y resultado clínico normalizado
+│   ├── HistorialView.tsx             # Vista de historial longitudinal y modal de detalle histórico
+│   ├── pacienteService.ts            # Servicio cliente para precargar datos demográficos (nombre, edad)
+│   └── types.base.ts                 # Interfaces TypeScript base compartidas
+│
 ├── microservicios/
 │   └── <area>/                       # afectivo | nutricional | entorno | cognitivo | funcionamiento
 │       └── <nombre-test>/
@@ -145,6 +155,49 @@ TransactionSynchronizationManager.registerSynchronization(new TransactionSynchro
     }
 });
 ```
+
+### 3.5 Estructura Obligatoria de Base de Datos: `numero_evaluacion` y `folio` (Regla 15)
+Para evitar confusiones en el número de test de cada paciente y asegurar trazabilidad clínica cruzada, **todo nuevo microservicio debe incluir `numero_evaluacion` y `folio`** en sus tablas y lógica de persistencia:
+
+1. **Campos en la tabla del test (`test_<nombre>`) y en `inbox_events`:**
+   ```sql
+   -- En la tabla principal test_<nombre>:
+   numero_evaluacion INT NOT NULL DEFAULT 1 COMMENT 'Número correlativo de evaluación por paciente (1, 2, 3...)',
+   folio VARCHAR(32) DEFAULT NULL COMMENT 'Folio clínico compuesto (ej. BRAD-0001, NORT-0001)',
+
+   UNIQUE INDEX uq_test_<nombre>_folio (folio),
+   INDEX idx_<nombre>_paciente_eval (uid_paciente, numero_evaluacion);
+
+   -- En inbox_events:
+   folio VARCHAR(32) DEFAULT NULL,
+   numero_evaluacion INT DEFAULT NULL;
+   ```
+
+2. **Cálculo en Backend (`<Nombre>Service` / Consumer Worker):**
+   ```java
+   // Consulta del número correlativo específico para este paciente:
+   int numeroEvaluacion = testRepository.findMaxNumeroEvaluacionByUidPaciente(request.idPaciente())
+           .orElse(0) + 1;
+   testEntity.setNumeroEvaluacion(numeroEvaluacion);
+
+   // Persistencia inicial para obtener idTest y generación de folio formal:
+   testEntity = testRepository.saveAndFlush(testEntity);
+   String folio = String.format("<SIGLAS>-%04d", testEntity.getIdTest());
+   testEntity.setFolio(folio);
+   testRepository.save(testEntity);
+
+   // Actualización de inbox_events:
+   inbox.setIdTest(testEntity.getIdTest());
+   inbox.setFolio(folio);
+   inbox.setNumeroEvaluacion(numeroEvaluacion);
+   inbox.setEstado("done");
+   inboxEventRepository.saveAndFlush(inbox);
+   ```
+
+3. **Exposición en DTOs:**
+   - `OperationStatusResponseDTO`: incluye `idTest`, `folio` y `numeroEvaluacion`.
+   - `HistorialItemDTO`: incluye `idTest`, `folio` y `numeroEvaluacion`.
+   - `TestDetalleResponseDTO`: incluye `idTest`, `folio` y `numeroEvaluacion`.
 
 ---
 
@@ -684,7 +737,48 @@ CMD ["nginx", "-g", "daemon off;"]
 ### 5.5 Patrones Obligatorios de UI/UX en Microfrontends (`mf-<nombre-test>`)
 
 > [!IMPORTANT]
-> **Estándar Visual y de Navegación Institucional:** Todos los microfrontends (`mf-<nombre-test>`) deben implementar esta arquitectura de componentes de interfaz. Define de forma homogénea las cabeceras institucionales fijas (Top Bar), la barra de acción inferior (Bottom Action Bar), el modal de resultados con número de test asignado y la vista independiente de historial clínico con métricas acumuladas.
+> **USO OBLIGATORIO DE COMPONENTES BASE (`/componentes-base/`):**
+> En la raíz del repositorio se encuentra la carpeta canónica [`/componentes-base/`](file:///c:/Users/sersh/Documents/tests-geriatricos-sergio-jovany/componentes-base/) con los componentes estándar extraídos del microservicio de **Escala de Braden**.
+> **Queda estrictamente prohibido que un agente o desarrollador reimplemente la interfaz desde cero**. Todo nuevo microfrontend (`mf-<nombre-test>`) debe copiar y adaptar directamente los archivos de `/componentes-base/`:
+> - [`HeaderEvaluacion.tsx`](file:///c:/Users/sersh/Documents/tests-geriatricos-sergio-jovany/componentes-base/HeaderEvaluacion.tsx): Top Bar fija con pleca café + Sub-cabecera arena.
+> - [`BottomActionBar.tsx`](file:///c:/Users/sersh/Documents/tests-geriatricos-sergio-jovany/componentes-base/BottomActionBar.tsx): Barra de acción inferior con barra de progreso integrada y puntaje único.
+> - [`CriterioCard.tsx`](file:///c:/Users/sersh/Documents/tests-geriatricos-sergio-jovany/componentes-base/CriterioCard.tsx): Tarjeta de reactivo/criterio con la paleta de colores oficial.
+> - [`ResumenModal.tsx`](file:///c:/Users/sersh/Documents/tests-geriatricos-sergio-jovany/componentes-base/ResumenModal.tsx): Modal de guardado y resultado clínico normalizado.
+> - [`HistorialView.tsx`](file:///c:/Users/sersh/Documents/tests-geriatricos-sergio-jovany/componentes-base/HistorialView.tsx): Vista independiente de historial longitudinal y modal de detalle histórico.
+> - [`pacienteService.ts`](file:///c:/Users/sersh/Documents/tests-geriatricos-sergio-jovany/componentes-base/pacienteService.ts): Servicio cliente para precargar datos demográficos (nombre, edad).
+> - [`types.base.ts`](file:///c:/Users/sersh/Documents/tests-geriatricos-sergio-jovany/componentes-base/types.base.ts): Tipos e interfaces TypeScript estándar compartidas.
+
+---
+
+### 5.5.0 Checklist Obligatorio de las 15 Reglas Anti-Discrepancia
+
+Antes de entregar cualquier microfrontend o microservicio, el agente debe verificar rigurosamente este checklist:
+
+1. **Top Bar con Altura y Datos Completos:** La barra superior fija debe tener altura idéntica en todos los tests (`py-2.5 px-4 sm:px-6`, con `paddingTop: max(0.625rem, calc(0.625rem + env(safe-area-inset-top, 0px)))`). En el lado derecho debe desplegar el cajetín del paciente con su UID (`P-001`), su nombre y su edad calculada (`Nombre (78 a)`) precargados mediante `PacienteService`, además del cajetín del evaluador.
+2. **Prohibido Duplicar ID del Paciente Debajo del Título:** En la sub-cabecera arena, debajo del título del test (`h1`), **únicamente** se muestra la fecha con icono `Calendar`. Nunca colocar `Paciente: P-001` debajo del título.
+3. **Altura Uniforme de Botones en Sub-cabecera:** Los botones de "Historial Paciente" y "Auto-llenar" deben tener altura estándar uniforme (`tap-target px-3.5 py-2 bg-[#FAF7F2] hover:bg-[#F3ECE1] border border-[#B38E5D] text-[#3C2415] rounded-lg text-sm font-bold`).
+4. **Respuestas con Paleta Oficial:**
+   - No seleccionada: `bg-[#FAF7F2] border-2 border-[#DDD0BF] text-[#2B1D14] hover:bg-[#EFE8DC] hover:border-[#8D5B36]`.
+   - Seleccionada: `bg-[#3C2415] text-white border-2 border-[#3C2415] shadow-md ring-2 ring-[#3C2415] ring-offset-1`.
+   - Radio circular: `border-white bg-[#691C32]` con punto blanco interno al seleccionarse.
+   - Badges de opciones: Tonos sobrios café/arena (`bg-[#EFE8DC] text-[#7B4D29] border-[#CBBCA7]` no seleccionado, `bg-[#5A3A25] text-[#FAF7F2] border-[#C8AD8D]` seleccionado). Prohibido inventar colores chillones o arcoíris.
+5. **Puntaje Único en Bottom Bar:** En `BottomActionBar`, la puntuación en vivo se muestra **una sola vez** en el bloque de métrica con su badge de clasificación (`{puntuacionTotal} / {maxPuntos} pts`). En el texto de avance sólo se indica el conteo de criterios completados vs pendientes ("X de Y criterios · Completo para guardar").
+6. **Modal de Guardado Sobrio sin Exceso de Colores:** `ResumenModal` utiliza fondos arena `#FAF7F2`, bordes `#DDD0BF` y acentos café `#7B4D29`. La severidad o riesgo se destaca con **un solo color semántico** (rojo para alto riesgo, ámbar para moderado, verde/azul para bajo/normal).
+7. **Estructura Normalizada del Modal:** 1. Cabecera contextual -> 2. Tarjeta principal de puntaje -> 3. Desglose de reactivos evaluados -> 4. Observaciones clínicas -> 5. Metadatos clínicos de 4 columnas (Paciente, Evaluador, Test #, Folio) -> 6. Pie con "Imprimir Resumen", "Ver en Historial" y "Aceptar".
+8. **Puntuación Mostrada una Sola Vez en el Modal:** El puntaje numérico se muestra exclusivamente en la tarjeta principal de puntaje (`text-3xl sm:text-4xl font-extrabold`).
+9. **Sin Interpretaciones Clínicas Inventadas ni Pautas de Actuación:** El modal y el microservicio exponen únicamente la clasificación oficial del instrumento según la guía técnica del INGER. Prohibido añadir bloques largos de "interpretación clínica" o "pautas de actuación" inventados.
+10. **Botón de Retorno del Historial Adaptativo y Único:**
+    - **No debe haber dos botones para volver en el historial**.
+    - El botón de retroceso en la Top Bar de `HistorialView` es el único y adapta su texto y acción:
+      - Si se consulta desde el Shell (`origen === 'shell'`): dice **"Menú"** y navega a `/sesion`.
+      - Si se consulta desde la evaluación (`origen === 'test'`): dice **"Volver a evaluación"** y regresa al formulario.
+      - Si se consulta desde el modal (`origen === 'modal'`): dice **"Volver a evaluación"**, regresa al formulario y **reabre automáticamente el modal de resultados**.
+    - En la sub-cabecera arena del historial **NO** debe haber ningún botón de volver; sólo "Actualizar" y "Nueva Evaluación".
+11. **Top Bar del Historial Idéntica a la del Test:** La barra superior de `HistorialView` es 100% idéntica en dimensiones, colores e información del paciente a la de `HeaderEvaluacion`.
+12. **ID del Paciente sin Redundancia:** En el historial el ID del paciente sólo aparece en el cajetín de la Top Bar y una vez en el subtítulo explicativo. Prohibido triplicar el ID.
+13. **Estructura Estándar del Historial:** Métricas resumen fijas (3 tarjetas: Total Evaluaciones, Última Valoración, Diagnóstico Reciente) y lista con indicador `TEST #{item.numeroEvaluacion}`, `Folio: {item.folio}`, fecha, puntaje y badge de riesgo.
+14. **Modal de Detalle Histórico Idéntico a ResumenModal:** El modal que se abre al dar clic a un test histórico reproduce con exactitud la estructura sobria y los metadatos de 4 columnas de `ResumenModal`.
+15. **Formato de Base de Datos Obligatorio:** Toda tabla de test clínico e `inbox_events` debe incluir `numero_evaluacion INT NOT NULL` (secuencial por paciente) y `folio VARCHAR(32)` (ej. `BRAD-0001`, `NORT-0001`), expuestos en `/track/{operation_id}`, `/{idTest}` e `/historial`.
 
 ---
 
@@ -1721,9 +1815,34 @@ Crea todo dentro de una nueva carpeta:
    - Headers `X-Content-Type-Options: nosniff` y `X-Frame-Options: DENY`.
    - Actuator restringido exclusivamente a `health,info`.
 
+### Requisitos de Consistencia Visual y Base de Datos (15 Reglas Anti-Discrepancia):
+1. **Uso Obligatorio de Componentes Base (`/componentes-base/`):**
+   - NO reimplementar la interfaz desde cero. Copia directamente los archivos de `tests-geriatricos-sergio-jovany/componentes-base/` a `mf-[slug-test]/src/components/`:
+     - `HeaderEvaluacion.tsx` (Top Bar fija + Sub-cabecera)
+     - `BottomActionBar.tsx` (Barra fija inferior con progreso y puntaje único)
+     - `CriterioCard.tsx` (Tarjetas de reactivos con paleta oficial)
+     - `ResumenModal.tsx` (Modal de resultados clínicos)
+     - `HistorialView.tsx` (Historial longitudinal con retorno adaptativo)
+     - `pacienteService.ts` (Servicio demográfico de pacientes)
+2. **Top Bar y Sub-cabecera:**
+   - La Top bar fija debe tener la altura estándar y mostrar el ID del paciente, su nombre y edad `(78 a)`.
+   - Debajo del título en la sub-cabecera arena sólo va la fecha con icono `Calendar`. PROHIBIDO duplicar el ID del paciente debajo del título.
+   - Altura estándar uniforme en botones de acción (`px-3.5 py-2`, `text-sm font-bold`).
+3. **Respuestas y Paleta Oficial:**
+   - Fondo `#FAF7F2`, borde `#DDD0BF`/`#8D5B36`, seleccionado `#3C2415` con radio `#691C32`, badges café/arena discretos. Prohibido exceso de colores o paletas no oficiales.
+4. **Bottom Bar y Modal:**
+   - Puntaje en vivo mostrado UNA SOLA VEZ en la bottom bar (en el bloque de métrica con su badge).
+   - Modal de guardado sobrio (sin arcoíris): puntaje mostrado una sola vez en la tarjeta principal, metadatos clínicos de 4 columnas (Paciente, Evaluador, Test #, Folio) y SIN inventar textos de interpretación clínica ni pautas de actuación.
+5. **Historial Longitudinal:**
+   - Botón de retorno único y adaptativo en la Top bar: "Menú" si viene de Shell, "Volver a evaluación" si viene de test o modal (si viene de modal, reabre el modal).
+   - En la sub-cabecera del historial NO debe haber botón de volver (sólo "Actualizar" y "Nueva Evaluación").
+   - Métricas resumen (3 tarjetas fijas) y listado con badge `TEST #{item.numeroEvaluacion}` y `Folio: {item.folio}`.
+6. **Formato de Base de Datos Obligatorio:**
+   - Incluir `numero_evaluacion INT NOT NULL` (secuencial por paciente) y `folio VARCHAR(32)` (ej. `[SIGLAS]-0001`) tanto en tabla del test como en `inbox_events`, DTOs de rastreo y servicios.
+
 ### Pasos de entrega:
-1. Microservicio en Spring Boot 3 (Java 21) con los 5 endpoints obligatorios (`/enqueue` con análisis clínico inmediato en `OperationResponseDTO`, `/track`, `/{idTest}`, `/pacientes/{idPaciente}/historial`, `/paciente/{idPaciente}/info`), validación Nimbus ES256, persistencia compacta (máscara de bits + tabla pacientes), migración Flyway y suite completa de tests de seguridad JUnit.
-2. Microfrontend en React 18 con Module Federation (`outputModule: true`, `library: { type: 'module' }`, polyfill de `process`), **barra de acción inferior fija obligatoria (`Bottom Action Bar` según sección 5.5)** con barra de progreso integrada, métrica en tiempo real, restablecimiento y botón de guardado accesible (48px tap targets).
+1. Microservicio en Spring Boot 3 (Java 21) con los 5 endpoints obligatorios (`/enqueue` con análisis clínico inmediato en `OperationResponseDTO`, `/track`, `/{idTest}`, `/pacientes/{idPaciente}/historial`, `/paciente/{idPaciente}/info`), persistencia con `numero_evaluacion` y `folio`, validación Nimbus ES256, persistencia compacta (máscara de bits + tabla pacientes), migración Flyway y suite completa de tests de seguridad JUnit.
+2. Microfrontend en React 18 con Module Federation (`outputModule: true`, `library: { type: 'module' }`, polyfill de `process`), construido utilizando obligatoriamente los componentes base de `/componentes-base/` cumpliendo al 100% las 15 reglas de diseño e interfaz.
 3. Actualización de `docker-compose.yml`.
 4. Integración completa en el ecosistema (`gateway`, `manifest.json`, `app-routing.module.ts`, `sesion.component.ts`).
 5. Scripts de prueba E2E (`probar_flujo_completo.py`) y de seguridad OWASP (`test_api_security_owasp.py`) pasando al 100%.
