@@ -4,6 +4,7 @@ Uso:
     python abrir_test.py [idGeriatra] [idPaciente] [test]
 
 Ejemplo:
+    python abrir_test.py G-010 P-001 maltrato
     python abrir_test.py G-010 P-001 gds15
     python abrir_test.py G-010 P-001 mna
 """

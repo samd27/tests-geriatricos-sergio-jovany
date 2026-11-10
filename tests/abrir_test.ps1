@@ -1,7 +1,8 @@
 # ==============================================================================
 # Abrir Test de Evaluacion Geriatrica en el Navegador con Token
 # Uso: .\abrir_test.ps1 [idGeriatra] [idPaciente] [test]
-# Ejemplo: .\abrir_test.ps1 G-010 P-001 gds15
+# Ejemplo: .\abrir_test.ps1 G-010 P-001 maltrato
+#          .\abrir_test.ps1 G-010 P-001 gds15
 #          .\abrir_test.ps1 G-010 P-001 mna
 #          .\abrir_test.ps1 G-010 P-001 barreras-entorno
 # ==============================================================================
