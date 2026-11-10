@@ -21,9 +21,12 @@ tests-geriatricos-sergio-jovany/
 │   │       ├── ms-mna/              # Microservicio Spring Boot 3.4.x (:8006)
 │   │       └── mf-mna/              # Microfrontend React 18 + TS (:4207)
 │   ├── entorno/                     # Área de Entorno
-│   │   └── barreras-entorno/        # Barreras del Entorno Físico y Movilidad
-│   │       ├── ms-barreras-entorno/ # Microservicio Spring Boot 3.4.x (:8005)
-│   │       └── mf-barreras-entorno/ # Microfrontend React 18 + TS (:4206)
+│   │   ├── barreras-entorno/        # Barreras del Entorno Físico y Movilidad
+│   │   │   ├── ms-barreras-entorno/ # Microservicio Spring Boot 3.4.x (:8005)
+│   │   │   └── mf-barreras-entorno/ # Microfrontend React 18 + TS (:4206)
+│   │   └── maltrato/                # Escala Geriátrica de Maltrato (EGM)
+│   │       ├── ms-maltrato/         # Microservicio Spring Boot 3.4.x (Java 21, RabbitMQ, MySQL :8009)
+│   │       └── mf-maltrato/         # Microfrontend React 18 + TS + Webpack 5 Module Federation (:4210)
 │   ├── cognitivo/                   # Área Cognitiva (Fluencia verbal, Mini-Cog, MMSE, MoCA)
 │   ├── funcionamiento/              # Área de Funcionamiento (Katz, Lawton, SPPB, FRAIL, etc.)
 │   └── mock-pacientes/              # API Mock de Pacientes para desarrollo (:8085)
@@ -98,6 +101,10 @@ Para ejecutar la prueba de extremo a extremo de los endpoints:
 - CESD-7:
   ```bash
   python tests/afectivo/cesd7/probar_flujo_cesd7.py
+  ```
+- Escala de Maltrato:
+  ```bash
+  python tests/entorno/maltrato/probar_flujo_maltrato.py
   ```
 
 ### 4. Abrir Test en Navegador

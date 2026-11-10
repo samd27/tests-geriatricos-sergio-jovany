@@ -41,7 +41,6 @@ def main():
     print("=" * 70)
     print("Acceso a la Plataforma:")
     print("  • Menú Principal (Shell): http://localhost:4200/sesion")
-    print("  • Braden (UPP Directo):   http://localhost:4200/braden/form/G-010/P-001 (Microfrontend :4210)")
     print("  • GDS-15 Directo:         http://localhost:4200/gds15/form/G-010/P-001")
     print("  • Gateway API:            http://localhost:8000")
     print("  • RabbitMQ Management:    http://localhost:15672 (guest/guest)")
