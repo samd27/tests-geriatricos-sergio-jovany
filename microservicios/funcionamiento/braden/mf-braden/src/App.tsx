@@ -210,6 +210,11 @@ export const App: React.FC<AppProps> = ({
 
   // Manejadores de cambios
   const handleSelectOpcion = (criterioId: string, valor: number) => {
+    if (idTestGuardado) {
+      setIdTestGuardado(undefined);
+      setFolioGuardado(undefined);
+      setNumeroEvaluacionGuardado(undefined);
+    }
     setRespuestasMap((prev) => ({
       ...prev,
       [criterioId]: valor,
@@ -217,6 +222,11 @@ export const App: React.FC<AppProps> = ({
   };
 
   const handleNotaChange = (criterioId: string, nota: string) => {
+    if (idTestGuardado) {
+      setIdTestGuardado(undefined);
+      setFolioGuardado(undefined);
+      setNumeroEvaluacionGuardado(undefined);
+    }
     setNotasMap((prev) => ({
       ...prev,
       [criterioId]: nota,
@@ -225,6 +235,10 @@ export const App: React.FC<AppProps> = ({
 
   // Autocompletar simulación clínica
   const handleAutoLlenar = () => {
+    setIdTestGuardado(undefined);
+    setFolioGuardado(undefined);
+    setNumeroEvaluacionGuardado(undefined);
+    setModalResumen(null);
     setRespuestasMap({
       PERCEPCION_SENSORIAL: 3, // Ligeramente limitada (3 pts)
       EXPOSICION_HUMEDAD: 2,   // A menudo húmeda (2 pts)
@@ -246,6 +260,7 @@ export const App: React.FC<AppProps> = ({
   // Restablecer formulario
   const handleReiniciar = () => {
     if (
+      !idTestGuardado &&
       itemsRespondidos > 0 &&
       !window.confirm('¿Desea restablecer todas las respuestas de la Escala de Braden?')
     ) {
@@ -257,6 +272,7 @@ export const App: React.FC<AppProps> = ({
     setIdTestGuardado(undefined);
     setFolioGuardado(undefined);
     setNumeroEvaluacionGuardado(undefined);
+    setModalResumen(null);
     toast.info('Formulario restablecido');
   };
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Toaster, toast } from 'sonner';
+import { CheckCircle2 } from 'lucide-react';
 import {
   HistorialItem,
   PacienteMockData,
@@ -239,6 +240,11 @@ export const App: React.FC<AppProps> = ({
   }, [itemsRespondidos, puntuacionTotal]);
 
   const handleSelectOpcion = (criterioId: string, valor: number) => {
+    if (idTestGuardado) {
+      setIdTestGuardado(undefined);
+      setFolioGuardado(undefined);
+      setNumeroEvaluacionGuardado(undefined);
+    }
     setRespuestasMap((prev) => ({
       ...prev,
       [criterioId]: valor,
@@ -246,6 +252,11 @@ export const App: React.FC<AppProps> = ({
   };
 
   const handleNotaChange = (criterioId: string, nota: string) => {
+    if (idTestGuardado) {
+      setIdTestGuardado(undefined);
+      setFolioGuardado(undefined);
+      setNumeroEvaluacionGuardado(undefined);
+    }
     setNotasMap((prev) => ({
       ...prev,
       [criterioId]: nota,
@@ -254,6 +265,11 @@ export const App: React.FC<AppProps> = ({
 
   // Sincronización del selector de 11 enfermedades con la opción y nota del reactivo 4
   const handleEnfermedadesChange = (nuevas: string[]) => {
+    if (idTestGuardado) {
+      setIdTestGuardado(undefined);
+      setFolioGuardado(undefined);
+      setNumeroEvaluacionGuardado(undefined);
+    }
     setEnfermedadesSeleccionadas(nuevas);
     const count = nuevas.length;
     const esMultimorb = count >= 5;
@@ -280,6 +296,11 @@ export const App: React.FC<AppProps> = ({
     pPrevio: number | null
   ) => {
     if (pct === null) return;
+    if (idTestGuardado) {
+      setIdTestGuardado(undefined);
+      setFolioGuardado(undefined);
+      setNumeroEvaluacionGuardado(undefined);
+    }
     const esPerdida = pct >= 5.0;
     const nuevoValor = esPerdida ? 1 : 0;
 
@@ -299,6 +320,10 @@ export const App: React.FC<AppProps> = ({
 
   // Autocompletar simulación clínica (Caso de Probable Fragilidad: 3 pts)
   const handleAutoLlenar = () => {
+    setIdTestGuardado(undefined);
+    setFolioGuardado(undefined);
+    setNumeroEvaluacionGuardado(undefined);
+    setModalResumen(null);
     const enfSimuladas = [
       'Hipertensión arterial sistémica',
       'Diabetes',
@@ -334,6 +359,7 @@ export const App: React.FC<AppProps> = ({
   // Restablecer formulario
   const handleReiniciar = () => {
     if (
+      !idTestGuardado &&
       itemsRespondidos > 0 &&
       !window.confirm('¿Desea restablecer todas las respuestas de la Escala FRAIL?')
     ) {
@@ -343,11 +369,20 @@ export const App: React.FC<AppProps> = ({
     setNotasMap({});
     setEnfermedadesSeleccionadas([]);
     setObservaciones('');
+    setIdTestGuardado(undefined);
+    setFolioGuardado(undefined);
+    setNumeroEvaluacionGuardado(undefined);
+    setModalResumen(null);
     toast.info('Formulario restablecido');
   };
 
   // Envío y persistencia asíncrona de la evaluación
   const handleGuardarEvaluacion = async () => {
+    if (idTestGuardado) {
+      toast.info('Esta evaluación ya ha sido guardada en la base de datos');
+      return;
+    }
+
     if (!todasRespondidas) {
       toast.error('Complete los 5 criterios de la escala FRAIL antes de guardar');
       return;
@@ -455,6 +490,32 @@ export const App: React.FC<AppProps> = ({
 
       {/* Contenedor central de los 5 reactivos */}
       <main className="max-w-5xl mx-auto px-4 sm:px-6 space-y-5">
+        {/* Banner de Éxito cuando ya se guardó */}
+        {idTestGuardado && (
+          <section className="p-4 bg-[#F0FDF4] border-2 border-[#BBF7D0] rounded-xl flex items-center justify-between gap-3 text-[#166534] shadow-sm animate-fadeIn">
+            <div className="flex items-center gap-3">
+              <CheckCircle2 className="w-6 h-6 text-[#16A34A] shrink-0" />
+              <div>
+                <p className="font-bold text-sm">Evaluación Registrada con Éxito</p>
+                <p className="text-xs text-[#166534]/90">
+                  Test #{numeroEvaluacionGuardado ?? idTestGuardado}
+                  {folioGuardado && ` · Folio oficial: ${folioGuardado}`}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              {modalResumen && (
+                <button
+                  type="button"
+                  onClick={() => setModalAbierto(true)}
+                  className="tap-target px-3 py-1.5 bg-white border border-[#BBF7D0] hover:bg-[#F0FDF4] text-[#166534] rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer"
+                >
+                  Ver Resumen
+                </button>
+              )}
+            </div>
+          </section>
+        )}
         {CATALOGO_CRITERIOS_FRAIL.map((criterio) => {
           return (
             <CriterioCard

@@ -233,6 +233,11 @@ export const App: React.FC<AppProps> = ({
 
   // Manejadores de cambios
   const handleSelectOpcion = (idPregunta: string, valor: number) => {
+    if (idTestGuardado) {
+      setIdTestGuardado(undefined);
+      setFolioGuardado(undefined);
+      setNumeroEvaluacionGuardado(undefined);
+    }
     setRespuestas((prev) => ({
       ...prev,
       [idPregunta]: { valor, nota: prev[idPregunta]?.nota || '' },
@@ -240,6 +245,11 @@ export const App: React.FC<AppProps> = ({
   };
 
   const handleNotaChange = (idPregunta: string, nota: string) => {
+    if (idTestGuardado) {
+      setIdTestGuardado(undefined);
+      setFolioGuardado(undefined);
+      setNumeroEvaluacionGuardado(undefined);
+    }
     setRespuestas((prev) => ({
       ...prev,
       [idPregunta]: { valor: prev[idPregunta]?.valor ?? 0, nota },
@@ -248,6 +258,10 @@ export const App: React.FC<AppProps> = ({
 
   // Autocompletar para pruebas o simulación rápida
   const handleAutoLlenar = () => {
+    setIdTestGuardado(undefined);
+    setFolioGuardado(undefined);
+    setNumeroEvaluacionGuardado(undefined);
+    setModalResumen(null);
     setRespuestas({
       ITEM_A: { valor: 2, nota: 'Apetito normal, ingesta estable' },
       ITEM_B: { valor: 3, nota: 'Sin variación ponderal en 3 meses' },
@@ -264,7 +278,7 @@ export const App: React.FC<AppProps> = ({
 
   // Restablecer formulario
   const handleReiniciar = () => {
-    if (itemsRespondidos > 0 && !window.confirm('¿Desea restablecer todas las respuestas del test?')) {
+    if (!idTestGuardado && itemsRespondidos > 0 && !window.confirm('¿Desea restablecer todas las respuestas del test?')) {
       return;
     }
     setRespuestas({});
@@ -273,6 +287,10 @@ export const App: React.FC<AppProps> = ({
     setCircunferenciaPantorrillaCm(undefined);
     setNotaF('');
     setObservaciones('');
+    setIdTestGuardado(undefined);
+    setFolioGuardado(undefined);
+    setNumeroEvaluacionGuardado(undefined);
+    setModalResumen(null);
     toast.info('Formulario restablecido');
   };
 
@@ -321,6 +339,11 @@ export const App: React.FC<AppProps> = ({
 
   // Guardar evaluación clínica
   const handleGuardarEvaluacion = async () => {
+    if (idTestGuardado) {
+      toast.info('Esta evaluación ya ha sido guardada en la base de datos');
+      return;
+    }
+
     // Validar ítems de la A a la E
     for (const p of PREGUNTAS_MNA) {
       if (respuestas[p.id]?.valor === undefined) {
@@ -457,13 +480,6 @@ export const App: React.FC<AppProps> = ({
                   Ver Resumen
                 </button>
               )}
-              <button
-                type="button"
-                onClick={() => handleVerHistorial('test')}
-                className="tap-target px-3.5 py-1.5 bg-white border border-[#BBF7D0] hover:bg-[#F0FDF4] text-[#166534] rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer"
-              >
-                Ver en Historial
-              </button>
             </div>
           </section>
         )}
@@ -606,18 +622,31 @@ export const App: React.FC<AppProps> = ({
             <button
               type="button"
               onClick={handleGuardarEvaluacion}
-              disabled={enviando || !todasRespondidas}
-              className={`tap-target px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 transition-all active:scale-[0.98] shadow-md cursor-pointer ${
-                todasRespondidas
-                  ? 'bg-[#3C2415] hover:bg-[#4F321F] border border-[#2B1D14] text-white ring-2 ring-[#B38E5D]/50'
+              disabled={enviando || !todasRespondidas || Boolean(idTestGuardado)}
+              className={`tap-target px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 transition-all active:scale-[0.98] shadow-md ${
+                idTestGuardado
+                  ? 'bg-[#2E5339] text-[#E2F7E9] border border-[#1D3B26] cursor-not-allowed opacity-90 shadow-none'
+                  : todasRespondidas
+                  ? 'bg-[#3C2415] hover:bg-[#4F321F] border border-[#2B1D14] text-white ring-2 ring-[#B38E5D]/50 cursor-pointer'
                   : 'bg-[#C4B5A0] text-[#5C4331] cursor-not-allowed opacity-75'
               }`}
-              title={todasRespondidas ? 'Guardar evaluación clínica' : 'Responda los 6 apartados para guardar'}
+              title={
+                idTestGuardado
+                  ? 'Esta evaluación ya fue registrada en la base de datos'
+                  : todasRespondidas
+                  ? 'Guardar evaluación clínica'
+                  : 'Responda los 6 apartados para guardar'
+              }
             >
               {enviando ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin text-white" />
                   <span>Guardando...</span>
+                </>
+              ) : idTestGuardado ? (
+                <>
+                  <CheckCircle2 className="w-4 h-4 text-[#A7F3D0]" />
+                  <span>Evaluación Guardada</span>
                 </>
               ) : (
                 <>

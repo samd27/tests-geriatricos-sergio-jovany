@@ -122,10 +122,20 @@ export const App: React.FC<AppProps> = ({
   }, [preguntasActivas, respuestas]);
 
   const handleCambiarValor = (id: string, valor: number) => {
+    if (idTestGuardado) {
+      setIdTestGuardado(null);
+      setFolioGuardado(undefined);
+      setNumeroEvaluacionGuardado(undefined);
+    }
     setRespuestas((prev) => ({ ...prev, [id]: valor }));
   };
 
   const handleCambiarNota = (id: string, nota: string) => {
+    if (idTestGuardado) {
+      setIdTestGuardado(null);
+      setFolioGuardado(undefined);
+      setNumeroEvaluacionGuardado(undefined);
+    }
     setNotas((prev) => ({ ...prev, [id]: nota }));
   };
 
@@ -147,6 +157,10 @@ export const App: React.FC<AppProps> = ({
   };
 
   const handleAutoLlenar = () => {
+    setIdTestGuardado(null);
+    setFolioGuardado(undefined);
+    setNumeroEvaluacionGuardado(undefined);
+    setDatosPreview(null);
     const respuestasNuevas: Record<string, number> = {};
     const notasNuevas: Record<string, string> = {};
 
@@ -183,7 +197,7 @@ export const App: React.FC<AppProps> = ({
   };
 
   const handleReiniciar = () => {
-    if (totalRespondidas > 0 && !window.confirm('¿Desea restablecer todas las respuestas del test?')) {
+    if (!idTestGuardado && totalRespondidas > 0 && !window.confirm('¿Desea restablecer todas las respuestas del test?')) {
       return;
     }
     setRespuestas({});
@@ -192,6 +206,7 @@ export const App: React.FC<AppProps> = ({
     setIdTestGuardado(null);
     setFolioGuardado(undefined);
     setNumeroEvaluacionGuardado(undefined);
+    setDatosPreview(null);
     toast.info('Formulario restablecido');
   };
 
@@ -205,6 +220,11 @@ export const App: React.FC<AppProps> = ({
 
   // Guardado Asíncrono con Análisis Directo (Enqueue + Track)
   const ejecutarGuardado = async () => {
+    if (idTestGuardado) {
+      toast.info('Esta evaluación ya ha sido guardada en la base de datos');
+      return;
+    }
+
     if (totalRespondidas < totalPreguntas || totalPreguntas === 0) {
       toast.error(
         `No es posible guardar: faltan ${totalPreguntas - totalRespondidas} preguntas por responder.`
@@ -451,15 +471,19 @@ export const App: React.FC<AppProps> = ({
             <button
               type="button"
               onClick={ejecutarGuardado}
-              disabled={cargando || !todasRespondidas}
-              className={`tap-target px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 transition-all active:scale-[0.98] shadow-md cursor-pointer ${
-                todasRespondidas
-                  ? "bg-[#3C2415] hover:bg-[#4F321F] border border-[#2B1D14] text-white ring-2 ring-[#B38E5D]/50"
-                  : "bg-[#C4B5A0] text-[#5C4331] cursor-not-allowed opacity-75"
+              disabled={cargando || !todasRespondidas || Boolean(idTestGuardado)}
+              className={`tap-target px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 transition-all active:scale-[0.98] shadow-md ${
+                idTestGuardado
+                  ? 'bg-[#2E5339] text-[#E2F7E9] border border-[#1D3B26] cursor-not-allowed opacity-90 shadow-none'
+                  : todasRespondidas
+                  ? 'bg-[#3C2415] hover:bg-[#4F321F] border border-[#2B1D14] text-white ring-2 ring-[#B38E5D]/50 cursor-pointer'
+                  : 'bg-[#C4B5A0] text-[#5C4331] cursor-not-allowed opacity-75'
               }`}
               title={
-                todasRespondidas
-                  ? "Guardar evaluacion clinica"
+                idTestGuardado
+                  ? 'Esta evaluación ya fue registrada en la base de datos'
+                  : todasRespondidas
+                  ? 'Guardar evaluación clínica'
                   : `Responda las ${totalPreguntas} preguntas para guardar`
               }
             >
@@ -468,10 +492,15 @@ export const App: React.FC<AppProps> = ({
                   <Loader2 className="w-4 h-4 animate-spin text-white" />
                   <span>Guardando...</span>
                 </>
+              ) : idTestGuardado ? (
+                <>
+                  <CheckCircle2 className="w-4 h-4 text-[#A7F3D0]" />
+                  <span>Evaluación Guardada</span>
+                </>
               ) : (
                 <>
                   <Send className="w-4 h-4" />
-                  <span>Guardar Evaluacion</span>
+                  <span>Guardar Evaluación</span>
                 </>
               )}
             </button>
