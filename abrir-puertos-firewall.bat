@@ -1,24 +1,21 @@
 @echo off
 chcp 65001 >nul
+
+:: Auto-elevacion con permisos de Administrador (UAC)
+net session >nul 2>&1
+if %ERRORLEVEL% NEQ 0 (
+    echo Solicitando permisos de Administrador...
+    powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process cmd.exe -ArgumentList '/k \"\"%~f0\"\"' -Verb RunAs"
+    exit /b
+)
+
 echo ==============================================================================
 echo   Configuracion de Firewall de Windows - Ecosistema Tests Geriatricos
 echo ==============================================================================
 echo.
 
-:: Comprobar si se ejecuta con permisos de Administrador
-net session >nul 2>&1
-if %ERRORLEVEL% NEQ 0 (
-    echo [ERROR] Se requieren privilegios de Administrador.
-    echo.
-    echo Por favor, haz clic derecho sobre este archivo y selecciona:
-    echo   "Ejecutar como administrador"
-    echo.
-    pause
-    exit /b 1
-)
-
 set RULE_NAME=Tests Geriatricos Dev
-set PORTS=4200-4215,8000-8015,8085,3306,5672,15672
+set PORTS=80,8080,4200-4215,8000-8015,8085,3306,5672,15672
 
 echo Verificando regla '%RULE_NAME%'...
 
@@ -39,13 +36,12 @@ echo [EXITO] Regla '%RULE_NAME%' configurada correctamente.
 echo ==============================================================================
 echo.
 echo Puertos TCP habilitados:
+echo   - 80, 8080      : Reverse Proxy Unificado (Nginx)
 echo   - 4200           : Shell Host (Angular)
-echo   - 4201-4215      : Microfrontends (Barreras, MNA, GDS-15, CESD-7, Braden, Maltrato, Norton, etc.)
+echo   - 4201-4215      : Microfrontends (Norton, Braden, etc.)
 echo   - 8000           : API Gateway (FastAPI)
-echo   - 8001-8015      : Microservicios Backend y Auth (Spring Boot 8005-8012 y servicios base)
+echo   - 8001-8015      : Microservicios Backend
 echo   - 8085           : Mock API Pacientes
-echo   - 3306           : Base de datos MySQL
-echo   - 5672, 15672    : RabbitMQ Broker y Consola Web de Administracion
 echo.
 goto :fin
 
@@ -54,7 +50,6 @@ echo.
 echo ==============================================================================
 echo [ERROR] Hubo un problema al aplicar la regla del Firewall.
 echo Codigo de salida: %ERRORLEVEL%
-echo Asegurate de ejecutar la consola o script como Administrador.
 echo ==============================================================================
 echo.
 

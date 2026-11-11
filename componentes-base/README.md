@@ -28,6 +28,14 @@ Esta carpeta contiene los **componentes de referencia canónica e innegociables*
 - La barra superior debe ser fija (`sticky top-0 z-40 bg-[#3C2415] text-[#FDFBF7] py-2.5 px-4 sm:px-6 border-b-[3px] border-[#B38E5D]`).
 - Debe incluir soporte para safe-area móvil: `style={{ paddingTop: 'max(0.625rem, calc(0.625rem + env(safe-area-inset-top, 0px)))' }}`.
 - En el lado derecho debe mostrar el cajetín del paciente con su UID (`P-001`), y al lado su nombre completo y edad en años `Nombre (78 a)` obtenidos mediante `PacienteService`.
+- Requiere la clase de accesibilidad táctil institucional en `index.css`:
+  ```css
+  .tap-target {
+    min-height: 48px;
+    min-width: 48px;
+  }
+  ```
+  Esto garantiza que el botón "Menú Principal" y la Top Bar alcancen y mantengan exactamente la misma altura estandarizada (~71px) en todos los microfrontends (MNA, Braden, Norton, Maltrato).
 
 ### 2. Prohibido Duplicar el ID del Paciente Debajo del Título
 - En la sub-cabecera arena (`bg-[#EDE6DC]`), debajo del título del test (`h1`), **ÚNICAMENTE** debe mostrarse la fecha con el icono `Calendar`.

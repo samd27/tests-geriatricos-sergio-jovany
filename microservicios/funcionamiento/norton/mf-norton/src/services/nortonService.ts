@@ -19,6 +19,9 @@ const getApiBase = (): string => {
   if (typeof process !== 'undefined' && (process.env as any)?.REACT_APP_API_BASE) {
     return (process.env as any).REACT_APP_API_BASE;
   }
+  if (typeof window !== 'undefined' && (window.location.port === '' || window.location.port === '80' || window.location.port === '8080')) {
+    return '';
+  }
   return `http://${getHost()}:8000`;
 };
 
