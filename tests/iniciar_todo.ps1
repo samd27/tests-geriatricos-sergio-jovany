@@ -48,6 +48,7 @@ Write-Host "  ¡ECOSISTEMA LEVANTADO CON ÉXITO!                                
 Write-Host "======================================================================" -ForegroundColor Green
 Write-Host "Acceso a la Plataforma:" -ForegroundColor White
 Write-Host "  • Menú Principal (Shell): http://localhost:4200/sesion" -ForegroundColor Cyan
+Write-Host "  • FRAIL Directo:          http://localhost:4200/frail/form/G-010/P-001" -ForegroundColor Cyan
 Write-Host "  • Maltrato (EGM) Directo: http://localhost:4200/maltrato/form/G-010/P-001" -ForegroundColor Cyan
 Write-Host "  • GDS-15 Directo:         http://localhost:4200/gds15/form/G-010/P-001" -ForegroundColor Cyan
 Write-Host "  • Gateway API:            http://localhost:8000" -ForegroundColor Cyan

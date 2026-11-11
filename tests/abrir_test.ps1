@@ -7,6 +7,7 @@
 #          .\abrir_test.ps1 G-010 P-001 barreras-entorno
 #          .\abrir_test.ps1 G-010 P-001 braden
 #          .\abrir_test.ps1 G-010 P-001 norton
+#          .\abrir_test.ps1 G-010 P-001 frail
 # ==============================================================================
 param (
     [string]$IdGeriatra = "G-010",
