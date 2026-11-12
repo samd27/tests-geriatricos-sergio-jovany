@@ -1,57 +1,91 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import {
+  Calendar,
+  User,
+  History,
+  PlusCircle,
+  RotateCw,
+  ArrowLeft,
+  CheckCircle2,
+  AlertCircle,
+  X,
+  Printer,
+  Eye,
+  Loader2,
+  FileText,
+} from 'lucide-react';
 import { HistorialItem, TestDetalleResponse } from '../types/maltrato.types';
 import { MaltratoApiService } from '../services/maltratoService';
 import { TODAS_LAS_PREGUNTAS } from '../data/catalogoPreguntas';
-import {
-  History,
-  Calendar,
-  AlertTriangle,
-  CheckCircle2,
-  Eye,
-  X,
-  Printer,
-  ArrowLeft,
-  Loader2,
-  FileText,
-  User,
-} from 'lucide-react';
 
-interface Props {
+export interface HistorialViewProps {
   idPaciente: string;
+  idGeriatra?: string;
   token?: string;
-  onVolverAlFormulario: () => void;
+  nombrePaciente?: string;
+  edadPaciente?: number;
+  nombreInstrumento?: string;
+  dominioTexto?: string;
+  descripcionTest?: string;
+  origen?: 'shell' | 'test' | 'modal';
+  onNuevaEvaluacion: () => void;
+  onVolver?: () => void;
 }
 
-export const HistorialView: React.FC<Props> = ({
+export const HistorialView: React.FC<HistorialViewProps> = ({
   idPaciente,
+  idGeriatra = 'G-010',
   token = '',
-  onVolverAlFormulario,
+  nombrePaciente,
+  edadPaciente,
+  nombreInstrumento = 'Historial de Evaluaciones de Maltrato Geriátrico',
+  dominioTexto = 'Registro Longitudinal · Entorno Social',
+  descripcionTest = 'evaluaciones de detección de maltrato',
+  origen = 'shell',
+  onNuevaEvaluacion,
+  onVolver,
 }) => {
   const [historial, setHistorial] = useState<HistorialItem[]>([]);
   const [cargando, setCargando] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Modal de Detalle
   const [testSeleccionado, setTestSeleccionado] = useState<TestDetalleResponse | null>(null);
   const [cargandoDetalle, setCargandoDetalle] = useState<boolean>(false);
   const [detallesMap, setDetallesMap] = useState<Record<number, TestDetalleResponse>>({});
 
   useEffect(() => {
-    cargarHistorial();
-  }, [idPaciente]);
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && testSeleccionado) {
+        setTestSeleccionado(null);
+      }
+    };
+    if (testSeleccionado) {
+      window.addEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = 'hidden';
+    }
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = '';
+    };
+  }, [testSeleccionado]);
 
   const cargarHistorial = async () => {
-    setCargando(true);
-    setError(null);
     try {
-      const items = await MaltratoApiService.obtenerHistorial(idPaciente, token);
-      setHistorial(items);
-    } catch (e: any) {
-      setError(e.message || 'No se pudo cargar el historial del paciente');
+      setCargando(true);
+      setError(null);
+      const data = await MaltratoApiService.obtenerHistorial(idPaciente, token);
+      setHistorial(data || []);
+    } catch (err: any) {
+      console.error('Error al cargar historial:', err);
+      setError(err.message || 'No se pudo cargar el historial del paciente');
     } finally {
       setCargando(false);
     }
   };
+
+  useEffect(() => {
+    cargarHistorial();
+  }, [idPaciente, token]);
 
   const abrirDetalle = async (idTest: number) => {
     if (detallesMap[idTest]) {
@@ -61,154 +95,314 @@ export const HistorialView: React.FC<Props> = ({
 
     try {
       setCargandoDetalle(true);
-      const det = await MaltratoApiService.obtenerDetalle(idTest, token);
-      setTestSeleccionado(det);
-      setDetallesMap((prev) => ({ ...prev, [idTest]: det }));
-    } catch (e: any) {
-      alert(e.message || 'Error al obtener el detalle de la evaluación');
+      const detalle = await MaltratoApiService.obtenerDetalle(idTest, token);
+      setTestSeleccionado(detalle);
+      setDetallesMap((prev) => ({ ...prev, [idTest]: detalle }));
+    } catch (err: any) {
+      alert(err.message || 'Error al obtener el detalle de la evaluación');
     } finally {
       setCargandoDetalle(false);
     }
   };
 
+  const ultimoRegistro = historial[0];
+  const ultimoDiagnosticoEsPositivo = ultimoRegistro ? ultimoRegistro.maltratoDetectado : false;
+
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6">
-      {/* Barra de Navegación del Historial */}
-      <div className="flex items-center justify-between flex-wrap gap-3 mb-6 no-print">
-        <button
-          type="button"
-          onClick={onVolverAlFormulario}
-          className="tap-target inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold bg-[#FAF7F2] hover:bg-[#F3ECE1] border border-[#B38E5D] text-[#3C2415] transition-all cursor-pointer shadow-xs active:scale-[0.98]"
-        >
-          <ArrowLeft className="w-4 h-4 text-[#7B4D29]" />
-          <span>Volver a Nueva Evaluación</span>
-        </button>
+    <div className="min-h-screen bg-[#F5F1EB] text-[#2B1D14] flex flex-col font-sans antialiased">
+      {/* 1. Pleca Superior Institucional (Altura y diseño 100% idénticos a la Top Bar de evaluación) */}
+      <header
+        className="sticky top-0 z-40 bg-[#3C2415] text-[#FDFBF7] py-2.5 px-4 sm:px-6 border-b-[3px] border-[#B38E5D] shadow-md transition-all no-print"
+        style={{ paddingTop: 'max(0.625rem, calc(0.625rem + env(safe-area-inset-top, 0px)))' }}
+      >
+        <div className="max-w-5xl mx-auto flex items-center justify-between gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            {/* Botón único de retorno adaptativo: "Menú" desde Shell, "Volver a evaluación" desde Test o Modal */}
+            <button
+              type="button"
+              onClick={() => {
+                if ((origen === 'test' || origen === 'modal') && onVolver) {
+                  onVolver();
+                } else {
+                  window.location.href = '/sesion';
+                }
+              }}
+              className="tap-target inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-[#FAF7F2] bg-[#5A3A25] hover:bg-[#6E482F] border border-[#C8AD8D] transition-all cursor-pointer shadow-xs active:scale-[0.98] shrink-0"
+              title={
+                origen === 'test' || origen === 'modal'
+                  ? 'Regresar a la evaluación en curso'
+                  : 'Regresar a la selección de instrumentos (Menú principal)'
+              }
+            >
+              <ArrowLeft className="w-3.5 h-3.5 text-[#C8AD8D]" />
+              <span>{origen === 'test' || origen === 'modal' ? 'Volver a evaluación' : 'Menú'}</span>
+            </button>
 
-        <div className="inline-flex items-center gap-2 bg-[#EDE6DC] border border-[#DDD3C4] px-3 py-1.5 rounded-lg text-xs font-semibold text-[#5C4331]">
-          <User className="w-4 h-4 text-[#7B4D29]" />
-          <span>Expediente: <strong>{idPaciente}</strong></span>
-        </div>
-      </div>
-
-      {/* Encabezado del Historial */}
-      <div className="bg-[#FAF7F2] rounded-2xl border border-[#DDD0BF] p-5 sm:p-6 mb-6 shadow-xs">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#5A3A25] text-white flex items-center justify-center shrink-0">
-            <History className="w-5 h-5 text-[#C8AD8D]" />
+            <div className="hidden sm:flex w-9 h-9 rounded-lg bg-[#5A3A25] text-[#FAF7F2] border border-[#C8AD8D] items-center justify-center shrink-0 shadow-sm">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="w-4 h-4 text-[#FAF7F2]"
+              >
+                <path d="M12 4v16M4 12h16" />
+              </svg>
+            </div>
+            <div className="flex flex-col min-w-0">
+              <span className="text-xs sm:text-sm font-extrabold tracking-wider text-white truncate">
+                SISTEMA DE EVALUACIÓN GERIÁTRICA
+              </span>
+              <span className="text-[10px] sm:text-xs font-semibold text-[#E5D5C0] tracking-wide hidden sm:block truncate">
+                GUÍA DE INSTRUMENTOS DE EVALUACIÓN GERIÁTRICA INTEGRAL
+              </span>
+            </div>
           </div>
+
+          {/* Información del Paciente y Evaluador en Top Bar */}
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="inline-flex items-center gap-1.5 bg-[#4F321F] border border-[#7B5235] px-2.5 py-1.5 rounded-md text-xs sm:text-sm">
+              <User className="w-3.5 h-3.5 text-[#C8AD8D] shrink-0" />
+              <span className="text-[#D6C2A9]">Paciente:</span>
+              <span className="font-extrabold text-white">{idPaciente || 'P-001'}</span>
+              {nombrePaciente && (
+                <span className="text-[#E5D5C0] font-semibold border-l border-[#7B5235] pl-1.5 ml-0.5 hidden md:inline truncate max-w-[200px] lg:max-w-[280px]">
+                  {nombrePaciente} {edadPaciente ? `(${edadPaciente} a)` : ''}
+                </span>
+              )}
+            </div>
+            <div className="inline-flex items-center gap-1.5 bg-[#4F321F] border border-[#7B5235] px-2.5 py-1.5 rounded-md text-xs sm:text-sm">
+              <span className="text-[#D6C2A9]">Evaluador:</span>
+              <span className="font-extrabold text-white">{idGeriatra || 'G-010'}</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* 2. Sub-cabecera con Acciones (Sin botones duplicados de volver; sólo Actualizar y Nueva Evaluación) */}
+      <div className="bg-[#EDE6DC] border-b border-[#DDD3C4] py-4 px-4 sm:px-6 mb-6 no-print">
+        <div className="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-[#2B1D14]">
-              Historial de Evaluaciones de Maltrato Geriátrico
+            <span className="text-xs font-bold uppercase tracking-wider text-[#7B4D29] block mb-0.5">
+              {dominioTexto}
+            </span>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-[#2B1D14] tracking-tight">
+              {nombreInstrumento}
             </h1>
-            <p className="text-xs sm:text-sm text-[#5C4331]">
-              Registro cronológico de evaluaciones aplicadas al paciente {idPaciente}.
+            <p className="text-xs text-[#5C4331] mt-1">
+              Registro histórico de {descripcionTest} aplicadas al paciente{' '}
+              <span className="font-bold text-[#2B1D14]">{idPaciente || 'P-001'}</span>
             </p>
           </div>
+
+          <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
+            <button
+              type="button"
+              onClick={cargarHistorial}
+              disabled={cargando}
+              className="tap-target px-3 py-2 bg-[#FAF7F2] hover:bg-[#F3ECE1] border border-[#B38E5D] text-[#3C2415] rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer shadow-xs disabled:opacity-50"
+              title="Actualizar historial"
+            >
+              <RotateCw className={`w-4 h-4 text-[#7B4D29] ${cargando ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">Actualizar</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onNuevaEvaluacion}
+              className="tap-target px-4 py-2 bg-[#3C2415] hover:bg-[#4F321F] border border-[#2B1D14] text-white rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer shadow-md"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>Nueva Evaluación</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Estados: Cargando / Error / Vacío / Lista */}
-      {cargando ? (
-        <div className="flex flex-col items-center justify-center py-16 text-[#5C4331]">
-          <Loader2 className="w-8 h-8 animate-spin text-[#B38E5D] mb-3" />
-          <p className="text-sm font-semibold">Cargando evaluaciones previas...</p>
-        </div>
-      ) : error ? (
-        <div className="p-6 rounded-2xl bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] text-center">
-          <AlertTriangle className="w-8 h-8 mx-auto mb-2 text-[#DC2626]" />
-          <p className="font-bold text-sm mb-2">{error}</p>
-          <button
-            type="button"
-            onClick={cargarHistorial}
-            className="px-4 py-2 bg-[#DC2626] text-white rounded-xl text-xs font-bold hover:bg-[#B91C1C]"
-          >
-            Reintentar
-          </button>
-        </div>
-      ) : historial.length === 0 ? (
-        <div className="p-10 rounded-2xl bg-[#FAF7F2] border border-[#DDD0BF] text-center text-[#5C4331]">
-          <FileText className="w-12 h-12 mx-auto mb-3 text-[#B38E5D]/60" />
-          <h3 className="text-base font-bold text-[#2B1D14] mb-1">Sin evaluaciones registradas</h3>
-          <p className="text-xs sm:text-sm max-w-md mx-auto mb-4">
-            Este paciente no cuenta con evaluaciones previas de la Escala Geriátrica de Maltrato en el sistema.
-          </p>
-          <button
-            type="button"
-            onClick={onVolverAlFormulario}
-            className="px-4 py-2.5 bg-[#5A3A25] text-white rounded-xl text-xs font-bold hover:bg-[#6E482F]"
-          >
-            Aplicar Primera Evaluación
-          </button>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {historial.map((item) => {
-            const esPositivo = item.maltratoDetectado;
-            return (
-              <div
-                key={item.idTest}
-                className="bg-[#FAF7F2] rounded-2xl border border-[#DDD0BF] p-4 sm:p-5 hover:border-[#8D5B36] transition-all shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4"
-              >
-                <div className="flex items-start gap-3.5">
-                  <div
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${esPositivo ? 'bg-[#FEF2F2] text-[#DC2626]' : 'bg-[#F0FDF4] text-[#15803D]'
-                      }`}
-                  >
-                    {esPositivo ? <AlertTriangle className="w-5 h-5" /> : <CheckCircle2 className="w-5 h-5" />}
-                  </div>
+      {/* 3. Contenido Principal */}
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 pb-20 w-full flex-1">
+        {/* Métricas Resumen (3 Tarjetas fijas obligatorias) */}
+        {!cargando && !error && historial.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+            <div className="bg-[#FAF7F2] rounded-xl border-2 border-[#D5C9B8] p-4 shadow-sm">
+              <span className="text-[11px] font-extrabold text-[#7B4D29] uppercase tracking-wider block">
+                Total Evaluaciones
+              </span>
+              <p className="text-3xl font-extrabold text-[#2B1D14] mt-1 tabular-nums">
+                {historial.length}
+              </p>
+              <span className="text-xs text-[#5C4331] mt-0.5 block">
+                Registros en el expediente
+              </span>
+            </div>
 
-                  <div>
-                    <div className="flex items-center gap-2 flex-wrap mb-1">
-                      <span className="text-xs font-bold text-[#5A3A25] bg-[#EDE6DC] px-2 py-0.5 rounded-md">
-                        Folio #{item.idTest}
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-xs text-[#5C4331]">
-                        <Calendar className="w-3.5 h-3.5 text-[#7B4D29]" />
-                        {item.fecha}
-                      </span>
-                      <span className="text-xs text-[#5C4331]">
-                        · Evaluador: <strong>{item.idGeriatra}</strong>
-                      </span>
-                    </div>
-
-                    <h3 className="text-base font-extrabold text-[#2B1D14]">
-                      {item.interpretacion}
-                    </h3>
-
-                    <div className="flex items-center gap-2 mt-2 flex-wrap">
-                      <span className="text-xs font-bold text-[#2B1D14]">
-                        Positivos: {item.totalPositivos} / 22
-                      </span>
-                      {item.dominiosAfectados && item.dominiosAfectados.map((d) => (
-                        <span
-                          key={d}
-                          className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA]"
-                        >
-                          {d}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0 self-end md:self-auto">
-                  <button
-                    type="button"
-                    onClick={() => abrirDetalle(item.idTest)}
-                    disabled={cargandoDetalle}
-                    className="tap-target px-4 py-2 bg-white hover:bg-[#F3ECE1] border border-[#B38E5D] text-[#3C2415] rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs active:scale-[0.98]"
-                  >
-                    <Eye className="w-4 h-4 text-[#7B4D29]" />
-                    <span>Ver Detalle Completo</span>
-                  </button>
-                </div>
+            <div className="bg-[#FAF7F2] rounded-xl border-2 border-[#D5C9B8] p-4 shadow-sm">
+              <span className="text-[11px] font-extrabold text-[#7B4D29] uppercase tracking-wider block">
+                Última Valoración
+              </span>
+              <div className="flex items-center gap-2 mt-1.5">
+                <Calendar className="w-4 h-4 text-[#7B4D29] shrink-0" aria-hidden="true" />
+                <p className="text-base sm:text-lg font-bold text-[#2B1D14]">
+                  {ultimoRegistro?.fechaCreacion || ultimoRegistro?.fecha || 'Sin registros'}
+                </p>
               </div>
-            );
-          })}
-        </div>
-      )}
+              <span className="text-xs text-[#5C4331] mt-0.5 block">
+                Fecha de aplicación más reciente
+              </span>
+            </div>
 
-      {/* Modal de Detalle Completo del Test Histórico */}
+            <div className="bg-[#FAF7F2] rounded-xl border-2 border-[#D5C9B8] p-4 shadow-sm">
+              <span className="text-[11px] font-extrabold text-[#7B4D29] uppercase tracking-wider block">
+                Diagnóstico Reciente
+              </span>
+              <div className="flex items-center gap-2 mt-1.5">
+                {ultimoDiagnosticoEsPositivo ? (
+                  <AlertCircle className="w-5 h-5 text-[#DC2626] shrink-0" />
+                ) : (
+                  <CheckCircle2 className="w-5 h-5 text-[#16A34A] shrink-0" />
+                )}
+                <span
+                  className={`px-2 py-0.5 rounded-md text-xs font-extrabold border ${
+                    ultimoDiagnosticoEsPositivo
+                      ? 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
+                      : 'bg-[#F0FDF4] text-[#166534] border-[#BBF7D0]'
+                  }`}
+                >
+                  {ultimoDiagnosticoEsPositivo ? 'Posible Maltrato' : 'Sin Sospecha'}
+                </span>
+              </div>
+              <span className="text-xs text-[#5C4331] mt-0.5 block">
+                {ultimoRegistro ? `${ultimoRegistro.totalPositivos} de 22 reactivos afirmativos` : 'Sin datos'}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* Estados: Cargando / Error / Vacío / Lista */}
+        {cargando ? (
+          <div className="flex flex-col items-center justify-center py-16 text-[#5C4331]">
+            <Loader2 className="w-8 h-8 animate-spin text-[#B38E5D] mb-3" />
+            <p className="text-sm font-semibold">Cargando evaluaciones previas...</p>
+          </div>
+        ) : error ? (
+          <div className="p-6 rounded-2xl bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] text-center">
+            <AlertCircle className="w-8 h-8 mx-auto mb-2 text-[#DC2626]" />
+            <p className="font-bold text-sm mb-2">{error}</p>
+            <button
+              type="button"
+              onClick={cargarHistorial}
+              className="px-4 py-2 bg-[#DC2626] text-white rounded-xl text-xs font-bold hover:bg-[#B91C1C] cursor-pointer"
+            >
+              Reintentar
+            </button>
+          </div>
+        ) : historial.length === 0 ? (
+          <div className="p-10 rounded-2xl bg-[#FAF7F2] border border-[#DDD0BF] text-center text-[#5C4331]">
+            <FileText className="w-12 h-12 mx-auto mb-3 text-[#B38E5D]/60" />
+            <h3 className="text-base font-bold text-[#2B1D14] mb-1">Sin evaluaciones registradas</h3>
+            <p className="text-xs sm:text-sm max-w-md mx-auto mb-4">
+              Este paciente no cuenta con evaluaciones previas de la Escala Geriátrica de Maltrato en el sistema.
+            </p>
+            <button
+              type="button"
+              onClick={onNuevaEvaluacion}
+              className="px-4 py-2.5 bg-[#5A3A25] text-white rounded-xl text-xs font-bold hover:bg-[#6E482F] cursor-pointer"
+            >
+              Aplicar Primera Evaluación
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {historial.map((item, index) => {
+              const esPositivo = item.maltratoDetectado;
+              const numeroEval = item.numeroEvaluacion ?? (historial.length - index);
+              const folioTexto = item.folio || `MALT-${String(item.idTest).padStart(4, '0')}`;
+              const fechaTexto = item.fechaCreacion || item.fecha || 'Sin fecha';
+
+              return (
+                <div
+                  key={item.idTest}
+                  className="bg-[#FAF7F2] rounded-xl border-2 border-[#DDD0BF] p-4 sm:p-5 hover:border-[#8D5B36] transition-all shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4"
+                >
+                  <div className="flex items-start gap-3.5">
+                    <div
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
+                        esPositivo
+                          ? 'bg-[#FEF2F2] border-[#FECACA] text-[#DC2626]'
+                          : 'bg-[#F0FDF4] border-[#BBF7D0] text-[#16A34A]'
+                      }`}
+                    >
+                      {esPositivo ? <AlertCircle className="w-5 h-5" /> : <CheckCircle2 className="w-5 h-5" />}
+                    </div>
+
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap mb-1">
+                        <span className="font-mono text-xs font-black px-2 py-0.5 rounded bg-[#3C2415] text-[#FAF7F2]">
+                          TEST #{numeroEval}
+                        </span>
+                        <span className="font-mono text-xs font-bold text-[#7B4D29] bg-[#EFE8DC] border border-[#DDD0BF] px-2 py-0.5 rounded">
+                          Folio: {folioTexto}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-xs text-[#5C4331]">
+                          <Calendar className="w-3.5 h-3.5 text-[#7B4D29]" />
+                          {fechaTexto}
+                        </span>
+                        <span className="text-xs text-[#5C4331]">
+                          · Evaluador: <strong>{item.idGeriatra}</strong>
+                        </span>
+                      </div>
+
+                      <h3 className="text-base font-extrabold text-[#2B1D14]">
+                        {item.interpretacion}
+                      </h3>
+
+                      <div className="flex items-center gap-2 mt-2 flex-wrap">
+                        <span className="text-xs font-bold text-[#2B1D14]">
+                          Positivos: {item.totalPositivos} / 22 reactivos
+                        </span>
+                        <span
+                          className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded border ${
+                            esPositivo
+                              ? 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
+                              : 'bg-[#F0FDF4] text-[#166534] border-[#BBF7D0]'
+                          }`}
+                        >
+                          {esPositivo ? 'Posible Maltrato' : 'Sin Sospecha'}
+                        </span>
+                        {item.dominiosAfectados &&
+                          item.dominiosAfectados.map((d) => (
+                            <span
+                              key={d}
+                              className="text-[10px] font-bold px-2 py-0.5 rounded border bg-[#EFE8DC] text-[#7B4D29] border-[#CBBCA7]"
+                            >
+                              {d}
+                            </span>
+                          ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0 self-end md:self-auto">
+                    <button
+                      type="button"
+                      onClick={() => abrirDetalle(item.idTest)}
+                      disabled={cargandoDetalle}
+                      className="tap-target px-4 py-2 bg-white hover:bg-[#F3ECE1] border-2 border-[#DDD0BF] hover:border-[#8D5B36] text-[#3C2415] rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs active:scale-[0.98]"
+                    >
+                      <Eye className="w-4 h-4 text-[#7B4D29]" />
+                      <span>Ver Detalle Completo</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </main>
+
+      {/* 4. Modal de Detalle Completo del Test Histórico (ESTRUCTURA IDÉNTICA A ResumenModal) */}
       {testSeleccionado && (
         <div
           className="fixed inset-0 z-50 bg-[#3C2415]/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
@@ -219,59 +413,89 @@ export const HistorialView: React.FC<Props> = ({
             if (e.target === e.currentTarget) setTestSeleccionado(null);
           }}
         >
-          <div className="bg-[#FAF7F2] rounded-2xl max-w-3xl w-full max-h-[92dvh] flex flex-col shadow-2xl border border-[#D5C9B8] overflow-hidden my-auto animate-fadeIn">
-            {/* Cabecera del Modal de Detalle */}
-            <div className="p-4 sm:p-5 border-b border-[#DDD3C4] bg-white flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#5A3A25] text-white flex items-center justify-center shrink-0">
-                  <FileText className="w-5 h-5 text-[#C8AD8D]" />
+          <div className="bg-[#FAF7F2] rounded-2xl max-w-2xl w-full max-h-[90dvh] flex flex-col shadow-2xl border border-[#D5C9B8] overflow-hidden my-auto animate-fadeIn">
+            {/* Cabecera del Modal */}
+            <div className="p-4 sm:p-5 border-b border-[#DDD3C4] flex items-center justify-between gap-3 bg-[#FAF7F2] sticky top-0 z-10">
+              <div className="flex items-center gap-3 min-w-0 pr-1">
+                <div
+                  className={`p-2.5 rounded-xl border flex items-center justify-center shadow-sm shrink-0 ${
+                    testSeleccionado.resultado.maltratoDetectado
+                      ? 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
+                      : 'bg-[#F0FDF4] text-[#166534] border-[#BBF7D0]'
+                  }`}
+                >
+                  {testSeleccionado.resultado.maltratoDetectado ? (
+                    <AlertCircle className="w-5 h-5 text-[#DC2626]" />
+                  ) : (
+                    <CheckCircle2 className="w-5 h-5 text-[#16A34A]" />
+                  )}
                 </div>
-                <div>
-                  <h3 id="modal-historial-titulo" className="text-base sm:text-lg font-bold text-[#2B1D14]">
-                    Detalle Clínico de Evaluación #{testSeleccionado.idTest}
+                <div className="min-w-0">
+                  <h3 id="modal-historial-titulo" className="text-base sm:text-lg font-bold text-[#2B1D14] tracking-tight leading-snug break-words">
+                    Detalle Clínico de Evaluación
                   </h3>
-                  <span className="text-xs text-[#5C4331]">
-                    Fecha: {testSeleccionado.fechaCreacion} · Paciente: {testSeleccionado.idPaciente} · Evaluador: {testSeleccionado.idGeriatra}
-                  </span>
+                  <p className="text-xs text-[#6A5648] leading-normal break-words">
+                    Valoración Geriátrica Integral · Escala Geriátrica de Maltrato (INGER · Anexo 22)
+                  </p>
                 </div>
               </div>
-
               <button
                 type="button"
                 onClick={() => setTestSeleccionado(null)}
-                className="p-1.5 text-[#7B4D29] hover:text-[#2B1D14] hover:bg-[#EDE6DC] rounded-lg transition-colors cursor-pointer"
-                aria-label="Cerrar modal"
+                aria-label="Cerrar ventana modal"
+                className="tap-target p-2 text-[#6A5648] hover:text-[#2B1D14] hover:bg-[#EDE6DC] rounded-lg cursor-pointer transition-colors flex items-center justify-center shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Contenido del Detalle Clínico */}
+            {/* Contenido Desplazable del Detalle Clínico */}
             <div className="p-4 sm:p-6 overflow-y-auto space-y-4">
-              {/* Tarjeta de Calificación Global */}
+              {/* Tarjeta de Puntuación */}
               <div
-                className={`p-4 rounded-xl border flex items-center justify-between gap-3 ${testSeleccionado.resultado.maltratoDetectado
-                  ? 'bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]'
-                  : 'bg-[#F0FDF4] border-[#BBF7D0] text-[#166534]'
-                  }`}
+                className={`p-4 sm:p-5 rounded-xl border-2 shadow-sm ${
+                  testSeleccionado.resultado.maltratoDetectado
+                    ? 'bg-[#FEF2F2]/70 border-[#FECACA]'
+                    : 'bg-[#F0FDF4]/70 border-[#BBF7D0]'
+                }`}
               >
-                <div>
-                  <span className="text-xs font-bold uppercase tracking-wider block">Diagnóstico</span>
-                  <strong className="text-base sm:text-lg block">{testSeleccionado.interpretacion}</strong>
-                  <span className="text-xs font-semibold">{testSeleccionado.resultado.totalPositivos} reactivos positivos de 22</span>
-                </div>
-                <div className="text-right bg-white/70 px-3 py-1.5 rounded-lg border border-current">
-                  <span className="text-[10px] font-bold block">Puntaje</span>
-                  <span className="text-xl font-black">{testSeleccionado.resultado.totalPositivos} / 22</span>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#7B4D29]">
+                      Total de Reactivos Afirmativos
+                    </span>
+                    <div className="flex items-baseline gap-2 mt-0.5">
+                      <span className="text-3xl sm:text-4xl font-extrabold text-[#2B1D14] tabular-nums">
+                        {testSeleccionado.resultado.totalPositivos}
+                      </span>
+                      <span className="text-sm font-semibold text-[#5C4331]">
+                        / 22 reactivos
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span
+                      className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold border shadow-2xs ${
+                        testSeleccionado.resultado.maltratoDetectado
+                          ? 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
+                          : 'bg-[#F0FDF4] text-[#166534] border-[#BBF7D0]'
+                      }`}
+                    >
+                      {testSeleccionado.resultado.maltratoDetectado
+                        ? 'Posible Maltrato'
+                        : 'Sin Sospecha de Maltrato'}
+                    </span>
+                  </div>
                 </div>
               </div>
 
-              {/* Lista Detallada de los 22 Reactivos */}
-              <div>
-                <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#7B4D29] mb-2.5">
-                  Respuestas de los 22 Reactivos
-                </h4>
-                <div className="space-y-2">
+              {/* Desglose de Reactivos Valorados */}
+              <div className="bg-white p-4 rounded-xl border-2 border-[#DDD0BF] shadow-xs">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#7B4D29] block mb-2.5">
+                  Respuestas a los 22 Reactivos
+                </span>
+                <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
                   {TODAS_LAS_PREGUNTAS.map((p) => {
                     const valor = testSeleccionado.respuestas[p.id] ?? 0;
                     const detalle = testSeleccionado.detallesAfectaciones?.[p.id];
@@ -280,40 +504,49 @@ export const HistorialView: React.FC<Props> = ({
                     return (
                       <div
                         key={p.id}
-                        className={`p-3 rounded-xl border text-xs ${esSi
-                          ? 'bg-[#FEF2F2]/60 border-[#FECACA]'
-                          : 'bg-white border-[#DDD0BF]'
-                          }`}
+                        className="p-2.5 rounded-lg bg-[#FAF7F2] border border-[#DDD0BF] text-xs"
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <span className="font-bold text-[#2B1D14]">
+                          <span className="font-semibold text-[#2B1D14]">
                             {p.numero}. {p.enunciado}
                           </span>
                           <span
-                            className={`font-black uppercase px-2 py-0.5 rounded shrink-0 ${esSi ? 'bg-[#DC2626] text-white' : 'bg-[#5A3A25] text-white'
-                              }`}
+                            className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded border shrink-0 ${
+                              esSi
+                                ? 'bg-[#5A3A25] text-[#FAF7F2] border-[#C8AD8D]'
+                                : 'bg-[#EFE8DC] text-[#7B4D29] border-[#CBBCA7]'
+                            }`}
                           >
-                            {esSi ? '1. Sí' : '0. No'}
+                            {esSi ? '1 pt (Sí)' : '0 pts (No)'}
                           </span>
                         </div>
 
-                        {/* Desglose B, C, D, E si fue Sí */}
                         {esSi && detalle && (
-                          <div className="mt-2 pt-2 border-t border-[#FECACA] grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] text-[#5C4331]">
+                          <div className="mt-2 pt-2 border-t border-[#DDD0BF] grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] text-[#5C4331]">
                             <div>
-                              <span className="font-bold block text-[#2B1D14]">B. Frecuencia:</span>
-                              <span>{detalle.frecuencia === 1 ? 'Una vez' : detalle.frecuencia === 2 ? 'Pocas veces' : detalle.frecuencia === 3 ? 'Muchas veces' : 'No respondió'}</span>
+                              <span className="font-bold block text-[#2B1D14]">Frecuencia:</span>
+                              <span>
+                                {detalle.frecuencia === 1
+                                  ? 'Una vez'
+                                  : detalle.frecuencia === 2
+                                  ? 'Pocas veces'
+                                  : detalle.frecuencia === 3
+                                  ? 'Muchas veces'
+                                  : 'No respondió'}
+                              </span>
                             </div>
                             <div>
-                              <span className="font-bold block text-[#2B1D14]">C. Temporalidad:</span>
-                              <span>{detalle.anios === 98 ? 'No recuerda' : `${detalle.anios} año(s)`}</span>
+                              <span className="font-bold block text-[#2B1D14]">Años:</span>
+                              <span>
+                                {detalle.anios === 98 ? 'No recuerda' : `${detalle.anios} año(s)`}
+                              </span>
                             </div>
                             <div>
-                              <span className="font-bold block text-[#2B1D14]">D. Parentesco:</span>
+                              <span className="font-bold block text-[#2B1D14]">Parentesco:</span>
                               <span>{detalle.parentesco || 'No especificado'}</span>
                             </div>
                             <div>
-                              <span className="font-bold block text-[#2B1D14]">E. Sexo agresor:</span>
+                              <span className="font-bold block text-[#2B1D14]">Sexo agresor:</span>
                               <span>{detalle.sexoAgresor || 'No especificado'}</span>
                             </div>
                           </div>
@@ -323,25 +556,59 @@ export const HistorialView: React.FC<Props> = ({
                   })}
                 </div>
               </div>
+
+              {/* Observaciones registradas */}
+              {testSeleccionado.observaciones && (
+                <div className="bg-[#FAF7F2] p-4 rounded-xl border border-[#DDD0BF] text-xs text-[#5C4331]">
+                  <span className="font-bold text-[#2B1D14] block mb-1">
+                    Observaciones registradas en consulta:
+                  </span>
+                  <p className="italic">{testSeleccionado.observaciones}</p>
+                </div>
+              )}
+
+              {/* Metadatos Clínicos (4 Columnas normalizadas) */}
+              <div className="p-3 bg-[#FAF7F2] rounded-xl border border-[#DDD0BF] text-xs text-[#5C4331] grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-[#8C7A6B] block">Paciente</span>
+                  <span className="font-bold text-[#2B1D14]">{testSeleccionado.idPaciente}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-[#8C7A6B] block">Evaluador</span>
+                  <span className="font-bold text-[#2B1D14]">{testSeleccionado.idGeriatra}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-[#8C7A6B] block">Evaluación</span>
+                  <span className="font-bold text-[#2B1D14]">
+                    Test #{testSeleccionado.numeroEvaluacion ?? testSeleccionado.idTest}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-[#8C7A6B] block">Folio Clínico</span>
+                  <span className="font-mono font-bold text-[#2B1D14]">
+                    {testSeleccionado.folio || `MALT-${String(testSeleccionado.idTest).padStart(4, '0')}`}
+                  </span>
+                </div>
+              </div>
             </div>
 
             {/* Pie del Modal */}
-            <div className="p-4 border-t border-[#DDD3C4] bg-white flex items-center justify-between shrink-0">
+            <div className="p-4 sm:p-5 border-t border-[#DDD3C4] bg-[#FAF7F2] flex items-center justify-between flex-wrap gap-2.5">
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="tap-target px-3.5 py-2 bg-[#FAF7F2] hover:bg-[#F3ECE1] border border-[#B38E5D] text-[#3C2415] rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                className="tap-target px-3.5 py-2 rounded-lg border-2 border-[#DDD0BF] bg-white hover:bg-[#F3ECE1] text-[#2B1D14] text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs active:scale-[0.98]"
               >
                 <Printer className="w-4 h-4 text-[#7B4D29]" />
-                <span>Imprimir Detalle</span>
+                <span>Imprimir Resumen</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setTestSeleccionado(null)}
-                className="px-4 py-2 bg-[#5A3A25] text-white rounded-xl text-xs font-bold hover:bg-[#6E482F]"
+                className="tap-target px-5 py-2 bg-[#3C2415] hover:bg-[#4F321F] border border-[#2B1D14] text-white rounded-lg text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer shadow-md"
               >
-                Cerrar
+                <span>Cerrar</span>
               </button>
             </div>
           </div>
@@ -350,4 +617,3 @@ export const HistorialView: React.FC<Props> = ({
     </div>
   );
 };
-

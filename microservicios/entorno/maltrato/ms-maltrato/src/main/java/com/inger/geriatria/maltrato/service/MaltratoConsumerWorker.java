@@ -3,6 +3,7 @@ package com.inger.geriatria.maltrato.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.inger.geriatria.maltrato.dto.request.TestRequestDTO;
 import com.inger.geriatria.maltrato.entity.InboxEventEntity;
+import com.inger.geriatria.maltrato.entity.TestMaltratoEntity;
 import com.inger.geriatria.maltrato.repository.InboxEventRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -53,13 +54,16 @@ public class MaltratoConsumerWorker {
             inboxEventRepository.save(inbox);
 
             TestRequestDTO payload = objectMapper.readValue(inbox.getPayload(), TestRequestDTO.class);
-            Long idTest = maltratoService.guardarDesdeWorker(payload, idGeriatra != null ? idGeriatra : inbox.getIdUsuario());
+            TestMaltratoEntity guardado = maltratoService.guardarDesdeWorker(payload, idGeriatra != null ? idGeriatra : inbox.getIdUsuario());
 
-            inbox.setIdTest(idTest);
+            inbox.setIdTest(guardado.getIdTest());
+            inbox.setFolio(guardado.getFolio());
+            inbox.setNumeroEvaluacion(guardado.getNumeroEvaluacion());
             inbox.setEstado("done");
             inbox.setError(null);
             inboxEventRepository.save(inbox);
-            log.info("Operacion {} completada exitosamente, test registrado idTest={}", idOperacion, idTest);
+            log.info("Operacion {} completada exitosamente, test registrado idTest={}, folio={}, eval={}",
+                    idOperacion, guardado.getIdTest(), guardado.getFolio(), guardado.getNumeroEvaluacion());
         } catch (Exception e) {
             log.error("Error al procesar operacion {}: {}", idOperacion, e.getMessage(), e);
             inbox.setEstado("failed");

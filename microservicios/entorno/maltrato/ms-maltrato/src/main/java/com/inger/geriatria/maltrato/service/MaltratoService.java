@@ -123,10 +123,12 @@ public class MaltratoService {
                 .map(inbox -> {
                     validarAccesoOperacion(inbox, callerSubject, callerPaciente);
                     return new TrackResponseDTO(
-                            inbox.getIdOperacion(),
                             inbox.getEstado(),
+                            inbox.getError(),
+                            inbox.getIdOperacion(),
                             inbox.getIdTest(),
-                            inbox.getError()
+                            inbox.getFolio(),
+                            inbox.getNumeroEvaluacion()
                     );
                 });
     }
@@ -194,12 +196,20 @@ public class MaltratoService {
                     calc.recomendaciones()
             );
 
+            String folio = t.getFolio() != null ? t.getFolio() : String.format("MALT-%04d", t.getIdTest());
+            int numEval = t.getNumeroEvaluacion() != null ? t.getNumeroEvaluacion() : 1;
+
             return new TestDetalleResponseDTO(
                     t.getIdTest(),
+                    folio,
+                    numEval,
                     t.getTipoTest(),
                     t.getUidPaciente(),
                     t.getIdGeriatra(),
                     t.getFechaCreacion(),
+                    t.getTotalPositivos(),
+                    t.getTotalPositivos(),
+                    t.getCategoria(),
                     resDetalle,
                     t.getInterpretacion(),
                     t.getDescripcion(),
@@ -229,15 +239,21 @@ public class MaltratoService {
                     if (t.isMaltratoEconomico()) doms.add("Maltrato Económico / Financiero");
                     if (t.isMaltratoSexual()) doms.add("Maltrato Sexual");
 
+                    String folio = t.getFolio() != null ? t.getFolio() : String.format("MALT-%04d", t.getIdTest());
+                    int numEval = t.getNumeroEvaluacion() != null ? t.getNumeroEvaluacion() : 1;
+
                     return new HistorialItemDTO(
                             t.getIdTest(),
+                            folio,
+                            numEval,
+                            t.getUidPaciente(),
+                            t.getIdGeriatra(),
                             t.getFechaCreacion(),
                             t.getTotalPositivos(),
                             t.isMaltratoDetectado(),
                             t.getCategoria(),
                             t.getInterpretacion(),
-                            doms,
-                            t.getIdGeriatra()
+                            doms
                     );
                 })
                 .toList();
@@ -260,15 +276,21 @@ public class MaltratoService {
                     if (t.isMaltratoEconomico()) doms.add("Maltrato Económico / Financiero");
                     if (t.isMaltratoSexual()) doms.add("Maltrato Sexual");
 
+                    String folio = t.getFolio() != null ? t.getFolio() : String.format("MALT-%04d", t.getIdTest());
+                    int numEval = t.getNumeroEvaluacion() != null ? t.getNumeroEvaluacion() : 1;
+
                     return new HistorialItemDTO(
                             t.getIdTest(),
+                            folio,
+                            numEval,
+                            t.getUidPaciente(),
+                            t.getIdGeriatra(),
                             t.getFechaCreacion(),
                             t.getTotalPositivos(),
                             t.isMaltratoDetectado(),
                             t.getCategoria(),
                             t.getInterpretacion(),
-                            doms,
-                            t.getIdGeriatra()
+                            doms
                     );
                 })
                 .orElse(null);
@@ -285,7 +307,7 @@ public class MaltratoService {
     }
 
     @Transactional
-    public Long guardarDesdeWorker(TestRequestDTO payload, String idGeriatra) {
+    public TestMaltratoEntity guardarDesdeWorker(TestRequestDTO payload, String idGeriatra) {
         MaltratoValidator.validarRespuestas(payload.respuestas());
 
         PacienteEntity paciente = pacienteRepository.findByUidPaciente(payload.idPaciente())
@@ -313,12 +335,16 @@ public class MaltratoService {
             } catch (Exception ignored) {}
         }
 
+        int numeroEvaluacion = testMaltratoRepository.findMaxNumeroEvaluacionByUidPaciente(payload.idPaciente())
+                .orElse(0) + 1;
+
         TestMaltratoEntity entity = TestMaltratoEntity.builder()
                 .tipoTest("MALTRATO_GERIATRICO")
                 .paciente(paciente)
                 .uidPaciente(payload.idPaciente())
                 .idGeriatra(idGeriatra != null && !idGeriatra.isBlank() ? idGeriatra : "G-010")
                 .fechaCreacion(payload.fecha() != null ? payload.fecha() : LocalDate.now())
+                .numeroEvaluacion(numeroEvaluacion)
                 .totalPositivos(calc.totalPositivos())
                 .maltratoDetectado(calc.maltratoDetectado())
                 .maltratoFisico(calc.maltratoFisico())
@@ -335,8 +361,10 @@ public class MaltratoService {
                 .notasRespuestas(notasJson)
                 .build();
 
-        TestMaltratoEntity guardado = testMaltratoRepository.save(entity);
-        return guardado.getIdTest();
+        TestMaltratoEntity guardado = testMaltratoRepository.saveAndFlush(entity);
+        String folio = String.format("MALT-%04d", guardado.getIdTest());
+        guardado.setFolio(folio);
+        return testMaltratoRepository.save(guardado);
     }
 
     private Map<String, AfectacionDetalleDTO> parsearDetallesJson(String json) {

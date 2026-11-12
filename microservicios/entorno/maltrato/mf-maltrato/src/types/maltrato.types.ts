@@ -33,29 +33,42 @@ export interface OperationResponse {
 }
 
 export interface TrackResponse {
-  operationId: string;
+  operationId?: string;
+  idOperacion?: string;
   estado: 'received' | 'processing' | 'done' | 'failed';
   idTest?: number;
+  folio?: string;
+  numeroEvaluacion?: number;
   error?: string;
 }
 
 export interface HistorialItem {
   idTest: number;
-  fecha: string;
+  folio?: string;
+  numeroEvaluacion?: number;
+  idPaciente?: string;
+  idGeriatra: string;
+  fechaCreacion?: string;
+  fecha?: string;
   totalPositivos: number;
+  puntuacionTotal?: number;
   maltratoDetectado: boolean;
   categoria: string;
+  nivelRiesgo?: string;
   interpretacion: string;
   dominiosAfectados: string[];
-  idGeriatra: string;
 }
 
 export interface TestDetalleResponse {
   idTest: number;
+  folio?: string;
+  numeroEvaluacion?: number;
   tipoTest: string;
   idPaciente: string;
   idGeriatra: string;
   fechaCreacion: string;
+  puntuacionTotal?: number;
+  nivelRiesgo?: string;
   resultado: ResultadoDetalle;
   interpretacion: string;
   descripcion: string;
@@ -96,5 +109,16 @@ export interface PacienteInfo {
   totalEvaluaciones: number;
   ultimaEvaluacion?: HistorialItem | null;
   historialReciente?: HistorialItem[];
+}
+
+export interface PacienteMockData {
+  id: string;
+  nombres: string;
+  apellidoPaterno: string;
+  apellidoMaterno?: string;
+  edad: number;
+  peso?: number;
+  estatura?: number;
+  updatedAt?: string;
 }
 

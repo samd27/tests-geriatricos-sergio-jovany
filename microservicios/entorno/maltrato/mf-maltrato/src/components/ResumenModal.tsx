@@ -2,65 +2,79 @@ import React from 'react';
 import { PreviewResponse } from '../types/maltrato.types';
 import {
   CheckCircle2,
-  AlertTriangle,
+  AlertCircle,
   X,
   Printer,
   History,
-  ShieldAlert,
-  ShieldCheck,
-  HeartHandshake,
 } from 'lucide-react';
 
-interface ResumenModalProps {
+export interface ResumenModalProps {
   analisis: PreviewResponse;
+  tituloModal?: string;
+  subtituloModal?: string;
+  idOperacion?: string;
+  idTest?: number | null;
+  folio?: string;
+  numeroEvaluacion?: number;
   idPaciente: string;
   idGeriatra: string;
-  idTest?: number | null;
-  onClose?: () => void;
-  onCerrar?: () => void;
+  maxPuntos?: number;
+  observaciones?: string;
+  onCerrar: () => void;
   onVerHistorial?: () => void;
+  onNueva?: () => void;
 }
 
 export const ResumenModal: React.FC<ResumenModalProps> = ({
   analisis,
+  tituloModal = 'Resultado Clínico de Evaluación',
+  subtituloModal = 'Valoración Geriátrica Integral · Escala Geriátrica de Maltrato (INGER · Anexo 22)',
+  idTest,
+  folio,
+  numeroEvaluacion,
   idPaciente,
   idGeriatra,
-  idTest,
-  onClose,
+  maxPuntos = 22,
+  observaciones,
   onCerrar,
   onVerHistorial,
 }) => {
-  const { resultado, interpretacion, descripcion } = analisis;
+  const { resultado } = analisis;
   const esPositivo = resultado.maltratoDetectado;
-
-  const handleCerrar = () => {
-    if (onClose) onClose();
-    if (onCerrar) onCerrar();
-  };
 
   const estilo = esPositivo
     ? {
-      icon: AlertTriangle,
-      containerCls: 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]',
-      iconCls: 'text-[#DC2626]',
-      badgeBg: 'bg-[#DC2626] text-white',
-      titulo: 'Presencia de Probable Maltrato',
-    }
+        icon: AlertCircle,
+        containerCls: 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]',
+        iconCls: 'text-[#DC2626]',
+        cardBg: 'bg-[#FEF2F2]/70 border-[#FECACA]',
+        labelColor: 'text-[#991B1B]',
+        badgeTexto: 'Posible Maltrato',
+      }
     : {
-      icon: CheckCircle2,
-      containerCls: 'bg-[#F0FDF4] text-[#166534] border-[#BBF7D0]',
-      iconCls: 'text-[#15803D]',
-      badgeBg: 'bg-[#15803D] text-white',
-      titulo: 'Ausencia de Sospecha de Maltrato',
-    };
+        icon: CheckCircle2,
+        containerCls: 'bg-[#F0FDF4] text-[#166534] border-[#BBF7D0]',
+        iconCls: 'text-[#16A34A]',
+        cardBg: 'bg-[#F0FDF4]/70 border-[#BBF7D0]',
+        labelColor: 'text-[#166534]',
+        badgeTexto: 'Sin Sospecha de Maltrato',
+      };
 
   const IconoAlerta = estilo.icon;
 
   const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (e.target === e.currentTarget) {
-      handleCerrar();
+      onCerrar();
     }
   };
+
+  const dominios = [
+    { clave: 'fisico', label: '1. Maltrato Físico (Ítems 1-5)', detectado: resultado.maltratoFisico },
+    { clave: 'psicologico', label: '2. Maltrato Psicológico (Ítems 6-11)', detectado: resultado.maltratoPsicologico },
+    { clave: 'negligencia', label: '3. Negligencia (Ítems 12-15)', detectado: resultado.maltratoNegligencia },
+    { clave: 'economico', label: '4. Maltrato Económico (Ítems 16-20)', detectado: resultado.maltratoEconomico },
+    { clave: 'sexual', label: '5. Maltrato Sexual (Ítems 21-22)', detectado: resultado.maltratoSexual },
+  ];
 
   return (
     <div
@@ -71,137 +85,130 @@ export const ResumenModal: React.FC<ResumenModalProps> = ({
       onClick={handleBackdropClick}
     >
       <div className="bg-[#FAF7F2] rounded-2xl max-w-2xl w-full max-h-[90dvh] flex flex-col shadow-2xl border border-[#D5C9B8] overflow-hidden my-auto animate-fadeIn">
-        {/* Cabecera del Modal */}
-        <div className="p-4 sm:p-5 border-b border-[#DDD3C4] flex items-center justify-between bg-white shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#5A3A25] text-white flex items-center justify-center shrink-0">
-              {esPositivo ? <ShieldAlert className="w-5 h-5 text-[#FCA5A5]" /> : <ShieldCheck className="w-5 h-5 text-[#86EFAC]" />}
+        {/* 1. Cabecera Contextual Dinámica */}
+        <div className="p-4 sm:p-5 border-b border-[#DDD3C4] flex items-center justify-between gap-3 bg-[#FAF7F2] sticky top-0 z-10">
+          <div className="flex items-center gap-3 min-w-0 pr-1">
+            <div
+              className={`p-2.5 rounded-xl border flex items-center justify-center shadow-sm shrink-0 ${estilo.containerCls}`}
+            >
+              <IconoAlerta className={`w-5 h-5 ${estilo.iconCls}`} aria-hidden="true" />
             </div>
-            <div>
-              <h2 id="modal-titulo" className="text-base sm:text-lg font-extrabold text-[#2B1D14]">
-                Reporte de Evaluación Geriátrica de Maltrato
-              </h2>
-              <span className="text-xs text-[#7B4D29] font-medium">
-                Paciente: <strong>{idPaciente}</strong> · Evaluador: <strong>{idGeriatra}</strong> {idTest ? `· Folio #${idTest}` : ''}
-              </span>
+            <div className="min-w-0">
+              <h3 id="modal-titulo" className="text-base sm:text-lg font-bold text-[#2B1D14] tracking-tight leading-snug break-words">
+                {tituloModal}
+              </h3>
+              <p className="text-xs text-[#6A5648] leading-normal break-words">
+                {subtituloModal}
+              </p>
             </div>
           </div>
           <button
             type="button"
-            onClick={handleCerrar}
-            className="p-1.5 text-[#7B4D29] hover:text-[#2B1D14] hover:bg-[#EDE6DC] rounded-lg transition-colors cursor-pointer"
-            aria-label="Cerrar reporte"
+            onClick={onCerrar}
+            aria-label="Cerrar ventana modal"
+            className="tap-target p-2 text-[#6A5648] hover:text-[#2B1D14] hover:bg-[#EDE6DC] rounded-lg cursor-pointer transition-colors flex items-center justify-center shrink-0"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Cuerpo Desplazable del Reporte */}
+        {/* 2. Contenido con Scroll */}
         <div className="p-4 sm:p-6 overflow-y-auto space-y-4">
-          {/* Tarjeta de Diagnóstico / Puntuación */}
-          <div className={`p-4 sm:p-5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${estilo.containerCls}`}>
-            <div className="flex items-start gap-3">
-              <IconoAlerta className={`w-8 h-8 shrink-0 mt-0.5 ${estilo.iconCls}`} />
+          {/* Tarjeta Principal de Puntaje (REGLA: Mostrar la puntuación UNA SOLA VEZ aquí) */}
+          <div className={`p-4 sm:p-5 rounded-xl border-2 ${estilo.cardBg} shadow-sm`}>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider block">
-                  {esPositivo ? 'Alerta Clínica INGER' : 'Tamizaje Negativo'}
+                <span className="text-xs font-bold uppercase tracking-wider text-[#7B4D29]">
+                  Total de Reactivos Afirmativos
                 </span>
-                <strong className="text-lg sm:text-xl font-extrabold block">
-                  {interpretacion}
-                </strong>
-                <span className="text-xs font-semibold opacity-90 mt-0.5 block">
-                  {resultado.totalPositivos} de 22 reactivos afirmativos
-                </span>
-              </div>
-            </div>
-
-            <div className="text-right sm:text-center self-end sm:self-auto bg-white/70 px-4 py-2 rounded-xl border border-current">
-              <span className="text-[10px] font-bold uppercase block tracking-wider">Total Positivos</span>
-              <span className="text-2xl font-black">{resultado.totalPositivos} <span className="text-sm font-semibold text-gray-500">/ 22</span></span>
-            </div>
-          </div>
-
-          {/* Desglose por Dominios Clínicos */}
-          <div>
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#7B4D29] mb-2.5">
-              Estado por Dominios de Maltrato
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div className={`p-3 rounded-xl border flex items-center justify-between ${resultado.maltratoFisico ? 'bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]' : 'bg-[#F0FDF4] border-[#BBF7D0] text-[#166534]'}`}>
-                <span className="text-xs font-bold">1. Maltrato Físico (Ítems 1-5)</span>
-                <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md ${resultado.maltratoFisico ? 'bg-[#DC2626] text-white' : 'bg-[#15803D] text-white'}`}>
-                  {resultado.maltratoFisico ? 'Detectado' : 'Sin reporte'}
-                </span>
+                <div className="flex items-baseline gap-2 mt-0.5">
+                  <span className="text-3xl sm:text-4xl font-extrabold text-[#2B1D14] tabular-nums">
+                    {resultado.totalPositivos}
+                  </span>
+                  <span className="text-sm font-semibold text-[#5C4331]">
+                    / {maxPuntos} reactivos
+                  </span>
+                </div>
               </div>
 
-              <div className={`p-3 rounded-xl border flex items-center justify-between ${resultado.maltratoPsicologico ? 'bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]' : 'bg-[#F0FDF4] border-[#BBF7D0] text-[#166534]'}`}>
-                <span className="text-xs font-bold">2. Maltrato Psicológico (Ítems 6-11)</span>
-                <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md ${resultado.maltratoPsicologico ? 'bg-[#DC2626] text-white' : 'bg-[#15803D] text-white'}`}>
-                  {resultado.maltratoPsicologico ? 'Detectado' : 'Sin reporte'}
-                </span>
-              </div>
-
-              <div className={`p-3 rounded-xl border flex items-center justify-between ${resultado.maltratoNegligencia ? 'bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]' : 'bg-[#F0FDF4] border-[#BBF7D0] text-[#166534]'}`}>
-                <span className="text-xs font-bold">3. Negligencia (Ítems 12-15)</span>
-                <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md ${resultado.maltratoNegligencia ? 'bg-[#DC2626] text-white' : 'bg-[#15803D] text-white'}`}>
-                  {resultado.maltratoNegligencia ? 'Detectado' : 'Sin reporte'}
-                </span>
-              </div>
-
-              <div className={`p-3 rounded-xl border flex items-center justify-between ${resultado.maltratoEconomico ? 'bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]' : 'bg-[#F0FDF4] border-[#BBF7D0] text-[#166534]'}`}>
-                <span className="text-xs font-bold">4. Económico / Financiero (Ítems 16-20)</span>
-                <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md ${resultado.maltratoEconomico ? 'bg-[#DC2626] text-white' : 'bg-[#15803D] text-white'}`}>
-                  {resultado.maltratoEconomico ? 'Detectado' : 'Sin reporte'}
-                </span>
-              </div>
-
-              <div className={`p-3 rounded-xl border flex items-center justify-between sm:col-span-2 ${resultado.maltratoSexual ? 'bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]' : 'bg-[#F0FDF4] border-[#BBF7D0] text-[#166534]'}`}>
-                <span className="text-xs font-bold">5. Maltrato Sexual (Ítems 21-22)</span>
-                <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md ${resultado.maltratoSexual ? 'bg-[#DC2626] text-white' : 'bg-[#15803D] text-white'}`}>
-                  {resultado.maltratoSexual ? 'Detectado' : 'Sin reporte'}
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold border shadow-2xs ${estilo.containerCls}`}>
+                  {estilo.badgeTexto}
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Interpretación Clínica Detallada */}
-          <div className="bg-white p-4 rounded-xl border border-[#DDD0BF]">
-            <h3 className="text-xs font-bold text-[#7B4D29] uppercase tracking-wider mb-1">
-              Descripción e Interpretación Clínica
-            </h3>
-            <p className="text-xs sm:text-sm text-[#2B1D14] leading-relaxed">
-              {descripcion}
-            </p>
+          {/* Desglose por Dominios con Paleta Sobria Institucional */}
+          <div className="bg-white p-4 rounded-xl border-2 border-[#DDD0BF] shadow-xs">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#7B4D29] block mb-2.5">
+              Estado por Dominios Evaluados
+            </span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {dominios.map((dom) => (
+                <div
+                  key={dom.clave}
+                  className="flex items-center justify-between p-2 rounded-lg bg-[#FAF7F2] border border-[#DDD0BF] text-xs"
+                >
+                  <span className="font-semibold text-[#2B1D14] truncate pr-2">
+                    {dom.label}
+                  </span>
+                  <span
+                    className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded border shrink-0 ${
+                      dom.detectado
+                        ? 'bg-[#5A3A25] text-[#FAF7F2] border-[#C8AD8D]'
+                        : 'bg-[#EFE8DC] text-[#7B4D29] border-[#CBBCA7]'
+                    }`}
+                  >
+                    {dom.detectado ? 'Sospecha' : 'Sin sospecha'}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
 
-          {/* Recomendaciones Institucionales */}
-          {resultado.recomendaciones && resultado.recomendaciones.length > 0 && (
-            <div className="bg-[#FAF7F2] p-4 rounded-xl border border-[#DDD0BF]">
-              <div className="flex items-center gap-1.5 mb-2 text-xs font-bold text-[#5A3A25] uppercase tracking-wider">
-                <HeartHandshake className="w-4 h-4 text-[#7B4D29]" />
-                <span>Pautas de Actuación y Derivación Interdisciplinaria</span>
-              </div>
-              <ul className="space-y-1.5">
-                {resultado.recomendaciones.map((rec, i) => (
-                  <li key={i} className="text-xs text-[#2B1D14] flex items-start gap-2">
-                    <span className="text-[#B38E5D] font-bold">•</span>
-                    <span>{rec}</span>
-                  </li>
-                ))}
-              </ul>
+          {/* Observaciones Generales Registradas en Consulta (si existen) */}
+          {observaciones && observaciones.trim().length > 0 && (
+            <div className="bg-[#FAF7F2] p-4 rounded-xl border border-[#DDD0BF] text-xs text-[#5C4331]">
+              <span className="font-bold text-[#2B1D14] block mb-1">Observaciones registradas en consulta:</span>
+              <p className="italic">{observaciones}</p>
             </div>
           )}
+
+          {/* 3. Metadatos Clínicos (4 Columnas normalizadas) */}
+          <div className="p-3 bg-[#FAF7F2] rounded-xl border border-[#DDD0BF] text-xs text-[#5C4331] grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div>
+              <span className="text-[10px] uppercase font-bold text-[#8C7A6B] block">Paciente</span>
+              <span className="font-bold text-[#2B1D14]">{idPaciente}</span>
+            </div>
+            <div>
+              <span className="text-[10px] uppercase font-bold text-[#8C7A6B] block">Evaluador</span>
+              <span className="font-bold text-[#2B1D14]">{idGeriatra}</span>
+            </div>
+            <div>
+              <span className="text-[10px] uppercase font-bold text-[#8C7A6B] block">Evaluación</span>
+              <span className="font-bold text-[#2B1D14]">
+                Test #{numeroEvaluacion ?? idTest ?? '1'}
+              </span>
+            </div>
+            <div>
+              <span className="text-[10px] uppercase font-bold text-[#8C7A6B] block">Folio Clínico</span>
+              <span className="font-mono font-bold text-[#2B1D14]">
+                {folio || (idTest ? `MALT-${String(idTest).padStart(4, '0')}` : 'Asignando...')}
+              </span>
+            </div>
+          </div>
         </div>
 
-        {/* Botonera Inferior de Acciones */}
-        <div className="p-4 sm:p-5 border-t border-[#DDD3C4] bg-white flex items-center justify-between gap-2.5 flex-wrap shrink-0">
+        {/* 4. Pie de Acciones */}
+        <div className="p-4 sm:p-5 border-t border-[#DDD3C4] bg-[#FAF7F2] flex items-center justify-between flex-wrap gap-2.5">
           <button
             type="button"
             onClick={() => window.print()}
-            className="tap-target px-3.5 py-2 bg-[#FAF7F2] hover:bg-[#F3ECE1] border border-[#B38E5D] text-[#3C2415] rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs active:scale-[0.98]"
+            className="tap-target px-3.5 py-2 rounded-lg border-2 border-[#DDD0BF] bg-white hover:bg-[#F3ECE1] text-[#2B1D14] text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs active:scale-[0.98]"
           >
             <Printer className="w-4 h-4 text-[#7B4D29]" />
-            <span>Imprimir Reporte</span>
+            <span>Imprimir Resumen</span>
           </button>
 
           <div className="flex items-center gap-2">
@@ -209,19 +216,19 @@ export const ResumenModal: React.FC<ResumenModalProps> = ({
               <button
                 type="button"
                 onClick={onVerHistorial}
-                className="tap-target px-3.5 py-2 bg-[#FAF7F2] hover:bg-[#F3ECE1] border border-[#DDD0BF] text-[#2B1D14] rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+                className="tap-target px-3.5 py-2 bg-[#FAF7F2] hover:bg-[#F3ECE1] border-2 border-[#DDD0BF] text-[#3C2415] rounded-lg text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer shadow-xs"
               >
                 <History className="w-4 h-4 text-[#7B4D29]" />
-                <span>Ver Historial</span>
+                <span>Ver en Historial</span>
               </button>
             )}
 
             <button
               type="button"
-              onClick={handleCerrar}
-              className="tap-target px-4 py-2 bg-[#5A3A25] hover:bg-[#6E482F] text-white rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer shadow-sm active:scale-[0.98]"
+              onClick={onCerrar}
+              className="tap-target px-5 py-2 bg-[#3C2415] hover:bg-[#4F321F] border border-[#2B1D14] text-white rounded-lg text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer shadow-md"
             >
-              Aceptar
+              <span>Aceptar</span>
             </button>
           </div>
         </div>
@@ -229,4 +236,3 @@ export const ResumenModal: React.FC<ResumenModalProps> = ({
     </div>
   );
 };
-

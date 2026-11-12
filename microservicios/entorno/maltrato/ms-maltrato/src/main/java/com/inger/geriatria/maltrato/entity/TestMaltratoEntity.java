@@ -8,6 +8,8 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "test_maltrato", indexes = {
+        @Index(name = "uq_test_maltrato_folio", columnList = "folio", unique = true),
+        @Index(name = "idx_maltrato_paciente_eval", columnList = "uid_paciente, numero_evaluacion"),
         @Index(name = "idx_paciente_local_fecha", columnList = "id_paciente_local, fecha_creacion DESC"),
         @Index(name = "idx_uid_paciente_fecha", columnList = "uid_paciente, fecha_creacion DESC"),
         @Index(name = "idx_id_geriatra", columnList = "id_geriatra")
@@ -23,6 +25,13 @@ public class TestMaltratoEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_test")
     private Long idTest;
+
+    @Column(name = "folio", length = 32, unique = true)
+    private String folio;
+
+    @Column(name = "numero_evaluacion", nullable = false)
+    @Builder.Default
+    private Integer numeroEvaluacion = 1;
 
     @Column(name = "tipo_test", length = 30, nullable = false)
     @Builder.Default
