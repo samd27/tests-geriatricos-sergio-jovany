@@ -187,7 +187,7 @@ export const CATALOGO_PREGUNTAS_OARS: PreguntaOarsConfig[] = [
     numero: 13,
     codigo: 'CONVIVENCIA_APOYO',
     titulo: '13. ¿Cómo considera la convivencia y apoyo de familiares y amigos?',
-    instruccion: '⭐ PREGUNTA CLAVE PARA DETERMINAR LA CATEGORÍA: Evalúa la percepción global de calidad en las relaciones y apoyo social.',
+    instruccion: 'Pregunta clave para determinar la categoría: Evalúa la percepción global de calidad en las relaciones y apoyo social.',
     tipo: 'single',
     opciones: [
       { valor: 3, etiqueta: 'Muy satisfactoria', descripcion: 'Relaciones afectivas y apoyo excelentes, óptimos y plenos' },

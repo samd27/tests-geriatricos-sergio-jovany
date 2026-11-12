@@ -11,6 +11,7 @@ import { CATALOGO_PREGUNTAS_OARS } from './data/catalogoPreguntasOars';
 import { HeaderEvaluacion } from './components/HeaderEvaluacion';
 import { BottomActionBar } from './components/BottomActionBar';
 import { CriterioCard } from './components/CriterioCard';
+import { DatosPacienteCard } from './components/DatosPacienteCard';
 import { ResumenModal } from './components/ResumenModal';
 import { HistorialView } from './components/HistorialView';
 import { encolarEvaluacion, rastrearOperacion, obtenerHistorial, obtenerDetalle } from './services/oarsService';
@@ -79,11 +80,20 @@ export const App: React.FC<AppProps> = ({
   const pacienteFinal = idPaciente && idPaciente.trim().length > 0 ? idPaciente.trim() : 'P-001';
   const geriatraFinal = idGeriatra && idGeriatra.trim().length > 0 ? idGeriatra.trim() : 'G-010';
 
+  // Fecha de evaluación
+  const fechaHoy = useMemo(() => new Date().toISOString().split('T')[0], []);
+
+  // Datos demográficos de la persona mayor (precargados y editables)
+  const [nombrePaciente, setNombrePaciente] = useState<string>('Juan Pérez González');
+  const [edadPaciente, setEdadPaciente] = useState<number>(76);
+  const [sexoPaciente, setSexoPaciente] = useState<string>('Masculino');
+  const [fechaEvaluacion, setFechaEvaluacion] = useState<string>(fechaHoy);
+
   // Estado del formulario clínico
   const [respuestasMap, setRespuestasMap] = useState<Record<string, number>>({});
   const [notasMap, setNotasMap] = useState<Record<string, string>>({});
   const [observaciones, setObservaciones] = useState<string>('');
-  const [edad, setEdad] = useState<number>(75);
+  const [edad, setEdad] = useState<number>(76);
 
   // Datos demográficos precargados
   const [pacienteInfo, setPacienteInfo] = useState<PacienteDemografico | null>(null);
@@ -136,8 +146,6 @@ export const App: React.FC<AppProps> = ({
     setVista('form');
   };
 
-  const fechaHoy = useMemo(() => new Date().toISOString().split('T')[0], []);
-
   // Precargar expediente demográfico
   useEffect(() => {
     let cancelado = false;
@@ -145,9 +153,16 @@ export const App: React.FC<AppProps> = ({
       PacienteService.obtenerPaciente(pacienteFinal)
         .then((datos) => {
           if (!cancelado && datos) {
-            setPacienteInfo(datos);
+            setPacienteInfo(datos as any);
+            if (datos.nombreCompleto) {
+              setNombrePaciente(datos.nombreCompleto);
+            }
             if (datos.edad) {
+              setEdadPaciente(datos.edad);
               setEdad(datos.edad);
+            }
+            if (datos.sexo) {
+              setSexoPaciente(datos.sexo);
             }
             toast.info(`Expediente precargado: ${datos.nombreCompleto}`, {
               description: `Edad: ${datos.edad} años.`,
@@ -425,8 +440,8 @@ export const App: React.FC<AppProps> = ({
           idPaciente={pacienteFinal}
           idGeriatra={geriatraFinal}
           token={token}
-          nombrePaciente={pacienteInfo?.nombreCompleto}
-          edadPaciente={edad}
+          nombrePaciente={nombrePaciente}
+          edadPaciente={edadPaciente}
           origen={origenHistorial}
           nombresPreguntas={nombresPreguntasDict}
           obtenerHistorial={obtenerHistorial}
@@ -440,9 +455,9 @@ export const App: React.FC<AppProps> = ({
           <HeaderEvaluacion
             idPaciente={pacienteFinal}
             idGeriatra={geriatraFinal}
-            fecha={fechaHoy}
-            nombrePaciente={pacienteInfo?.nombreCompleto}
-            edadPaciente={edad}
+            fecha={fechaEvaluacion}
+            nombrePaciente={nombrePaciente}
+            edadPaciente={edadPaciente}
             nombreInstrumento="Older American and Resource Socials (OARS)"
             anexoTexto="Instrumentos de evaluación · Entorno · Escala de Recursos Sociales (INGER · Anexo 23)"
             cargando={enviando}
@@ -451,37 +466,49 @@ export const App: React.FC<AppProps> = ({
           />
 
           <main className="max-w-5xl mx-auto px-4 sm:px-6 w-full flex-1 pb-32">
-            {/* Banner Post-Guardado (Regla 8) */}
+            {/* Banner de Éxito cuando ya se guardó (Estilo idéntico a Braden) */}
             {idTestGuardado && (
-              <div
-                className="mb-6 p-4 rounded-xl bg-[#F0FDF4] border-2 border-[#BBF7D0] shadow-sm flex items-center justify-between gap-3 animate-fadeIn"
-                role="status"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-full bg-[#DCFCE7] flex items-center justify-center shrink-0">
-                    <CheckCircle2 className="w-6 h-6 text-[#16A34A]" />
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="text-sm font-bold text-[#166534]">
-                      Evaluación OARS Guardada en el Expediente
-                    </h3>
-                    <p className="text-xs text-[#15803D] truncate">
-                      Folio: <span className="font-mono font-bold">{folioGuardado || `OARS-${idTestGuardado}`}</span> ·
-                      Evaluación #{numeroEvaluacionGuardado || '1'}
+              <section className="mb-6 p-4 bg-[#F0FDF4] border-2 border-[#BBF7D0] rounded-xl flex items-center justify-between gap-3 text-[#166534] shadow-sm animate-fadeIn">
+                <div className="flex items-center gap-3">
+                  <CheckCircle2 className="w-6 h-6 text-[#16A34A] shrink-0" />
+                  <div>
+                    <p className="font-bold text-sm">Evaluación Registrada con Éxito</p>
+                    <p className="text-xs text-[#166534]/90">
+                      Test #{numeroEvaluacionGuardado ?? idTestGuardado}
+                      {folioGuardado && ` · Folio oficial: ${folioGuardado}`}
                     </p>
                   </div>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => setModalAbierto(true)}
-                  className="tap-target px-3.5 py-2 bg-[#16A34A] hover:bg-[#15803D] text-white rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs active:scale-[0.98] shrink-0"
-                >
-                  <Eye className="w-4 h-4" />
-                  <span>Ver Resumen</span>
-                </button>
-              </div>
+                <div className="flex items-center gap-2">
+                  {modalResumen && (
+                    <button
+                      type="button"
+                      onClick={() => setModalAbierto(true)}
+                      className="tap-target px-3 py-1.5 bg-white border border-[#BBF7D0] hover:bg-[#F0FDF4] text-[#166534] rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer"
+                    >
+                      Ver Resumen
+                    </button>
+                  )}
+                </div>
+              </section>
             )}
+
+            {/* Datos de la Persona Mayor (Autollenados desde mock y editables) */}
+            <DatosPacienteCard
+              idPaciente={pacienteFinal}
+              nombre={nombrePaciente}
+              edad={edadPaciente}
+              sexo={sexoPaciente}
+              fecha={fechaEvaluacion}
+              onCambiarNombre={setNombrePaciente}
+              onCambiarEdad={(nuevaEdad) => {
+                setEdadPaciente(nuevaEdad);
+                setEdad(nuevaEdad);
+              }}
+              onCambiarSexo={setSexoPaciente}
+              onCambiarFecha={setFechaEvaluacion}
+              deshabilitado={Boolean(idTestGuardado)}
+            />
 
             {/* Listado de Reactivos / Criterios de la Escala OARS */}
             <div className="space-y-4">

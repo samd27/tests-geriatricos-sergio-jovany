@@ -78,7 +78,7 @@ export const HeaderEvaluacion: React.FC<HeaderEvaluacionProps> = ({
               <span className="text-[#D6C2A9]">Paciente:</span>
               <span className="font-extrabold text-white">{idPaciente || 'P-001'}</span>
               {nombrePaciente && (
-                <span className="text-[#E5D5C0] font-semibold border-l border-[#7B5235] pl-1.5 ml-0.5 hidden md:inline truncate max-w-[200px] lg:max-w-[280px]">
+                <span className="text-[#E5D5C0] font-semibold border-l border-[#7B5235] pl-1.5 ml-0.5 hidden sm:inline truncate max-w-[160px] md:max-w-[220px] lg:max-w-[300px]">
                   {nombrePaciente} {edadPaciente ? `(${edadPaciente} a)` : ''}
                 </span>
               )}

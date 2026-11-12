@@ -185,7 +185,7 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
               }
             >
               <ArrowLeft className="w-3.5 h-3.5 text-[#C8AD8D]" />
-              <span>{origen === 'test' || origen === 'modal' ? 'Volver a evaluación' : 'Menú'}</span>
+              <span>{origen === 'test' || origen === 'modal' ? 'Regresar a evaluación' : 'Menú Principal'}</span>
             </button>
 
             <div className="hidden sm:flex w-9 h-9 rounded-lg bg-[#5A3A25] text-[#FAF7F2] border border-[#C8AD8D] items-center justify-center shrink-0 shadow-sm">
@@ -218,7 +218,7 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
               <span className="text-[#D6C2A9]">Paciente:</span>
               <span className="font-extrabold text-white">{idPaciente || 'P-001'}</span>
               {nombrePaciente && (
-                <span className="text-[#E5D5C0] font-semibold border-l border-[#7B5235] pl-1.5 ml-0.5 hidden md:inline truncate max-w-[200px] lg:max-w-[280px]">
+                <span className="text-[#E5D5C0] font-semibold border-l border-[#7B5235] pl-1.5 ml-0.5 hidden sm:inline truncate max-w-[160px] md:max-w-[220px] lg:max-w-[300px]">
                   {nombrePaciente} {edadPaciente ? `(${edadPaciente} a)` : ''}
                 </span>
               )}
@@ -243,17 +243,18 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
               {nombreInstrumento}
             </h1>
             <p className="text-xs sm:text-sm text-[#5C4331] mt-0.5">
-              Registro histórico de {descripcionTest} para el expediente del paciente.
+              Registro histórico de evaluaciones de recursos sociales aplicadas al paciente{' '}
+              <span className="font-bold text-[#2B1D14]">{idPaciente || 'P-001'}</span>
             </p>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
             <button
               type="button"
               onClick={cargarHistorial}
               disabled={cargando}
-              className="tap-target px-3.5 py-2 bg-[#FAF7F2] hover:bg-[#F3ECE1] border border-[#B38E5D] text-[#3C2415] rounded-lg text-sm font-bold flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer shadow-xs disabled:opacity-50"
-              title="Recargar historial"
+              className="tap-target px-3 py-2 bg-[#FAF7F2] hover:bg-[#F3ECE1] border border-[#B38E5D] text-[#3C2415] rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer shadow-xs disabled:opacity-50"
+              title="Actualizar historial"
             >
               <RotateCw className={`w-4 h-4 text-[#7B4D29] ${cargando ? 'animate-spin' : ''}`} />
               <span className="hidden sm:inline">Actualizar</span>
@@ -262,7 +263,7 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
             <button
               type="button"
               onClick={onNuevaEvaluacion}
-              className="tap-target px-3.5 py-2 bg-[#3C2415] hover:bg-[#4F321F] border border-[#2B1D14] text-white rounded-lg text-sm font-bold flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer shadow-md"
+              className="tap-target px-4 py-2 bg-[#3C2415] hover:bg-[#4F321F] border border-[#2B1D14] text-white rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer shadow-md"
               title="Iniciar una nueva evaluación clínica"
             >
               <PlusCircle className="w-4 h-4 text-[#C8AD8D]" />
@@ -273,130 +274,160 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
       </div>
 
       {/* 3. Cuerpo del Historial */}
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 w-full flex-1 pb-16">
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 w-full flex-1 pb-20">
         {/* Resumen Métrico Superior */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mb-6">
-          <div className="bg-white p-4 rounded-xl border-2 border-[#DDD0BF] shadow-xs">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#7B4D29] block">
-              Total Evaluaciones
-            </span>
-            <span className="text-3xl font-extrabold text-[#2B1D14] mt-1 block">
-              {historial.length}
-            </span>
-          </div>
+        {!cargando && !error && historial.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+            <div className="bg-[#FAF7F2] rounded-xl border-2 border-[#D5C9B8] p-4 shadow-sm">
+              <span className="text-[11px] font-extrabold text-[#7B4D29] uppercase tracking-wider block">
+                Total Evaluaciones
+              </span>
+              <p className="text-3xl font-extrabold text-[#2B1D14] mt-1 tabular-nums">
+                {historial.length}
+              </p>
+              <span className="text-xs text-[#5C4331] mt-0.5 block">
+                Registros en el expediente
+              </span>
+            </div>
 
-          <div className="bg-white p-4 rounded-xl border-2 border-[#DDD0BF] shadow-xs">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#7B4D29] block">
-              Última Valoración
-            </span>
-            <span className="text-base font-extrabold text-[#2B1D14] mt-2 block">
-              {historial.length > 0 ? historial[0].fechaCreacion : 'Sin registros'}
-            </span>
-          </div>
+            <div className="bg-[#FAF7F2] rounded-xl border-2 border-[#D5C9B8] p-4 shadow-sm">
+              <span className="text-[11px] font-extrabold text-[#7B4D29] uppercase tracking-wider block">
+                Última Valoración
+              </span>
+              <div className="flex items-center gap-2 mt-1.5">
+                <Calendar className="w-4 h-4 text-[#7B4D29] shrink-0" aria-hidden="true" />
+                <p className="text-base sm:text-lg font-bold text-[#2B1D14]">
+                  {historial[0]?.fechaCreacion || 'Sin registros'}
+                </p>
+              </div>
+              <span className="text-xs text-[#5C4331] mt-0.5 block">
+                Evaluación más reciente
+              </span>
+            </div>
 
-          <div className="bg-white p-4 rounded-xl border-2 border-[#DDD0BF] shadow-xs">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#7B4D29] block">
-              Diagnóstico Reciente
-            </span>
-            <div className="mt-2 flex items-center gap-2">
-              {historial.length > 0 ? (
-                <>
-                  <span className="text-lg font-extrabold text-[#2B1D14]">
-                    Grado {historial[0].puntuacionTotal}
-                  </span>
-                  <span className={`px-2 py-0.5 rounded text-xs font-extrabold border ${getBadgeOars(historial[0].puntuacionTotal, historial[0].nivelRecursos).clase}`}>
-                    {getBadgeOars(historial[0].puntuacionTotal, historial[0].nivelRecursos).texto}
-                  </span>
-                </>
-              ) : (
-                <span className="text-xs text-[#8C7A6B]">N/A</span>
-              )}
+            <div className="bg-[#FAF7F2] rounded-xl border-2 border-[#D5C9B8] p-4 shadow-sm">
+              <span className="text-[11px] font-extrabold text-[#7B4D29] uppercase tracking-wider block">
+                Diagnóstico Reciente
+              </span>
+              <div className="mt-1">
+                {historial.length > 0 ? (() => {
+                  const badge = getBadgeOars(historial[0].puntuacionTotal, historial[0].nivelRecursos);
+                  const IconoBadge = badge.icono;
+                  return (
+                    <span className={`inline-flex items-center gap-1.5 text-xs font-extrabold px-2.5 py-1 rounded-md border ${badge.clase}`}>
+                      <IconoBadge className="w-3.5 h-3.5 shrink-0" />
+                      <span>{badge.texto}</span>
+                      <span className="font-black">(Grado {historial[0].puntuacionTotal})</span>
+                    </span>
+                  );
+                })() : (
+                  <span className="text-xs text-[#5C4331]">Sin evaluaciones</span>
+                )}
+              </div>
+              <span className="text-xs text-[#5C4331] mt-1 block">
+                Recursos sociales (OARS)
+              </span>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Listado de Evaluaciones */}
         {cargando ? (
-          <div className="text-center py-12 bg-white rounded-xl border-2 border-[#DDD0BF] p-8">
-            <RotateCw className="w-8 h-8 text-[#7B4D29] animate-spin mx-auto mb-3" />
-            <p className="text-sm font-bold text-[#5C4331]">Cargando historial de evaluaciones...</p>
+          <div className="py-16 text-center text-[#5C4331] space-y-3">
+            <div className="w-10 h-10 border-4 border-[#B38E5D] border-t-transparent rounded-full animate-spin mx-auto" />
+            <p className="text-sm font-semibold">Cargando historial clínico de OARS...</p>
           </div>
         ) : error ? (
-          <div className="bg-[#FEF2F2] border-2 border-[#FECACA] rounded-xl p-6 text-center text-[#991B1B]">
-            <AlertCircle className="w-8 h-8 mx-auto mb-2 text-[#DC2626]" />
-            <p className="text-sm font-bold mb-3">{error}</p>
+          <div className="bg-[#FEF2F2] border-2 border-[#FECACA] rounded-2xl p-6 text-center text-[#991B1B] max-w-lg mx-auto space-y-3">
+            <AlertTriangle className="w-8 h-8 text-[#DC2626] mx-auto" />
+            <h3 className="font-bold text-base">Error al consultar el historial</h3>
+            <p className="text-xs text-[#7F1D1D]">{error}</p>
             <button
               type="button"
               onClick={cargarHistorial}
-              className="px-4 py-2 bg-[#991B1B] text-white rounded-lg text-xs font-bold hover:bg-[#7F1D1D] transition-colors cursor-pointer"
+              className="tap-target px-4 py-2 bg-[#DC2626] hover:bg-[#B91C1C] text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
             >
-              Reintentar
+              <RotateCw className="w-3.5 h-3.5" />
+              <span>Reintentar</span>
             </button>
           </div>
         ) : historial.length === 0 ? (
-          <div className="text-center py-12 bg-white rounded-xl border-2 border-[#DDD0BF] p-8">
-            <History className="w-10 h-10 text-[#C4B5A0] mx-auto mb-3" />
-            <h3 className="text-base font-bold text-[#2B1D14] mb-1">
-              No hay evaluaciones registradas
-            </h3>
-            <p className="text-xs text-[#6A5648] max-w-md mx-auto mb-4">
-              Este paciente aún no cuenta con evaluaciones registradas de la Escala de Recursos Sociales OARS.
-            </p>
+          <div className="bg-white rounded-2xl border-2 border-dashed border-[#DDD0BF] p-10 text-center max-w-lg mx-auto space-y-4">
+            <div className="w-14 h-14 bg-[#EDE6DC] rounded-2xl flex items-center justify-center mx-auto text-[#7B4D29]">
+              <History className="w-7 h-7" />
+            </div>
+            <div>
+              <h3 className="font-bold text-base text-[#2B1D14]">Sin evaluaciones registradas</h3>
+              <p className="text-xs text-[#5C4331] mt-1">
+                El paciente <span className="font-semibold">{idPaciente || 'P-001'}</span> aún no cuenta con evaluaciones registradas de la Escala OARS.
+              </p>
+            </div>
             <button
               type="button"
               onClick={onNuevaEvaluacion}
-              className="px-4 py-2 bg-[#3C2415] hover:bg-[#4F321F] text-white rounded-lg text-xs font-bold transition-all shadow-sm cursor-pointer"
+              className="tap-target px-5 py-2.5 bg-[#3C2415] hover:bg-[#4F321F] border border-[#2B1D14] text-white rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-2 cursor-pointer shadow-sm"
             >
-              Realizar Primera Evaluación
+              <PlusCircle className="w-4 h-4" />
+              <span>Realizar Primera Evaluación</span>
             </button>
           </div>
         ) : (
           <div className="space-y-3">
+            <div className="flex items-center justify-between text-xs text-[#5C4331] px-1 font-semibold">
+              <span className="uppercase tracking-wider font-extrabold text-[#7B4D29]">
+                Registros Históricos ({historial.length})
+              </span>
+              <span>Ordenado por fecha más reciente</span>
+            </div>
+
             {historial.map((item) => {
               const badge = getBadgeOars(item.puntuacionTotal, item.nivelRecursos);
-              const IconoRiesgo = badge.icono;
+              const IconoBadge = badge.icono;
 
               return (
                 <div
                   key={item.idTest}
                   onClick={() => abrirDetalle(item.idTest)}
-                  className="bg-white rounded-xl p-4 sm:p-5 border-2 border-[#DDD0BF] hover:border-[#8D5B36] transition-all cursor-pointer shadow-xs hover:shadow-md flex items-center justify-between gap-4 group"
+                  className="bg-[#FAF7F2] rounded-xl border-2 border-[#D5C9B8] p-4 sm:p-5 shadow-sm hover:border-[#8D5B36] hover:shadow-md transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 group"
                 >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-[#FAF7F2] border border-[#DDD0BF] flex items-center justify-center font-mono font-extrabold text-[#7B4D29] text-xs shrink-0 group-hover:border-[#8D5B36] transition-colors">
-                      #{item.numeroEvaluacion}
+                  <div className="flex items-start sm:items-center gap-3.5">
+                    <div className="w-12 h-12 sm:w-14 sm:h-14 flex flex-col items-center justify-center bg-white rounded-xl border border-[#DDD0BF] text-[#7B4D29] shrink-0 group-hover:border-[#8D5B36] group-hover:bg-[#F3ECE1] transition-colors shadow-2xs">
+                      <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-[#8C7A6B] leading-none">TEST</span>
+                      <span className="text-base sm:text-lg font-black text-[#2B1D14] leading-tight tabular-nums mt-0.5">
+                        {item.numeroEvaluacion ?? item.idTest}
+                      </span>
                     </div>
 
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap mb-0.5">
-                        <span className="font-mono text-xs font-bold text-[#5C4331]">
-                          {item.folio || `OARS-${String(item.idTest).padStart(4, '0')}`}
-                        </span>
-                        <span className="text-[#8C7A6B]">·</span>
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        {item.folio && (
+                          <span className="font-mono text-xs font-bold bg-[#EDE6DC] text-[#3C2415] px-2 py-0.5 rounded border border-[#C9BBA7]">
+                            Folio: {item.folio}
+                          </span>
+                        )}
                         <span className="text-xs text-[#5C4331] flex items-center gap-1 font-medium">
                           <Calendar className="w-3.5 h-3.5 text-[#7B4D29]" />
                           {item.fechaCreacion}
                         </span>
                       </div>
-                      <p className="text-sm font-bold text-[#2B1D14] truncate">
+                      <p className="text-sm sm:text-base font-extrabold text-[#2B1D14] mt-1">
+                        Puntaje obtenido: Grado {item.puntuacionTotal} / 6
+                      </p>
+                      <p className="text-xs text-[#5C4331] mt-0.5">
                         {item.interpretacion}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 shrink-0">
-                    <div className="hidden sm:flex flex-col items-end">
-                      <span className="text-sm font-extrabold text-[#2B1D14]">
-                        Grado {item.puntuacionTotal}
-                      </span>
-                    </div>
-
-                    <span className={`px-2.5 py-1 rounded-lg text-xs font-extrabold border flex items-center gap-1.5 ${badge.clase}`}>
-                      <IconoRiesgo className="w-3.5 h-3.5 shrink-0" />
-                      <span className="hidden sm:inline">{badge.texto}</span>
+                  <div className="flex items-center justify-between sm:justify-end gap-3 self-stretch sm:self-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-[#DDD0BF]">
+                    <span className={`inline-flex items-center gap-1.5 text-xs font-extrabold px-2.5 py-1 rounded-md border ${badge.clase}`}>
+                      <IconoBadge className="w-3.5 h-3.5 shrink-0" />
+                      <span>{badge.texto}</span>
                     </span>
 
-                    <ChevronRight className="w-4 h-4 text-[#8C7A6B] group-hover:text-[#2B1D14] transition-colors" />
+                    <div className="p-1.5 rounded-lg bg-white border border-[#D5C9B8] text-[#7B4D29] group-hover:bg-[#3C2415] group-hover:text-white transition-colors">
+                      <ChevronRight className="w-4 h-4" />
+                    </div>
                   </div>
                 </div>
               );

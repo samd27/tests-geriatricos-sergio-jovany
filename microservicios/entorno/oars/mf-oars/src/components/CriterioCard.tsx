@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { MessageSquare, CheckCircle2 } from 'lucide-react';
+import { MessageSquare } from 'lucide-react';
 import { PreguntaOarsConfig } from '../types/oars.types';
 
 export interface CriterioCardProps {
@@ -58,15 +58,6 @@ export const CriterioCard: React.FC<CriterioCardProps> = ({
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
-          {respondido && (
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F0FDF4] border border-[#BBF7D0] text-[#166534] text-xs font-extrabold shadow-2xs">
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#16A34A]" />
-              <span className="truncate max-w-[130px] sm:max-w-none">
-                {opcionSeleccionada?.etiqueta || `Opción ${valorSeleccionado}`}
-              </span>
-            </div>
-          )}
-
           {permitirNota && onCambiarNota && (
             <button
               type="button"
