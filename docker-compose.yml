@@ -311,6 +311,45 @@ services:
     networks:
       - geriatrics-net
 
+  ms-oars:
+    build:
+      context: ./microservicios/entorno/oars/ms-oars
+      dockerfile: Dockerfile
+    container_name: ms-oars
+    restart: always
+    environment:
+      SERVER_PORT: 8014
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/TestGeriatricoOars?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-changeme}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
+      RABBITMQ_EXCHANGE: tests.topic
+      OARS_CREATE_QUEUE: oars.create.v1
+      OARS_CREATE_ROUTING_KEY: oars.create.v1
+      JWT_PUBLIC_KEY_PATH: /run/secrets/public/jwt_public.pem
+      JWT_ISSUER: tests-geriatricos-auth
+      JWT_AUDIENCE: tests-geriatricos-api
+    ports:
+      - "8014:8014"
+    volumes:
+      - ../tests-geriatricos-microservicios/backend/secrets/public:/run/secrets/public:ro
+    networks:
+      - geriatrics-net
+
+  mf-oars:
+    build:
+      context: ./microservicios/entorno/oars/mf-oars
+      dockerfile: Dockerfile
+    container_name: mf-oars
+    restart: always
+    ports:
+      - "4214:4214"
+    networks:
+      - geriatrics-net
+
   ms-pacientes-mock:
     build:
       context: ./microservicios/mock-pacientes

@@ -961,11 +961,16 @@ Centraliza el estado de avance, el cálculo en vivo y las acciones principales d
    - Botón secundario accesible (`bg-[#FAF7F2] border-2 border-[#DDD0BF] text-[#3C2415]`).
    - Restablece el mapa de respuestas y notas tras confirmación.
 
-5. **Botón Guardar Evaluación (`Send` / `Loader2`):**
+5. **Botón Guardar Evaluación (`Send` / `CheckCircle2` / `Loader2`):**
    - Mínimo 48px de área táctil (`tap-target`).
-   - Deshabilitado mientras falten preguntas requeridas (`disabled={cargando || !todasRespondidas}`).
-   - Al habilitarse, adopta estrictamente el **café institucional** (`bg-[#3C2415] hover:bg-[#4F321F] text-white ring-2 ring-[#B38E5D]/50`). Prohibido usar rojo/guinda para este botón.
+   - Deshabilitado mientras falten preguntas requeridas o cuando la evaluación ya fue persistida en la base de datos (`disabled={cargando || !todasRespondidas || Boolean(idTestGuardado)}`).
+   - Al habilitarse para guardar, adopta estrictamente el **café institucional** (`bg-[#3C2415] hover:bg-[#4F321F] text-white ring-2 ring-[#B38E5D]/50`). Prohibido usar rojo/guinda para este botón.
    - Mientras guarda: spinner animado (`Loader2`) y texto `Guardando...`.
+   - **Una vez guardada en la base de datos (`Boolean(idTestGuardado)`):**
+     - Cambia visualmente a estado de confirmación inactivo (`bg-[#2E5339] text-[#E2F7E9] border border-[#1D3B26] cursor-not-allowed opacity-90 shadow-none`).
+     - Muestra el ícono `CheckCircle2` y el texto **`Evaluación Guardada`**.
+     - Su atributo `title` informa: *"Esta evaluación ya fue registrada en la base de datos"*.
+     - Esto previene clics dobles accidentales del médico al explicar los resultados al paciente.
 
 6. **Regla de Maquetación Obligatoria en `App.tsx`:**
    - `<main className="max-w-5xl mx-auto px-4 sm:px-6 pb-32">` (el `pb-32` es obligatorio para que la barra inferior fija no tape las últimas preguntas del formulario).
@@ -1042,14 +1047,18 @@ Centraliza el estado de avance, el cálculo en vivo y las acciones principales d
       <button
         type="button"
         onClick={ejecutarGuardado}
-        disabled={cargando || !todasRespondidas}
-        className={`tap-target px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 transition-all active:scale-[0.98] shadow-md cursor-pointer ${
-          todasRespondidas
-            ? 'bg-[#3C2415] hover:bg-[#4F321F] text-white ring-2 ring-[#B38E5D]/50'
+        disabled={cargando || !todasRespondidas || Boolean(idTestGuardado)}
+        className={`tap-target px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 transition-all active:scale-[0.98] shadow-md ${
+          idTestGuardado
+            ? 'bg-[#2E5339] text-[#E2F7E9] border border-[#1D3B26] cursor-not-allowed opacity-90 shadow-none'
+            : todasRespondidas
+            ? 'bg-[#3C2415] hover:bg-[#4F321F] text-white ring-2 ring-[#B38E5D]/50 cursor-pointer'
             : 'bg-[#C4B5A0] text-[#5C4331] cursor-not-allowed opacity-75'
         }`}
         title={
-          todasRespondidas
+          idTestGuardado
+            ? 'Esta evaluación ya fue registrada en la base de datos'
+            : todasRespondidas
             ? 'Guardar evaluación clínica'
             : `Responda las ${totalPreguntas} preguntas para guardar`
         }
@@ -1058,6 +1067,11 @@ Centraliza el estado de avance, el cálculo en vivo y las acciones principales d
           <>
             <Loader2 className="w-4 h-4 animate-spin text-white" />
             <span>Guardando...</span>
+          </>
+        ) : idTestGuardado ? (
+          <>
+            <CheckCircle2 className="w-4 h-4 text-[#A7F3D0]" />
+            <span>Evaluación Guardada</span>
           </>
         ) : (
           <>
@@ -1567,9 +1581,20 @@ La vista principal `App.tsx` integra y coordina el ciclo completo de la evaluaci
    const [vista, setVista] = useState<'form' | 'historial'>(modo);
    ```
 
-3. **Ciclo de Guardado Asíncrono Completo:**
+3. **Ciclo de Guardado Asíncrono con Protección Anti-Duplicados:**
    ```typescript
    const ejecutarGuardado = async () => {
+     // Salvaguarda: si ya fue guardada en la DB, evitar peticiones duplicadas
+     if (idTestGuardado) {
+       toast.info('Esta evaluación ya ha sido guardada en la base de datos');
+       return;
+     }
+
+     if (!todasRespondidas) {
+       toast.error('Complete todas las preguntas antes de guardar');
+       return;
+     }
+
      setCargando(true);
      try {
        const idempotencyKey = `idemp-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
@@ -1596,6 +1621,12 @@ La vista principal `App.tsx` integra y coordina el ciclo completo de la evaluaci
              if (track.idTest) {
                setIdTestGuardado(track.idTest);
              }
+             if (track.folio) {
+               setFolioGuardado(track.folio);
+             }
+             if (track.numeroEvaluacion) {
+               setNumeroEvaluacionGuardado(track.numeroEvaluacion);
+             }
              break;
            } else if (estado === 'failed') {
              break;
@@ -1608,6 +1639,7 @@ La vista principal `App.tsx` integra y coordina el ciclo completo de la evaluaci
 
        if (analisis) {
          setModalResumen(analisis);
+         setModalAbierto(true);
        }
      } catch (err: any) {
        toast.error(err.message || 'Error al guardar evaluación');
@@ -1618,7 +1650,8 @@ La vista principal `App.tsx` integra y coordina el ciclo completo de la evaluaci
    ```
 
 4. **Banner Informativo Post-Guardado en el Formulario:**
-   Al registrarse exitosamente un test, se despliega una alerta visual superior en el formulario:
+   Al registrarse exitosamente un test, se despliega una alerta visual superior en el formulario.
+   **Regla obligatoria:** Mantener exclusivamente el botón **"Ver Resumen"** para que el médico pueda consultar el resultado diagnóstico cuantas veces requiera mientras atiende al paciente. **No colocar "Ver en Historial"** en este banner (el historial se consulta desde la cabecera o el modal).
    ```tsx
    {idTestGuardado && (
      <section className="p-4 bg-[#F0FDF4] border-2 border-[#BBF7D0] rounded-xl flex items-center justify-between gap-3 text-[#166534] shadow-sm animate-fadeIn mb-5">
@@ -1626,19 +1659,57 @@ La vista principal `App.tsx` integra y coordina el ciclo completo de la evaluaci
          <CheckCircle2 className="w-6 h-6 text-[#16A34A] shrink-0" />
          <div>
            <p className="font-bold text-sm">Evaluación Registrada con Éxito</p>
-           <p className="text-xs text-[#166534]/90">Identificador clínico oficial asignado: #{idTestGuardado}</p>
+           <p className="text-xs text-[#166534]/90">
+             Test #{numeroEvaluacionGuardado ?? idTestGuardado}
+             {folioGuardado && ` · Folio oficial: ${folioGuardado}`}
+           </p>
          </div>
        </div>
-       <button
-         type="button"
-         onClick={() => setVista('historial')}
-         className="tap-target px-3.5 py-1.5 bg-[#16A34A] hover:bg-[#15803D] text-white rounded-lg text-xs font-bold transition shadow-xs cursor-pointer"
-       >
-         Ver Historial
-       </button>
+       <div className="flex items-center gap-2">
+         {modalResumen && (
+           <button
+             type="button"
+             onClick={() => setModalAbierto(true)}
+             className="tap-target px-3 py-1.5 bg-white border border-[#BBF7D0] hover:bg-[#F0FDF4] text-[#166534] rounded-lg text-xs font-bold transition shadow-2xs cursor-pointer"
+           >
+             Ver Resumen
+           </button>
+         )}
+       </div>
      </section>
    )}
    ```
+
+5. **Reseteo Dinámico del Estado y Desbloqueo Automático:**
+   Para evitar que el botón de guardar se quede bloqueado cuando el evaluador desea realizar otra prueba o cambiar respuestas:
+   - **En `handleReiniciar`:** Se limpian `idTestGuardado`, folios y modal de resumen. Si ya está guardada la prueba, **no solicitar confirmación modal innecesaria**, restablecer de inmediato:
+     ```typescript
+     const handleReiniciar = () => {
+       if (!idTestGuardado && itemsRespondidos > 0 && !window.confirm('¿Desea restablecer todas las respuestas?')) {
+         return;
+       }
+       setRespuestasMap({});
+       setNotasMap({});
+       setObservaciones('');
+       setIdTestGuardado(undefined);
+       setFolioGuardado(undefined);
+       setNumeroEvaluacionGuardado(undefined);
+       setModalResumen(null);
+       toast.info('Formulario restablecido');
+     };
+     ```
+   - **Al modificar cualquier respuesta (`handleSelectOpcion` / `handleNotaChange`):** Si `idTestGuardado` estaba activo, se limpia de inmediato para que el evaluador pueda guardar la nueva modificación:
+     ```typescript
+     const handleSelectOpcion = (idPregunta: string, valor: number) => {
+       if (idTestGuardado) {
+         setIdTestGuardado(undefined);
+         setFolioGuardado(undefined);
+         setNumeroEvaluacionGuardado(undefined);
+       }
+       setRespuestasMap((prev) => ({ ...prev, [idPregunta]: valor }));
+     };
+     ```
+   - **En `handleAutoLlenar`:** Siempre limpiar `idTestGuardado`, `folioGuardado`, `numeroEvaluacionGuardado` y `modalResumen` al inicio.
 
 ---
 

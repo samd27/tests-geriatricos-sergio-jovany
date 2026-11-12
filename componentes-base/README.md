@@ -68,6 +68,18 @@ El modal debe seguir estrictamente este orden:
 3. Desglose de reactivos o criterios evaluados.
 4. Observaciones clínicas de la consulta (si existen).
 5. Cuadrícula de metadatos clínicos de 4 columnas: Paciente, Evaluador, Evaluación (`Test #{numeroEvaluacion}`), Folio Clínico (`folio`).
+6. Botones de acción: `Imprimir Resumen`, `Ver en Historial` y botón café institucional `Aceptar`.
+
+### 8. Protección Contra Guardados Duplicados y Reseteo Dinámico
+- **Botón `Guardar Evaluación` (`BottomActionBar`):**
+  - Recibe la prop `idTestGuardado`.
+  - Cuando `idTestGuardado` existe (evaluación confirmada en la base de datos), el botón se deshabilita automáticamente (`disabled={enviando || !todasRespondidas || Boolean(idTestGuardado)}`), cambia su texto a **"Evaluación Guardada"** con icono `CheckCircle2` y estilo verde inactivo institucional.
+- **Banner Superior Post-Guardado:**
+  - Despliega confirmación con folio/test y **exclusivamente el botón "Ver Resumen"**.
+  - Prohibido incluir "Ver en Historial" en este banner para que el médico no pierda de vista el formulario y pueda reabrir el resumen tantas veces como necesite.
+- **Reseteo Dinámico:**
+  - Al pulsar "Restablecer" se limpian `idTestGuardado`, folios y modales, sin confirmaciones innecesarias si ya fue guardado.
+  - Al modificar cualquier respuesta o presionar "Auto-llenar", se desvincula `idTestGuardado` para permitir guardar la nueva modificación.
 6. Pie de acciones: Botón "Imprimir Resumen" (izquierda), Botón "Ver en Historial" y Botón "Aceptar" (derecha).
 
 ### 8. Puntuación Mostrada una Sola Vez en el Modal

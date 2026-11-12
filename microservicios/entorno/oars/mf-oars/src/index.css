@@ -1,0 +1,29 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-[#FAF7F2] text-[#2B1D14] antialiased selection:bg-[#7B4D29] selection:text-white font-sans;
+  }
+}
+
+/* Regla 1: Clase de accesibilidad táctil obligatoria del INGER */
+.tap-target {
+  min-height: 48px;
+  min-width: 48px;
+}
+
+@keyframes pulse-subtle {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+.animate-pulse-subtle {
+  animation: pulse-subtle 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+

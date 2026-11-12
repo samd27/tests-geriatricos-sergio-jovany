@@ -1,5 +1,5 @@
 import React from 'react';
-import { RotateCcw, Send, Loader2 } from 'lucide-react';
+import { RotateCcw, Send, Loader2, CheckCircle2 } from 'lucide-react';
 
 export interface BottomActionBarProps {
   itemsRespondidos: number;
@@ -10,6 +10,7 @@ export interface BottomActionBarProps {
   nombreItem?: string; // ej. "criterios", "reactivos", "preguntas"
   todasRespondidas: boolean;
   enviando: boolean;
+  idTestGuardado?: number | null;
   badgeClasificacion?: {
     texto: string;
     cls: string;
@@ -29,6 +30,7 @@ export const BottomActionBar: React.FC<BottomActionBarProps> = ({
   nombreItem = 'criterios',
   todasRespondidas,
   enviando,
+  idTestGuardado,
   badgeClasificacion,
   onReiniciar,
   onGuardar,
@@ -115,18 +117,31 @@ export const BottomActionBar: React.FC<BottomActionBarProps> = ({
           <button
             type="button"
             onClick={onGuardar}
-            disabled={enviando || !todasRespondidas}
-            className={`tap-target px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 transition-all active:scale-[0.98] shadow-md cursor-pointer ${
-              todasRespondidas
-                ? 'bg-[#3C2415] hover:bg-[#4F321F] border border-[#2B1D14] text-white ring-2 ring-[#B38E5D]/50'
+            disabled={enviando || !todasRespondidas || Boolean(idTestGuardado)}
+            className={`tap-target px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 transition-all active:scale-[0.98] shadow-md ${
+              idTestGuardado
+                ? 'bg-[#2E5339] text-[#E2F7E9] border border-[#1D3B26] cursor-not-allowed opacity-90 shadow-none'
+                : todasRespondidas
+                ? 'bg-[#3C2415] hover:bg-[#4F321F] border border-[#2B1D14] text-white ring-2 ring-[#B38E5D]/50 cursor-pointer'
                 : 'bg-[#C4B5A0] text-[#5C4331] cursor-not-allowed opacity-75'
             }`}
-            title={todasRespondidas ? 'Guardar evaluación clínica' : `Responda los ${totalCriterios} ${nombreItem} para guardar`}
+            title={
+              idTestGuardado
+                ? 'Esta evaluación ya fue registrada en la base de datos'
+                : todasRespondidas
+                ? 'Guardar evaluación clínica'
+                : `Responda los ${totalCriterios} ${nombreItem} para guardar`
+            }
           >
             {enviando ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin text-white" />
                 <span>Guardando...</span>
+              </>
+            ) : idTestGuardado ? (
+              <>
+                <CheckCircle2 className="w-4 h-4 text-[#A7F3D0]" />
+                <span>Evaluación Guardada</span>
               </>
             ) : (
               <>
