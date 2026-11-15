@@ -6,6 +6,7 @@ Uso:
 Ejemplo:
     python abrir_test.py G-010 P-001 maltrato
     python abrir_test.py G-010 P-001 oars
+    python abrir_test.py G-010 P-001 diaz-veiga
     python abrir_test.py G-010 P-001 frail
 """
 import base64

@@ -27,7 +27,7 @@ if (Test-Path $BackendCompose) {
 Write-Host "`n[2/4] Levantando Frontend Base Esencial (Shell Angular)..." -ForegroundColor Yellow
 $FrontendsCompose = Join-Path $SisterRepo "frontends\docker-compose.yml"
 if (Test-Path $FrontendsCompose) {
-    docker compose -f $FrontendsCompose up -d shell
+    docker compose -f $FrontendsCompose up -d
 } else {
     Write-Error "No se encontró $FrontendsCompose"
 }

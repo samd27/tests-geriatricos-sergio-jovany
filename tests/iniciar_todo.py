@@ -20,7 +20,7 @@ def main():
 
     steps = [
         ("Backend Base Esencial (MySQL, RabbitMQ, Auth, Gateway)", sister_repo / "backend" / "docker-compose.yml", ["mysql", "rabbitmq", "auth_service", "gateway"]),
-        ("Frontend Base Esencial (Shell Angular)", sister_repo / "frontends" / "docker-compose.yml", ["shell"]),
+        ("Frontend Base Esencial (Shell Angular)", sister_repo / "frontends" / "docker-compose.yml", []),
         ("Microservicios y Microfrontends de este Repo", current_repo / "docker-compose.yml", []),
     ]
 
