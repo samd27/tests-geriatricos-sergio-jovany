@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { HistorialItem, TestDetalleResponse } from '../types/diazVeiga.types';
 import { obtenerEstiloDiazVeiga } from './ResumenModal';
+import { PerfilDescriptivoCard } from './PerfilDescriptivoCard';
 
 export interface HistorialViewProps {
   idPaciente: string;
@@ -290,7 +291,7 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
               className="tap-target px-5 py-2.5 bg-[#3C2415] hover:bg-[#4F321F] border border-[#2B1D14] text-white rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-2 shadow-sm"
             >
               <PlusCircle className="w-4 h-4" aria-hidden="true" />
-              <span>Realizar Primera Evaluación</span>
+              <span>Iniciar Primera Evaluación</span>
             </button>
           </div>
         ) : (
@@ -409,9 +410,10 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
                     {obtenerEstiloDiazVeiga(testSeleccionado.puntuacionTotal).badgeTexto}
                   </span>
                 </div>
-                <p className="text-xs mt-2 text-[#3C2415] leading-relaxed">
-                  {testSeleccionado.descripcion}
-                </p>
+                <PerfilDescriptivoCard
+                  descripcionOriginal={testSeleccionado.descripcion}
+                  clasificacionPorItem={testSeleccionado.resultado?.clasificacionPorItem}
+                />
               </div>
 
               {testSeleccionado.resultado?.clasificacionPorItem && (

@@ -9,6 +9,7 @@ import {
   LucideIcon,
 } from 'lucide-react';
 import { PreviewResponse } from '../types/diazVeiga.types';
+import { PerfilDescriptivoCard } from './PerfilDescriptivoCard';
 
 export interface EstiloResumenModal {
   icon: LucideIcon;
@@ -163,14 +164,11 @@ export const ResumenModal: React.FC<ResumenModalProps> = ({
               </div>
             </div>
 
-            <div className="mt-3 pt-3 border-t border-[#C4B5A0]">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[#6D411F] mb-1">
-                {interpretacion}
-              </h4>
-              <p className="text-xs sm:text-sm text-[#3C2415] leading-relaxed">
-                {descripcion}
-              </p>
-            </div>
+            <PerfilDescriptivoCard
+              interpretacion={interpretacion}
+              descripcionOriginal={descripcion}
+              clasificacionPorItem={resultado.clasificacionPorItem}
+            />
           </div>
 
           {resultado.clasificacionPorItem && (

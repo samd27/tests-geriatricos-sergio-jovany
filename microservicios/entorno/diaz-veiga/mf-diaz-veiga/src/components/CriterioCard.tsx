@@ -1,10 +1,9 @@
-import React, { useState } from 'react';
-import { MessageSquare } from 'lucide-react';
+import React from 'react';
 import { PreguntaDiazVeigaConfig } from '../types/diazVeiga.types';
 
 export interface CriterioCardProps {
   pregunta: PreguntaDiazVeigaConfig;
-  numeroVisual: number;
+  numeroVisual: number | string;
   valorSeleccionado: number | undefined;
   nota?: string;
   onSeleccionar: (valor: number) => void;
@@ -16,12 +15,8 @@ export const CriterioCard: React.FC<CriterioCardProps> = ({
   pregunta,
   numeroVisual,
   valorSeleccionado,
-  nota = '',
   onSeleccionar,
-  onCambiarNota,
-  permitirNota = true,
 }) => {
-  const [mostrarNota, setMostrarNota] = useState<boolean>(Boolean(nota && nota.trim().length > 0));
   const respondido = valorSeleccionado !== undefined;
 
   return (
@@ -53,27 +48,6 @@ export const CriterioCard: React.FC<CriterioCardProps> = ({
               </p>
             )}
           </div>
-        </div>
-
-        <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
-          {permitirNota && onCambiarNota && (
-            <button
-              type="button"
-              onClick={() => setMostrarNota(!mostrarNota)}
-              title="Agregar observación clínica o especificación"
-              aria-label={`Agregar observación clínica para ${pregunta.titulo}`}
-              aria-expanded={mostrarNota}
-              aria-controls={`nota-${pregunta.id}`}
-              className={`tap-target px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
-                mostrarNota || (nota && nota.trim().length > 0)
-                  ? 'bg-[#FDFBF7] border-2 border-[#8D5B36] text-[#691C32] shadow-xs'
-                  : 'bg-[#EFE8DC] border border-[#9E8B73] text-[#3C2415] hover:bg-[#DFD5C4]'
-              }`}
-            >
-              <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Observación</span>
-            </button>
-          )}
         </div>
       </div>
 
@@ -122,32 +96,6 @@ export const CriterioCard: React.FC<CriterioCardProps> = ({
           );
         })}
       </div>
-
-      {permitirNota && mostrarNota && onCambiarNota && (
-        <div className="mt-3 pt-3 border-t border-[#DDD0BF]">
-          <div className="flex items-center justify-between mb-1">
-            <label htmlFor={`nota-${pregunta.id}`} className="block text-xs font-bold text-[#5C4331]">
-              {pregunta.placeholderEspecificar || `Observación clínica para este reactivo:`}
-            </label>
-            <span
-              className={`text-[11px] font-semibold tabular-nums ${
-                (nota?.length || 0) >= 240 ? 'text-[#B91C1C] font-bold' : 'text-[#5C4331]'
-              }`}
-            >
-              {nota?.length || 0}/255
-            </span>
-          </div>
-          <input
-            id={`nota-${pregunta.id}`}
-            type="text"
-            value={nota}
-            onChange={(e) => onCambiarNota(e.target.value.slice(0, 255))}
-            placeholder={pregunta.placeholderEspecificar || 'Anotaciones clínicas relevantes...'}
-            className="w-full px-3 py-2 text-sm border-2 border-[#C4B5A0] rounded-lg bg-[#FAF7F2] text-[#2B1D14] placeholder-[#5C4331]/70 focus:border-[#691C32] transition-all"
-            maxLength={255}
-          />
-        </div>
-      )}
     </article>
   );
 };

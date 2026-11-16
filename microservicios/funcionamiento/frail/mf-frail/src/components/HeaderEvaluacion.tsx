@@ -119,7 +119,8 @@ export const HeaderEvaluacion: React.FC<HeaderEvaluacionProps> = ({
                 title="Consultar historial longitudinal de valoraciones del paciente"
               >
                 <History className="w-4 h-4 text-[#7B4D29]" />
-                <span>Historial Paciente</span>
+                <span className="hidden sm:inline">Historial Paciente</span>
+                <span className="sm:hidden">Historial</span>
               </button>
             )}
 

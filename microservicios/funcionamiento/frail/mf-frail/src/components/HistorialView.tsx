@@ -122,7 +122,7 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
     }
   };
 
-  const textoBotonRegreso = origen === 'shell' ? 'Menú Principal' : 'Volver a evaluación';
+  const textoBotonRegreso = origen === 'shell' ? 'Menú Principal' : 'Regresar a evaluación';
 
   const nombresCriterios: Record<string, string> = {
     FATIGA: '1. Fatiga (Fatigue)',
@@ -451,11 +451,10 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-bold text-[#2B1D14]">{nombre}</span>
                             <span
-                              className={`px-2 py-0.5 rounded font-black text-[11px] border ${
-                                sumaPunto
+                              className={`px-2 py-0.5 rounded font-black text-[11px] border ${sumaPunto
                                   ? 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
                                   : 'bg-[#F0FDF4] text-[#166534] border-[#BBF7D0]'
-                              }`}
+                                }`}
                             >
                               {sumaPunto ? 'Criterio Presente (+1 pt)' : 'Sin Criterio (0 pts)'}
                             </span>

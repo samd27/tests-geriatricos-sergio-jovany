@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Toaster, toast } from 'sonner';
-import { CheckCircle2, Info, Users } from 'lucide-react';
+import { CheckCircle2, HeartHandshake, Info, Users } from 'lucide-react';
 import {
   PacienteDemografico,
   PreviewResponse,
@@ -24,30 +24,47 @@ export interface AppProps {
   modo?: 'form' | 'historial' | 'evaluacion';
 }
 
-const REDES_RELACION: Array<{
+interface RedEvaluacionConfig {
   bloque: 'Cónyuge' | 'Hijos' | 'Familiares próximos' | 'Amigos';
   claveIdentificacion: 'P1' | 'P2' | 'P3' | 'P4';
-  textoInactivo: string;
-}> = [
+  numeroPuente: number;
+  tituloSubBloque: string;
+  subReactivosPrefijo: string;
+  esActiva: (respuestas: Record<string, number>) => boolean;
+}
+
+const REDES_EVALUACION: RedEvaluacionConfig[] = [
   {
     bloque: 'Cónyuge',
     claveIdentificacion: 'P1',
-    textoInactivo: 'No aplica en esta evaluación (Estado civil seleccionado distinto de Casado/a).',
+    numeroPuente: 1,
+    tituloSubBloque: 'Análisis de la Relación: Cónyuge',
+    subReactivosPrefijo: '1',
+    esActiva: (respuestas) => respuestas['P1'] === 1,
   },
   {
     bloque: 'Hijos',
     claveIdentificacion: 'P2',
-    textoInactivo: 'No aplica en esta evaluación (Indicó no tener hijos en Identificación).',
+    numeroPuente: 2,
+    tituloSubBloque: 'Análisis de la Relación: Hijos',
+    subReactivosPrefijo: '2',
+    esActiva: (respuestas) => respuestas['P2'] === 1,
   },
   {
     bloque: 'Familiares próximos',
     claveIdentificacion: 'P3',
-    textoInactivo: 'No aplica en esta evaluación (Indicó no tener relación con parientes próximos).',
+    numeroPuente: 3,
+    tituloSubBloque: 'Análisis de la Relación: Familiares Próximos',
+    subReactivosPrefijo: '3',
+    esActiva: (respuestas) => respuestas['P3'] === 1,
   },
   {
     bloque: 'Amigos',
     claveIdentificacion: 'P4',
-    textoInactivo: 'No aplica en esta evaluación (Indicó no tener relación con amigos).',
+    numeroPuente: 4,
+    tituloSubBloque: 'Análisis de la Relación: Amigos',
+    subReactivosPrefijo: '4',
+    esActiva: (respuestas) => respuestas['P4'] === 1,
   },
 ];
 
@@ -185,7 +202,7 @@ export const App: React.FC<AppProps> = ({
             });
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     }
     return () => {
       cancelado = true;
@@ -201,10 +218,13 @@ export const App: React.FC<AppProps> = ({
     });
   }, [respuestasMap]);
 
-  const preguntasIdentificacion = useMemo(
-    () => CATALOGO_PREGUNTAS_DIAZ_VEIGA.filter((p) => p.bloque === 'Identificación'),
-    []
-  );
+  const catalogoPorId = useMemo(() => {
+    const map: Record<string, PreguntaDiazVeigaConfig> = {};
+    CATALOGO_PREGUNTAS_DIAZ_VEIGA.forEach((p) => {
+      map[p.id] = p;
+    });
+    return map;
+  }, []);
 
   const preguntasPorBloque = useMemo(() => {
     const map: Record<string, PreguntaDiazVeigaConfig[]> = {};
@@ -265,6 +285,30 @@ export const App: React.FC<AppProps> = ({
   const handleSeleccionarOpcion = (preguntaId: string, valor: number) => {
     setRespuestasMap((prev) => {
       const nuevo = { ...prev, [preguntaId]: valor };
+      if (preguntaId === 'P1' && valor !== 1) {
+        delete nuevo['P5'];
+        delete nuevo['P6'];
+        delete nuevo['P7'];
+      }
+      if (preguntaId === 'P2' && valor !== 1) {
+        delete nuevo['P8'];
+        delete nuevo['P9'];
+        delete nuevo['P10'];
+      }
+      if (preguntaId === 'P3' && valor !== 1) {
+        delete nuevo['P11'];
+        delete nuevo['P12'];
+        delete nuevo['P13'];
+      }
+      if (preguntaId === 'P4' && valor !== 1) {
+        delete nuevo['P14'];
+        delete nuevo['P15'];
+        delete nuevo['P16'];
+      }
+      return nuevo;
+    });
+    setNotasMap((prev) => {
+      const nuevo = { ...prev };
       if (preguntaId === 'P1' && valor !== 1) {
         delete nuevo['P5'];
         delete nuevo['P6'];
@@ -404,8 +448,6 @@ export const App: React.FC<AppProps> = ({
     return dict;
   }, []);
 
-  let contadorVisual = 0;
-
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#2B1D14] flex flex-col font-sans antialiased">
       <Toaster richColors position="top-right" />
@@ -488,80 +530,58 @@ export const App: React.FC<AppProps> = ({
               </div>
             </section>
 
-            <section aria-labelledby="seccion-identificacion" className="mb-8">
-              <div className="flex items-center gap-2 mb-3 pb-2 border-b-2 border-[#B38E5D]">
-                <Users className="w-5 h-5 text-[#6D411F]" aria-hidden="true" />
-                <h2 id="seccion-identificacion" className="text-base sm:text-lg font-extrabold text-[#2B1D14]">
-                  I. Identificación de Redes Próximas
-                </h2>
-              </div>
-              <div className="space-y-4">
-                {preguntasIdentificacion.map((pregunta) => {
-                  contadorVisual++;
-                  return (
-                    <CriterioCard
-                      key={pregunta.id}
-                      pregunta={pregunta}
-                      numeroVisual={contadorVisual}
-                      valorSeleccionado={respuestasMap[pregunta.id]}
-                      nota={notasMap[pregunta.id]}
-                      onSeleccionar={(val) => handleSeleccionarOpcion(pregunta.id, val)}
-                      onCambiarNota={(nota) => handleCambiarNota(pregunta.id, nota)}
-                      permitirNota={true}
-                    />
-                  );
-                })}
-              </div>
-            </section>
-
-            <section aria-labelledby="seccion-relaciones" className="mb-6">
+            <section aria-labelledby="seccion-redes-principales" className="mb-8">
               <div className="flex items-center gap-2 mb-4 pb-2 border-b-2 border-[#B38E5D]">
                 <Users className="w-5 h-5 text-[#6D411F]" aria-hidden="true" />
-                <h2 id="seccion-relaciones" className="text-base sm:text-lg font-extrabold text-[#2B1D14]">
-                  II. Análisis de las Relaciones
+                <h2 id="seccion-redes-principales" className="text-base sm:text-lg font-extrabold text-[#2B1D14]">
+                  Evaluación de Redes Sociales y Vínculos Próximos
                 </h2>
               </div>
 
               <div className="space-y-6">
-                {REDES_RELACION.map((red) => {
-                  const preguntasBloque = preguntasPorBloque[red.bloque] || [];
-                  const valorIdent = respuestasMap[red.claveIdentificacion];
-                  const redActiva = valorIdent === 1;
+                {REDES_EVALUACION.map((red) => {
+                  const preguntaPuente = catalogoPorId[red.claveIdentificacion];
+                  if (!preguntaPuente) return null;
+
+                  const activa = red.esActiva(respuestasMap);
+                  const preguntasRelacion = activa ? (preguntasPorBloque[red.bloque] || []) : [];
 
                   return (
-                    <div key={red.bloque} className="space-y-3">
-                      <div className="bg-[#3C2415] text-white px-4 py-2.5 rounded-lg flex items-center justify-between gap-2">
-                        <h3 className="text-sm sm:text-base font-extrabold tracking-wide">
-                          {red.bloque}
-                        </h3>
-                        <span className="text-xs font-bold px-2.5 py-0.5 rounded bg-[#5A3A25] text-[#E5D5C0] border border-[#C8AD8D]">
-                          {redActiva ? 'Red activa' : valorIdent === undefined ? 'Pendiente de identificación' : 'No aplica'}
-                        </span>
-                      </div>
+                    <div key={red.claveIdentificacion} className="space-y-4">
+                      {/* Pregunta puente de identificación */}
+                      <CriterioCard
+                        pregunta={preguntaPuente}
+                        numeroVisual={red.numeroPuente}
+                        valorSeleccionado={respuestasMap[preguntaPuente.id]}
+                        onSeleccionar={(val) => handleSeleccionarOpcion(preguntaPuente.id, val)}
+                      />
 
-                      {redActiva ? (
-                        <div className="space-y-4">
-                          {preguntasBloque.map((pregunta) => {
-                            contadorVisual++;
-                            return (
+                      {/* Sub-bloque contiguo e inmediato si la pregunta puente fue respondida afirmativamente */}
+                      {activa && preguntasRelacion.length > 0 && (
+                        <div className="ml-2 sm:ml-6 pl-3 sm:pl-5 border-l-4 border-[#B38E5D] space-y-4 py-2 transition-all">
+                          <div className="bg-[#3C2415] text-white px-4 py-2.5 rounded-lg flex items-center justify-between gap-2 shadow-xs">
+                            <div className="flex items-center gap-2">
+                              <HeartHandshake className="w-4 h-4 text-[#DDC7A0] shrink-0" aria-hidden="true" />
+                              <h3 className="text-xs sm:text-sm font-extrabold tracking-wide">
+                                {red.tituloSubBloque}
+                              </h3>
+                            </div>
+                            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded bg-[#5A3A25] text-[#E5D5C0] border border-[#C8AD8D] shrink-0">
+                              Red activa
+                            </span>
+                          </div>
+
+                          <div className="space-y-4">
+                            {preguntasRelacion.map((preguntaHija, idx) => (
                               <CriterioCard
-                                key={pregunta.id}
-                                pregunta={pregunta}
-                                numeroVisual={contadorVisual}
-                                valorSeleccionado={respuestasMap[pregunta.id]}
-                                nota={notasMap[pregunta.id]}
-                                onSeleccionar={(val) => handleSeleccionarOpcion(pregunta.id, val)}
-                                onCambiarNota={(nota) => handleCambiarNota(pregunta.id, nota)}
-                                permitirNota={true}
+                                key={preguntaHija.id}
+                                pregunta={preguntaHija}
+                                numeroVisual={`${red.subReactivosPrefijo}.${idx + 1}`}
+                                valorSeleccionado={respuestasMap[preguntaHija.id]}
+                                onSeleccionar={(val) => handleSeleccionarOpcion(preguntaHija.id, val)}
                               />
-                            );
-                          })}
-                        </div>
-                      ) : (
-                        <div className="p-4 bg-[#F5F1EB] border border-dashed border-[#C4B5A0] rounded-xl text-xs sm:text-sm text-[#5C4331]">
-                          {valorIdent === undefined
-                            ? `Seleccione primero la pregunta de identificación correspondiente (${red.claveIdentificacion}) para habilitar o descartar este bloque.`
-                            : red.textoInactivo}
+                            ))}
+                          </div>
                         </div>
                       )}
                     </div>
@@ -599,6 +619,7 @@ export const App: React.FC<AppProps> = ({
             badgeClasificacion={badgeClasificacion}
             onReiniciar={handleNuevaEvaluacion}
             onGuardar={handleGuardar}
+            textoBotonGuardar="Guardar Evaluación"
           />
 
           {modalAbierto && modalResumen && (

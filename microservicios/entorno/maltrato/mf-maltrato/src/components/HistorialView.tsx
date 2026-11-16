@@ -135,7 +135,7 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
               }
             >
               <ArrowLeft className="w-3.5 h-3.5 text-[#C8AD8D]" />
-              <span>{origen === 'test' || origen === 'modal' ? 'Volver a evaluación' : 'Menú'}</span>
+              <span>{origen === 'test' || origen === 'modal' ? 'Regresar a evaluación' : 'Menú Principal'}</span>
             </button>
 
             <div className="hidden sm:flex w-9 h-9 rounded-lg bg-[#5A3A25] text-[#FAF7F2] border border-[#C8AD8D] items-center justify-center shrink-0 shadow-sm">
@@ -264,11 +264,10 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
                   <CheckCircle2 className="w-5 h-5 text-[#16A34A] shrink-0" />
                 )}
                 <span
-                  className={`px-2 py-0.5 rounded-md text-xs font-extrabold border ${
-                    ultimoDiagnosticoEsPositivo
+                  className={`px-2 py-0.5 rounded-md text-xs font-extrabold border ${ultimoDiagnosticoEsPositivo
                       ? 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
                       : 'bg-[#F0FDF4] text-[#166534] border-[#BBF7D0]'
-                  }`}
+                    }`}
                 >
                   {ultimoDiagnosticoEsPositivo ? 'Posible Maltrato' : 'Sin Sospecha'}
                 </span>
@@ -310,7 +309,7 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
               onClick={onNuevaEvaluacion}
               className="px-4 py-2.5 bg-[#5A3A25] text-white rounded-xl text-xs font-bold hover:bg-[#6E482F] cursor-pointer"
             >
-              Aplicar Primera Evaluación
+              Iniciar Primera Evaluación
             </button>
           </div>
         ) : (
@@ -328,11 +327,10 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
                 >
                   <div className="flex items-start gap-3.5">
                     <div
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
-                        esPositivo
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${esPositivo
                           ? 'bg-[#FEF2F2] border-[#FECACA] text-[#DC2626]'
                           : 'bg-[#F0FDF4] border-[#BBF7D0] text-[#16A34A]'
-                      }`}
+                        }`}
                     >
                       {esPositivo ? <AlertCircle className="w-5 h-5" /> : <CheckCircle2 className="w-5 h-5" />}
                     </div>
@@ -363,11 +361,10 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
                           Positivos: {item.totalPositivos} / 22 reactivos
                         </span>
                         <span
-                          className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded border ${
-                            esPositivo
+                          className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded border ${esPositivo
                               ? 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
                               : 'bg-[#F0FDF4] text-[#166534] border-[#BBF7D0]'
-                          }`}
+                            }`}
                         >
                           {esPositivo ? 'Posible Maltrato' : 'Sin Sospecha'}
                         </span>
@@ -418,11 +415,10 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
             <div className="p-4 sm:p-5 border-b border-[#DDD3C4] flex items-center justify-between gap-3 bg-[#FAF7F2] sticky top-0 z-10">
               <div className="flex items-center gap-3 min-w-0 pr-1">
                 <div
-                  className={`p-2.5 rounded-xl border flex items-center justify-center shadow-sm shrink-0 ${
-                    testSeleccionado.resultado.maltratoDetectado
+                  className={`p-2.5 rounded-xl border flex items-center justify-center shadow-sm shrink-0 ${testSeleccionado.resultado.maltratoDetectado
                       ? 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
                       : 'bg-[#F0FDF4] text-[#166534] border-[#BBF7D0]'
-                  }`}
+                    }`}
                 >
                   {testSeleccionado.resultado.maltratoDetectado ? (
                     <AlertCircle className="w-5 h-5 text-[#DC2626]" />
@@ -453,11 +449,10 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
             <div className="p-4 sm:p-6 overflow-y-auto space-y-4">
               {/* Tarjeta de Puntuación */}
               <div
-                className={`p-4 sm:p-5 rounded-xl border-2 shadow-sm ${
-                  testSeleccionado.resultado.maltratoDetectado
+                className={`p-4 sm:p-5 rounded-xl border-2 shadow-sm ${testSeleccionado.resultado.maltratoDetectado
                     ? 'bg-[#FEF2F2]/70 border-[#FECACA]'
                     : 'bg-[#F0FDF4]/70 border-[#BBF7D0]'
-                }`}
+                  }`}
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
@@ -476,11 +471,10 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
 
                   <div className="flex items-center gap-2 flex-wrap">
                     <span
-                      className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold border shadow-2xs ${
-                        testSeleccionado.resultado.maltratoDetectado
+                      className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-extrabold border shadow-2xs ${testSeleccionado.resultado.maltratoDetectado
                           ? 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
                           : 'bg-[#F0FDF4] text-[#166534] border-[#BBF7D0]'
-                      }`}
+                        }`}
                     >
                       {testSeleccionado.resultado.maltratoDetectado
                         ? 'Posible Maltrato'
@@ -511,11 +505,10 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
                             {p.numero}. {p.enunciado}
                           </span>
                           <span
-                            className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded border shrink-0 ${
-                              esSi
+                            className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded border shrink-0 ${esSi
                                 ? 'bg-[#5A3A25] text-[#FAF7F2] border-[#C8AD8D]'
                                 : 'bg-[#EFE8DC] text-[#7B4D29] border-[#CBBCA7]'
-                            }`}
+                              }`}
                           >
                             {esSi ? '1 pt (Sí)' : '0 pts (No)'}
                           </span>
@@ -529,10 +522,10 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
                                 {detalle.frecuencia === 1
                                   ? 'Una vez'
                                   : detalle.frecuencia === 2
-                                  ? 'Pocas veces'
-                                  : detalle.frecuencia === 3
-                                  ? 'Muchas veces'
-                                  : 'No respondió'}
+                                    ? 'Pocas veces'
+                                    : detalle.frecuencia === 3
+                                      ? 'Muchas veces'
+                                      : 'No respondió'}
                               </span>
                             </div>
                             <div>
