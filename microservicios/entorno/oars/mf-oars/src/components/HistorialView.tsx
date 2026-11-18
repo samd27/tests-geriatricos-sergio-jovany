@@ -368,7 +368,7 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
               className="tap-target px-5 py-2.5 bg-[#3C2415] hover:bg-[#4F321F] border border-[#2B1D14] text-white rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-2 cursor-pointer shadow-sm"
             >
               <PlusCircle className="w-4 h-4" />
-              <span>Realizar Primera Evaluación</span>
+              <span>Iniciar Primera Evaluación</span>
             </button>
           </div>
         ) : (

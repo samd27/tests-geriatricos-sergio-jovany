@@ -350,6 +350,45 @@ services:
     networks:
       - geriatrics-net
 
+  ms-diaz-veiga:
+    build:
+      context: ./microservicios/entorno/diaz-veiga/ms-diaz-veiga
+      dockerfile: Dockerfile
+    container_name: ms-diaz-veiga
+    restart: always
+    environment:
+      SERVER_PORT: 8015
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/TestGeriatricoDiazVeiga?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-changeme}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
+      RABBITMQ_EXCHANGE: tests.topic
+      DIAZ_VEIGA_CREATE_QUEUE: diaz_veiga.create.v1
+      DIAZ_VEIGA_CREATE_ROUTING_KEY: diaz_veiga.create.v1
+      JWT_PUBLIC_KEY_PATH: /run/secrets/public/jwt_public.pem
+      JWT_ISSUER: tests-geriatricos-auth
+      JWT_AUDIENCE: tests-geriatricos-api
+    ports:
+      - "8015:8015"
+    volumes:
+      - ../tests-geriatricos-microservicios/backend/secrets/public:/run/secrets/public:ro
+    networks:
+      - geriatrics-net
+
+  mf-diaz-veiga:
+    build:
+      context: ./microservicios/entorno/diaz-veiga/mf-diaz-veiga
+      dockerfile: Dockerfile
+    container_name: mf-diaz-veiga
+    restart: always
+    ports:
+      - "4215:4215"
+    networks:
+      - geriatrics-net
+
   ms-pacientes-mock:
     build:
       context: ./microservicios/mock-pacientes
