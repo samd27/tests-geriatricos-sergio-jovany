@@ -169,5 +169,96 @@ class NortonSecurityTest {
         assertTrue(track.isPresent());
         assertEquals("processing", track.get().estado());
     }
+
+    @Test
+    @DisplayName("SEC-06 (Anti-Mutación en GET): obtenerInfoPaciente no persiste entidades fantasma en base de datos")
+    void testObtenerInfoPacienteNoCreaEntidad() {
+        String uidPacienteInexistente = "P-INEXISTENTE-123";
+
+        when(pacienteRepository.findByUidPaciente(uidPacienteInexistente)).thenReturn(Optional.empty());
+        when(testNortonRepository.countByUidPaciente(uidPacienteInexistente)).thenReturn(0L);
+
+        var info = nortonService.obtenerInfoPaciente(uidPacienteInexistente);
+
+        assertNotNull(info);
+        assertEquals(uidPacienteInexistente, info.idPaciente());
+        assertNull(info.idPacienteLocal(), "El paciente no registrado debe retornar null en su idPacienteLocal");
+        assertFalse(info.tieneHistorial());
+        assertEquals(0L, info.totalTests());
+
+        // Asegurar que NUNCA se invoque save o saveAndFlush en operaciones de consulta GET
+        verify(pacienteRepository, never()).save(any());
+        verify(pacienteRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    @DisplayName("SEC-07 (Anti-Hijacking de Idempotencia): Rechaza replay con usuario diferente")
+    void testEncolarDetectaConflictoIdempotenciaUsuarioDiferente() {
+        String opId = "op-norton-idem-1";
+        com.inger.geriatria.norton.dto.request.TestRequestDTO request = new com.inger.geriatria.norton.dto.request.TestRequestDTO(
+                "P-001",
+                LocalDate.now(),
+                75,
+                List.of(
+                        new com.inger.geriatria.norton.dto.request.RespuestaItemDTO("ESTADO_FISICO", 3, null),
+                        new com.inger.geriatria.norton.dto.request.RespuestaItemDTO("ESTADO_MENTAL", 4, null),
+                        new com.inger.geriatria.norton.dto.request.RespuestaItemDTO("ACTIVIDAD", 3, null),
+                        new com.inger.geriatria.norton.dto.request.RespuestaItemDTO("MOVILIDAD", 4, null),
+                        new com.inger.geriatria.norton.dto.request.RespuestaItemDTO("INCONTINENCIA", 4, null)
+                ),
+                "Observaciones"
+        );
+
+        InboxEventEntity inboxOriginal = InboxEventEntity.builder()
+                .idOperacion(opId)
+                .idUsuario("G-010_ORIGINAL")
+                .idPaciente("P-001")
+                .estado("received")
+                .payload("{}")
+                .build();
+
+        when(inboxEventRepository.findByIdOperacion(opId)).thenReturn(Optional.of(inboxOriginal));
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () ->
+                nortonService.encolar(request, "G-999_INTRACTOR", opId)
+        );
+
+        assertTrue(ex.getMessage().contains("Conflicto de idempotencia"));
+    }
+
+    @Test
+    @DisplayName("SEC-08 (Anti-Hijacking de Idempotencia): Rechaza replay con paciente diferente")
+    void testEncolarDetectaConflictoIdempotenciaPacienteDiferente() {
+        String opId = "op-norton-idem-2";
+        com.inger.geriatria.norton.dto.request.TestRequestDTO request = new com.inger.geriatria.norton.dto.request.TestRequestDTO(
+                "P-999_DIFERENTE",
+                LocalDate.now(),
+                75,
+                List.of(
+                        new com.inger.geriatria.norton.dto.request.RespuestaItemDTO("ESTADO_FISICO", 3, null),
+                        new com.inger.geriatria.norton.dto.request.RespuestaItemDTO("ESTADO_MENTAL", 4, null),
+                        new com.inger.geriatria.norton.dto.request.RespuestaItemDTO("ACTIVIDAD", 3, null),
+                        new com.inger.geriatria.norton.dto.request.RespuestaItemDTO("MOVILIDAD", 4, null),
+                        new com.inger.geriatria.norton.dto.request.RespuestaItemDTO("INCONTINENCIA", 4, null)
+                ),
+                "Observaciones"
+        );
+
+        InboxEventEntity inboxOriginal = InboxEventEntity.builder()
+                .idOperacion(opId)
+                .idUsuario("G-010")
+                .idPaciente("P-001_ORIGINAL")
+                .estado("received")
+                .payload("{}")
+                .build();
+
+        when(inboxEventRepository.findByIdOperacion(opId)).thenReturn(Optional.of(inboxOriginal));
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () ->
+                nortonService.encolar(request, "G-010", opId)
+        );
+
+        assertTrue(ex.getMessage().contains("Conflicto de idempotencia"));
+    }
 }
 

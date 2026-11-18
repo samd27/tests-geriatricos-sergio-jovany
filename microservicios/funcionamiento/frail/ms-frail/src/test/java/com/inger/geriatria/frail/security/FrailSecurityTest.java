@@ -167,5 +167,22 @@ class FrailSecurityTest {
         assertTrue(track.isPresent());
         assertEquals("processing", track.get().estado());
     }
+
+    @Test
+    @DisplayName("SEC-06: Consulta de infoPaciente es de solo lectura y no inserta pacientes inexistentes")
+    void testInfoPacienteNoInsertaEnBd() {
+        String uidInexistente = "P-INEXISTENTE-999";
+        when(pacienteRepository.findByUidPaciente(uidInexistente)).thenReturn(Optional.empty());
+        when(testFrailRepository.countByUidPaciente(uidInexistente)).thenReturn(0L);
+
+        var info = frailService.obtenerInfoPaciente(uidInexistente);
+
+        assertNotNull(info);
+        assertEquals(uidInexistente, info.uidPaciente());
+        assertNull(info.idPacienteLocal());
+        assertFalse(info.tieneHistorial());
+        assertEquals(0L, info.totalTests());
+        verify(pacienteRepository, never()).save(any());
+    }
 }
 

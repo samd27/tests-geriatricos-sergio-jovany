@@ -76,5 +76,20 @@ class BradenValidatorTest {
                 validator.validarPayload(new TestRequestDTO("P-001", LocalDate.now(), 70, respuestas, null))
         );
     }
-}
 
+    @Test
+    @DisplayName("Falla si roce y peligro de lesiones excede el límite clínico de 3 puntos")
+    void testRoceValorMaximoTres() {
+        List<RespuestaItemDTO> respuestas = new ArrayList<>();
+        for (BradenCriterioEnum c : BradenCriterioEnum.values()) {
+            respuestas.add(new RespuestaItemDTO(c.name(), 3));
+        }
+        // Asignar 4 al criterio ROCE_PELIGRO_LESIONES
+        respuestas.set(5, new RespuestaItemDTO(BradenCriterioEnum.ROCE_PELIGRO_LESIONES.name(), 4));
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () ->
+                validator.validarPayload(new TestRequestDTO("P-001", LocalDate.now(), 70, respuestas, null))
+        );
+        assertTrue(ex.getMessage().contains("entre 1 y 3"));
+    }
+}

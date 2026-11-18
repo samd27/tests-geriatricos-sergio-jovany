@@ -44,7 +44,25 @@ public class NortonRestController {
         validarRolEvaluador(jwt);
         validarPacienteConToken(payload.idPaciente(), jwt);
 
-        String idGeriatra = (jwt != null && jwt.getSubject() != null) ? jwt.getSubject() : "G-010";
+        if (xOperationId != null && !xOperationId.isBlank()) {
+            if (!xOperationId.matches("^[a-zA-Z0-9_-]{1,64}$")) {
+                throw new IllegalArgumentException("El encabezado X-Operation-Id debe contener entre 1 y 64 caracteres alfanuméricos, guiones o guiones bajos");
+            }
+        }
+        if (idempotencyKeyHeader != null && !idempotencyKeyHeader.isBlank()) {
+            if (!idempotencyKeyHeader.matches("^[a-zA-Z0-9_-]{1,64}$")) {
+                throw new IllegalArgumentException("El encabezado idempotency-key debe contener entre 1 y 64 caracteres alfanuméricos, guiones o guiones bajos");
+            }
+        }
+
+        String idGeriatra = (jwt != null && jwt.getSubject() != null && !jwt.getSubject().isBlank())
+                ? jwt.getSubject()
+                : (jwt != null && jwt.getClaimAsString("username") != null ? jwt.getClaimAsString("username") : null);
+
+        if (idGeriatra == null || idGeriatra.isBlank()) {
+            throw new org.springframework.security.access.AccessDeniedException("Identidad de evaluador no encontrada en el token");
+        }
+
         String operationId = (xOperationId != null && !xOperationId.isBlank())
                 ? xOperationId
                 : ((idempotencyKeyHeader != null && !idempotencyKeyHeader.isBlank())
@@ -108,37 +126,36 @@ public class NortonRestController {
         return ResponseEntity.ok(info);
     }
 
-    // API5:2023 - BFLA: Rechaza a pacientes en operaciones clínicas de registro o previsualización
+    // API5:2023 - BFLA: Rechaza a pacientes en operaciones clínicas y exige rol explícito
     private void validarRolEvaluador(Jwt jwt) {
-        if (jwt != null) {
-            String subject = jwt.getSubject();
-            List<String> roles = extraerRoles(jwt);
+        if (jwt == null) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Token de autenticación requerido para registrar o previsualizar evaluaciones");
+        }
 
-            boolean esGeriatraOAdmin = roles.stream().anyMatch(r ->
-                    r.equalsIgnoreCase("GERIATRA") ||
-                    r.equalsIgnoreCase("ROLE_GERIATRA") ||
-                    r.equalsIgnoreCase("MEDICO") ||
-                    r.equalsIgnoreCase("ROLE_MEDICO") ||
-                    r.equalsIgnoreCase("ADMIN") ||
-                    r.equalsIgnoreCase("ROLE_ADMIN"));
+        List<String> roles = extraerRoles(jwt);
 
-            boolean tienePrefijoGeriatra = subject != null && (
-                    subject.toUpperCase().startsWith("G-") ||
-                    subject.toUpperCase().startsWith("MED-") ||
-                    subject.toUpperCase().startsWith("DOC-"));
+        boolean esEvaluadorAutorizado = roles.stream().anyMatch(r ->
+                r.equalsIgnoreCase("GERIATRA") ||
+                r.equalsIgnoreCase("ROLE_GERIATRA") ||
+                r.equalsIgnoreCase("MEDICO") ||
+                r.equalsIgnoreCase("ROLE_MEDICO") ||
+                r.equalsIgnoreCase("EVALUADOR") ||
+                r.equalsIgnoreCase("ROLE_EVALUADOR") ||
+                r.equalsIgnoreCase("ADMIN") ||
+                r.equalsIgnoreCase("ROLE_ADMIN"));
 
-            boolean esPaciente = (subject != null && subject.toUpperCase().startsWith("P-")) ||
-                    roles.stream().anyMatch(r -> r.equalsIgnoreCase("PACIENTE") || r.equalsIgnoreCase("ROLE_PACIENTE"));
+        boolean esPaciente = roles.stream().anyMatch(r ->
+                r.equalsIgnoreCase("PACIENTE") || r.equalsIgnoreCase("ROLE_PACIENTE"));
 
-            if (esPaciente && !esGeriatraOAdmin) {
-                throw new org.springframework.security.access.AccessDeniedException(
-                        "Los pacientes no están autorizados para registrar o previsualizar evaluaciones de la Escala de Norton");
-            }
+        if (esPaciente && !esEvaluadorAutorizado) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Los pacientes no están autorizados para registrar o previsualizar evaluaciones de la Escala de Norton");
+        }
 
-            if (!esGeriatraOAdmin && !tienePrefijoGeriatra) {
-                throw new org.springframework.security.access.AccessDeniedException(
-                        "Identidad de evaluador inválida para registrar evaluaciones: se requiere rol de evaluador (GERIATRA, MEDICO, ADMIN)");
-            }
+        if (!esEvaluadorAutorizado) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Identidad de evaluador inválida: se requiere rol de evaluador autorizado (GERIATRA, MEDICO, EVALUADOR, ADMIN)");
         }
     }
 

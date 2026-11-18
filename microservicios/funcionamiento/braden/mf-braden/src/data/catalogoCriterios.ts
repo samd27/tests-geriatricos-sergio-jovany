@@ -181,14 +181,8 @@ export const CATALOGO_CRITERIOS_BRADEN: CriterioConfig[] = [
       },
       {
         valor: 3,
-        titulo: 'Adecuada',
+        titulo: 'No existe problema aparente',
         descripcion: 'Se mueve en la cama y en la silla con independencia y tiene suficiente fuerza muscular para levantarse completamente al moverse. Mantiene buena posición en todo momento.',
-        conRiesgo: false,
-      },
-      {
-        valor: 4,
-        titulo: 'Sin limitaciones',
-        descripcion: 'Efectúa frecuentemente importantes cambios de posición sin ayuda y sin riesgo de cizallamiento o fricción tisular.',
         conRiesgo: false,
       },
     ],

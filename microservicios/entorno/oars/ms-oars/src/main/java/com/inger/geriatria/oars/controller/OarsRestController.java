@@ -45,12 +45,23 @@ public class OarsRestController {
         validarRolEvaluador(jwt);
         validarPacienteConToken(payload.idPaciente(), jwt);
 
-        String idGeriatra = (jwt != null && jwt.getSubject() != null) ? jwt.getSubject() : "G-010";
-        String operationId = (xOperationId != null && !xOperationId.isBlank())
+        String idGeriatra = (jwt != null && jwt.getSubject() != null && !jwt.getSubject().isBlank())
+                ? jwt.getSubject()
+                : null;
+        if (idGeriatra == null) {
+            throw new AccessDeniedException("No se encontró el identificador del profesional en el token");
+        }
+
+        String rawOpId = (xOperationId != null && !xOperationId.isBlank())
                 ? xOperationId
                 : ((idempotencyKeyHeader != null && !idempotencyKeyHeader.isBlank())
                 ? idempotencyKeyHeader
                 : java.util.UUID.randomUUID().toString());
+
+        if (rawOpId.length() > 64 || !rawOpId.matches("^[a-zA-Z0-9_-]+$")) {
+            throw new IllegalArgumentException("Identificador de operacion invalido: debe ser alfanumerico con maximo 64 caracteres");
+        }
+        String operationId = rawOpId;
 
         OperationResponseDTO response = oarsService.encolar(payload, idGeriatra, operationId);
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(response);
@@ -60,6 +71,9 @@ public class OarsRestController {
     public ResponseEntity<TrackResponseDTO> track(
             @PathVariable("operation_id") String operationId,
             @AuthenticationPrincipal Jwt jwt) {
+        if (operationId == null || operationId.length() > 64 || !operationId.matches("^[a-zA-Z0-9_-]+$")) {
+            throw new IllegalArgumentException("Identificador de operacion invalido");
+        }
         String callerSubject = (jwt != null) ? jwt.getSubject() : null;
         String callerPaciente = (jwt != null) ? jwt.getClaimAsString("pac") : null;
 
@@ -111,7 +125,7 @@ public class OarsRestController {
 
     private void validarRolEvaluador(Jwt jwt) {
         if (jwt == null) {
-            return;
+            throw new AccessDeniedException("Autenticacion requerida para evaluar o previsualizar OARS");
         }
         List<String> roles = extraerRoles(jwt);
         String subject = jwt.getSubject() != null ? jwt.getSubject().toUpperCase() : "";
@@ -123,14 +137,14 @@ public class OarsRestController {
                         r.equalsIgnoreCase("ADMIN") || r.equalsIgnoreCase("ROLE_ADMIN")
                 );
 
-        if (!esEvaluador && subject.startsWith("P-")) {
-            throw new AccessDeniedException("Los pacientes no tienen permiso para registrar evaluaciones OARS");
+        if (!esEvaluador) {
+            throw new AccessDeniedException("Se requiere rol de evaluador clinico (GERIATRA, MEDICO o ADMIN)");
         }
     }
 
     private void validarPacienteConToken(String idPacienteParam, Jwt jwt) {
-        if (jwt == null || idPacienteParam == null) {
-            return;
+        if (jwt == null || idPacienteParam == null || idPacienteParam.isBlank()) {
+            throw new AccessDeniedException("Token de autenticacion e identificador de paciente requeridos");
         }
         String callerSubject = jwt.getSubject();
         String claimPac = jwt.getClaimAsString("pac");
@@ -139,6 +153,14 @@ public class OarsRestController {
         boolean esAdmin = roles.stream().anyMatch(r ->
                 r.equalsIgnoreCase("ADMIN") || r.equalsIgnoreCase("ROLE_ADMIN"));
         if (esAdmin) {
+            return;
+        }
+
+        boolean esClinico = (callerSubject != null && callerSubject.toUpperCase().startsWith("G-")) ||
+                roles.stream().anyMatch(r ->
+                        r.equalsIgnoreCase("GERIATRA") || r.equalsIgnoreCase("ROLE_GERIATRA") ||
+                        r.equalsIgnoreCase("MEDICO") || r.equalsIgnoreCase("ROLE_MEDICO"));
+        if (esClinico) {
             return;
         }
 
@@ -152,7 +174,11 @@ public class OarsRestController {
                 log.warn("Violacion BOLA detectada: Paciente {} intento acceder al paciente {}", callerSubject, idPacienteParam);
                 throw new AccessDeniedException("No tiene permiso para acceder a datos de otro paciente");
             }
+            return;
         }
+
+        log.warn("Acceso denegado a datos del paciente {}: sujeto={}, roles={}", idPacienteParam, callerSubject, roles);
+        throw new AccessDeniedException("No posee privilegios clinicos ni autorizacion para acceder a los datos de este paciente");
     }
 
     private List<String> extraerRoles(Jwt jwt) {

@@ -77,6 +77,25 @@ export const App: React.FC<AppProps> = ({
     if (propToken) setToken(propToken);
   }, [propToken]);
 
+  // Limpieza inmediata del token de la URL (query/hash) para evitar fugas en historial y Referer (SEC-OARS-07)
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      let urlChanged = false;
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('token')) {
+        url.searchParams.delete('token');
+        urlChanged = true;
+      }
+      if (window.location.hash.includes('codigo=')) {
+        url.hash = '';
+        urlChanged = true;
+      }
+      if (urlChanged) {
+        window.history.replaceState({}, document.title, url.pathname + (url.search ? url.search : '') + (url.hash ? url.hash : ''));
+      }
+    }
+  }, []);
+
   const pacienteFinal = idPaciente && idPaciente.trim().length > 0 ? idPaciente.trim() : 'P-001';
   const geriatraFinal = idGeriatra && idGeriatra.trim().length > 0 ? idGeriatra.trim() : 'G-010';
 

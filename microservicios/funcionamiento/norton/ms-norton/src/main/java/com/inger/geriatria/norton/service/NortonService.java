@@ -55,8 +55,20 @@ public class NortonService {
 
         Optional<InboxEventEntity> existente = inboxEventRepository.findByIdOperacion(opId);
         if (existente.isPresent()) {
-            log.info("Replay idempotente detectado para operacion {}", opId);
-            return new OperationResponseDTO(existente.get().getEstado(), opId, preview);
+            InboxEventEntity inbox = existente.get();
+            boolean mismoUsuario = (inbox.getIdUsuario() == null && idGeriatra == null) ||
+                    (inbox.getIdUsuario() != null && inbox.getIdUsuario().equalsIgnoreCase(idGeriatra));
+            boolean mismoPaciente = (inbox.getIdPaciente() == null && request.idPaciente() == null) ||
+                    (inbox.getIdPaciente() != null && inbox.getIdPaciente().equalsIgnoreCase(request.idPaciente()));
+
+            if (!mismoUsuario || !mismoPaciente) {
+                log.warn("Conflicto de idempotencia en operación {}: usuario o paciente no coinciden", opId);
+                throw new IllegalArgumentException("Conflicto de idempotencia: el identificador de operación '" + opId
+                        + "' ya fue utilizado por otro usuario o con un paciente diferente");
+            }
+
+            log.info("Replay idempotente verificado para operacion {}", opId);
+            return new OperationResponseDTO(inbox.getEstado(), opId, preview);
         }
 
         try {
@@ -208,16 +220,14 @@ public class NortonService {
                 .toList();
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public PacienteInfoResponseDTO obtenerInfoPaciente(String uidPaciente) {
-        PacienteEntity paciente = pacienteRepository.findByUidPaciente(uidPaciente)
-                .orElseGet(() -> pacienteRepository.save(new PacienteEntity(uidPaciente)));
-
+        Optional<PacienteEntity> pacienteOpt = pacienteRepository.findByUidPaciente(uidPaciente);
         long total = testNortonRepository.countByUidPaciente(uidPaciente);
 
         return new PacienteInfoResponseDTO(
                 uidPaciente,
-                paciente.getIdPacienteLocal(),
+                pacienteOpt.map(PacienteEntity::getIdPacienteLocal).orElse(null),
                 total > 0,
                 total
         );

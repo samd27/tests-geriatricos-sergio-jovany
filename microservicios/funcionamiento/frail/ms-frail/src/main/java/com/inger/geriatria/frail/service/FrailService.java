@@ -208,16 +208,14 @@ public class FrailService {
                 .toList();
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public PacienteInfoResponseDTO obtenerInfoPaciente(String uidPaciente) {
-        PacienteEntity paciente = pacienteRepository.findByUidPaciente(uidPaciente)
-                .orElseGet(() -> pacienteRepository.save(new PacienteEntity(uidPaciente)));
-
+        Optional<PacienteEntity> pacienteOpt = pacienteRepository.findByUidPaciente(uidPaciente);
         long total = testFrailRepository.countByUidPaciente(uidPaciente);
 
         return new PacienteInfoResponseDTO(
                 uidPaciente,
-                paciente.getIdPacienteLocal(),
+                pacienteOpt.map(PacienteEntity::getIdPacienteLocal).orElse(null),
                 total > 0,
                 total
         );

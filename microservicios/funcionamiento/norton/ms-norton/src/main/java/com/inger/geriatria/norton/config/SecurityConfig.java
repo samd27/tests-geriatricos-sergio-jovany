@@ -101,12 +101,14 @@ public class SecurityConfig {
                 authorities.add(new SimpleGrantedAuthority(role.startsWith("ROLE_") ? role : "ROLE_" + role));
             }
 
-            // Inferencia de roles por prefijo de identidad del sujeto
-            String subject = jwt.getSubject();
-            if (subject != null && subject.toUpperCase().startsWith("G-")) {
-                authorities.add(new SimpleGrantedAuthority("ROLE_GERIATRA"));
-            } else if (subject != null && subject.toUpperCase().startsWith("P-")) {
-                authorities.add(new SimpleGrantedAuthority("ROLE_PACIENTE"));
+            Object authClaim = jwt.getClaims().get("authorities");
+            if (authClaim instanceof List<?> list) {
+                for (Object item : list) {
+                    if (item != null) {
+                        String auth = item.toString().toUpperCase();
+                        authorities.add(new SimpleGrantedAuthority(auth.startsWith("ROLE_") ? auth : "ROLE_" + auth));
+                    }
+                }
             }
 
             return authorities;
@@ -120,13 +122,14 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOriginPatterns(List.of(
                 "http://localhost:*",
+                "http://localhost",
                 "http://127.0.0.1:*",
-                "http://192.168.*:*",
-                "http://10.*:*",
-                "http://172.*:*"
+                "http://127.0.0.1",
+                "https://localhost:*",
+                "https://127.0.0.1:*"
         ));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Operation-Id", "idempotency-key", "Accept"));
+        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Operation-Id", "idempotency-key", "Accept", "X-Requested-With"));
         configuration.setAllowCredentials(true);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);

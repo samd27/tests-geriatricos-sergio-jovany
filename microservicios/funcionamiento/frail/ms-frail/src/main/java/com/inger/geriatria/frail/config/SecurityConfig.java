@@ -48,6 +48,9 @@ public class SecurityConfig {
     @Value("${app.jwt.audience:tests-geriatricos-api}")
     private String expectedAudience;
 
+    @Value("${app.cors.allowed-origins:http://localhost:3000,http://localhost:4200,http://localhost:4213,http://localhost:8080,http://127.0.0.1:3000,http://127.0.0.1:4200,http://127.0.0.1:4213}")
+    private String allowedOrigins;
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
@@ -101,14 +104,6 @@ public class SecurityConfig {
                 authorities.add(new SimpleGrantedAuthority(role.startsWith("ROLE_") ? role : "ROLE_" + role));
             }
 
-            // Inferencia de roles por prefijo de identidad del sujeto
-            String subject = jwt.getSubject();
-            if (subject != null && subject.toUpperCase().startsWith("G-")) {
-                authorities.add(new SimpleGrantedAuthority("ROLE_GERIATRA"));
-            } else if (subject != null && subject.toUpperCase().startsWith("P-")) {
-                authorities.add(new SimpleGrantedAuthority("ROLE_PACIENTE"));
-            }
-
             return authorities;
         });
 
@@ -118,13 +113,13 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOriginPatterns(List.of(
-                "http://localhost:*",
-                "http://127.0.0.1:*",
-                "http://192.168.*:*",
-                "http://10.*:*",
-                "http://172.*:*"
-        ));
+
+        List<String> origins = java.util.Arrays.stream(allowedOrigins.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isBlank())
+                .toList();
+
+        configuration.setAllowedOriginPatterns(origins);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Operation-Id", "idempotency-key", "Accept"));
         configuration.setAllowCredentials(true);

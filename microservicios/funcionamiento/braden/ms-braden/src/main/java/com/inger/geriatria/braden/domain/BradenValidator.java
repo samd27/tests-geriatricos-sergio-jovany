@@ -48,10 +48,11 @@ public class BradenValidator {
                 throw new IllegalArgumentException("Criterio duplicado en la solicitud: " + r.seccion());
             }
 
-            if (r.valor() < 1 || r.valor() > 4) {
+            int maxValor = (criterio == BradenCriterioEnum.ROCE_PELIGRO_LESIONES) ? 3 : 4;
+            if (r.valor() < 1 || r.valor() > maxValor) {
                 throw new IllegalArgumentException(
-                        String.format("El valor para el criterio '%s' debe estar entre 1 y 4 (recibido: %d)",
-                                criterio.name(), r.valor())
+                        String.format("El valor para el criterio '%s' debe estar entre 1 y %d (recibido: %d)",
+                                criterio.name(), maxValor, r.valor())
                 );
             }
         }

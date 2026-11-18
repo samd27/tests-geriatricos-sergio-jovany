@@ -13,7 +13,7 @@ import java.util.Map;
 public class BradenCalculator {
 
     public static final int PUNTUACION_MINIMA = 6;
-    public static final int PUNTUACION_MAXIMA = 24;
+    public static final int PUNTUACION_MAXIMA = 23;
 
     public PreviewResponseDTO calcular(List<RespuestaItemDTO> respuestas, Integer edad, String observaciones) {
         int puntuacionTotal = 0;
@@ -31,7 +31,8 @@ public class BradenCalculator {
 
         for (BradenCriterioEnum criterio : BradenCriterioEnum.values()) {
             int valorOriginal = mapaRespuestas.getOrDefault(criterio, 1);
-            int puntosCalculados = Math.max(1, Math.min(4, valorOriginal));
+            int maxCriterio = (criterio == BradenCriterioEnum.ROCE_PELIGRO_LESIONES) ? 3 : 4;
+            int puntosCalculados = Math.max(1, Math.min(maxCriterio, valorOriginal));
 
             puntuacionTotal += puntosCalculados;
             puntajesPorCriterio.put(criterio.name(), puntosCalculados);

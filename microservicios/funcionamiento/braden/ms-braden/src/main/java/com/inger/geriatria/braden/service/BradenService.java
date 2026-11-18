@@ -144,11 +144,8 @@ public class BradenService {
             opt = testBradenRepository.findByIdTestAndUidPaciente(idTest, idPaciente);
         } else if (esAdmin) {
             opt = testBradenRepository.findById(idTest);
-        } else if (idGeriatra != null && !idGeriatra.isBlank()) {
+        } else if (idGeriatra != null && !idGeriatra.isBlank() && esGeriatraOProf) {
             opt = testBradenRepository.findByIdTestAndIdGeriatra(idTest, idGeriatra);
-            if (opt.isEmpty() && esGeriatraOProf) {
-                opt = testBradenRepository.findById(idTest);
-            }
         } else {
             opt = Optional.empty();
         }

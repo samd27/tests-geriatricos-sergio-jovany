@@ -114,18 +114,20 @@ class BradenCalculatorTest {
     }
 
     @Test
-    @DisplayName("Puntuación máxima 24 puntos -> SIN RIESGO")
+    @DisplayName("Puntuación máxima 23 puntos (5 criterios con 4 pts y roce con 3 pts) -> SIN RIESGO")
     void testPuntuacionMaximaSinRiesgo() {
         List<RespuestaItemDTO> respuestas = new ArrayList<>();
         for (BradenCriterioEnum criterio : BradenCriterioEnum.values()) {
-            respuestas.add(new RespuestaItemDTO(criterio.name(), 4));
+            int valor = (criterio == BradenCriterioEnum.ROCE_PELIGRO_LESIONES) ? 3 : 4;
+            respuestas.add(new RespuestaItemDTO(criterio.name(), valor));
         }
 
         PreviewResponseDTO preview = calculator.calcular(respuestas, 85, null);
 
-        assertEquals(24, preview.resultado().puntuacionTotal());
+        assertEquals(23, preview.resultado().puntuacionTotal());
         assertEquals("SIN_RIESGO", preview.resultado().nivelRiesgo());
         assertEquals("SIN_RIESGO", preview.resultado().riesgoPorCriterio().get(BradenCriterioEnum.MOVILIDAD.name()));
+        assertEquals("SIN_RIESGO", preview.resultado().riesgoPorCriterio().get(BradenCriterioEnum.ROCE_PELIGRO_LESIONES.name()));
     }
 }
 

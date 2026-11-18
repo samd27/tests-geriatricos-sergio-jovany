@@ -53,12 +53,27 @@ export const App: React.FC<AppProps> = ({
 
   const [token, setToken] = useState<string>(() => {
     if (propToken) return propToken;
-    const searchParams = new URLSearchParams(window.location.search);
-    if (searchParams.get('token')) return searchParams.get('token')!;
-    const hash = window.location.hash;
-    if (hash.includes('codigo=')) {
-      const match = hash.match(/codigo=([^&]+)/);
-      return match ? match[1] : '';
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      const sessionToken = window.sessionStorage.getItem('access_token') || window.sessionStorage.getItem('auth_token');
+      if (sessionToken) return sessionToken;
+    }
+    if (typeof window !== 'undefined' && window.location) {
+      const searchParams = new URLSearchParams(window.location.search);
+      const queryToken = searchParams.get('token');
+      if (queryToken) {
+        // Sanitizar URL inmediatamente para prevenir fugas de token en historial y cabecera Referer
+        try {
+          const cleanUrl = new URL(window.location.href);
+          cleanUrl.searchParams.delete('token');
+          window.history.replaceState({}, document.title, cleanUrl.toString());
+        } catch (_) {}
+        return queryToken;
+      }
+      const hash = window.location.hash;
+      if (hash.includes('codigo=')) {
+        const match = hash.match(/codigo=([^&]+)/);
+        return match ? match[1] : '';
+      }
     }
     return '';
   });
@@ -144,7 +159,7 @@ export const App: React.FC<AppProps> = ({
     let cancelado = false;
     if (pacienteFinal) {
       setCargandoPaciente(true);
-      PacienteService.obtenerPaciente(pacienteFinal)
+      PacienteService.obtenerPaciente(pacienteFinal, token)
         .then((datos) => {
           if (!cancelado && datos) {
             setPacienteInfo(datos);

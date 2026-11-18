@@ -56,14 +56,31 @@ export const App: React.FC<AppProps> = ({
 
   const [token, setToken] = useState<string>(() => {
     if (propToken) return propToken;
+    let urlToken = '';
     const searchParams = new URLSearchParams(window.location.search);
-    if (searchParams.get('token')) return searchParams.get('token')!;
-    const hash = window.location.hash;
-    if (hash.includes('codigo=')) {
-      const match = hash.match(/codigo=([^&]+)/);
-      return match ? match[1] : '';
+    if (searchParams.get('token')) {
+      urlToken = searchParams.get('token')!;
+    } else {
+      const hash = window.location.hash;
+      if (hash.includes('codigo=')) {
+        const match = hash.match(/codigo=([^&]+)/);
+        if (match) urlToken = match[1];
+      }
     }
-    return '';
+
+    if (urlToken && typeof window !== 'undefined' && window.history?.replaceState) {
+      // Sanitizacion inmediata de URL para evitar fuga de tokens en historial y cabecera Referer (CWE-598)
+      try {
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete('token');
+        if (cleanUrl.hash.includes('codigo=')) {
+          cleanUrl.hash = '';
+        }
+        window.history.replaceState({}, document.title, cleanUrl.toString());
+      } catch (ignored) {}
+    }
+
+    return urlToken;
   });
 
   useEffect(() => {

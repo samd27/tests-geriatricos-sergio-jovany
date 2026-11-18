@@ -53,8 +53,6 @@ export const App: React.FC<AppProps> = ({
 
   const [token, setToken] = useState<string>(() => {
     if (propToken) return propToken;
-    const searchParams = new URLSearchParams(window.location.search);
-    if (searchParams.get('token')) return searchParams.get('token')!;
     const hash = window.location.hash;
     if (hash.includes('codigo=')) {
       const match = hash.match(/codigo=([^&]+)/);
@@ -144,7 +142,7 @@ export const App: React.FC<AppProps> = ({
     let cancelado = false;
     if (pacienteFinal) {
       setCargandoPaciente(true);
-      PacienteService.obtenerPaciente(pacienteFinal)
+      PacienteService.obtenerPaciente(pacienteFinal, token)
         .then((datos) => {
           if (!cancelado && datos) {
             setPacienteInfo(datos);
@@ -164,7 +162,7 @@ export const App: React.FC<AppProps> = ({
     return () => {
       cancelado = true;
     };
-  }, [idPaciente]);
+  }, [idPaciente, token]);
 
   // Total de apartados respondidos (0 a 6)
   const totalCriterios = CATALOGO_CRITERIOS_BRADEN.length;

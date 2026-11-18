@@ -6,7 +6,7 @@ spring:
     name: ms-oars
 
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/TestGeriatricoOars?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/TestGeriatricoOars?createDatabaseIfNotExist=true&useSSL=true&requireSSL=false&serverTimezone=UTC}
     username: ${SPRING_DATASOURCE_USERNAME:root}
     password: ${SPRING_DATASOURCE_PASSWORD:rootpassword}
     driver-class-name: com.mysql.cj.jdbc.Driver
@@ -41,6 +41,8 @@ spring:
           multiplier: 2
 
 app:
+  cors:
+    allowed-origin-patterns: ${CORS_ALLOWED_ORIGINS:http://localhost:*,http://127.0.0.1:*}
   jwt:
     public-key-path: ${JWT_PUBLIC_KEY_PATH:/run/secrets/public/jwt_public.pem}
     issuer: ${JWT_ISSUER:tests-geriatricos-auth}

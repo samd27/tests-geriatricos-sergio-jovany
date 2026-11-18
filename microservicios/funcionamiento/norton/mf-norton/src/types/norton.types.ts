@@ -63,7 +63,7 @@ export interface HistorialItem {
 
 export interface PacienteInfo {
   idPaciente: string;
-  idPacienteLocal: number;
+  idPacienteLocal?: number | null;
   tieneHistorial: boolean;
   totalTests: number;
 }

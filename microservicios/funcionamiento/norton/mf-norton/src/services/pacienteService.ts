@@ -15,16 +15,21 @@ export class PacienteService {
   /**
    * Consulta los datos demográficos y antropométricos iniciales del paciente desde el servicio mock.
    */
-  static async obtenerPaciente(idPaciente: string): Promise<PacienteMockData | null> {
+  static async obtenerPaciente(idPaciente: string, token?: string): Promise<PacienteMockData | null> {
     if (!idPaciente) return null;
 
     const apiBase = getPacientesApiBase();
     try {
+      const headers: Record<string, string> = {
+        Accept: 'application/json',
+      };
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+
       const res = await fetch(`${apiBase}/api/pacientes/${encodeURIComponent(idPaciente)}`, {
         method: 'GET',
-        headers: {
-          Accept: 'application/json',
-        },
+        headers,
       });
 
       if (!res.ok) {

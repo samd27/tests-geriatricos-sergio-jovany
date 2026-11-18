@@ -49,6 +49,9 @@ app:
     exchange: ${RABBITMQ_EXCHANGE:tests.topic}
     queue: ${NORTON_CREATE_QUEUE:norton.create.v1}
     routing-key: ${NORTON_CREATE_ROUTING_KEY:norton.create.v1}
+    dead-letter-exchange: ${RABBITMQ_DLX:tests.dlx}
+    dead-letter-queue: ${NORTON_DLQ:norton.create.v1.dlq}
+    dead-letter-routing-key: ${NORTON_DLQ_ROUTING_KEY:norton.create.v1.dlq}
 
 management:
   endpoints:

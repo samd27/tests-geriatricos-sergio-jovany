@@ -48,6 +48,9 @@ public class SecurityConfig {
     @Value("${app.jwt.audience:tests-geriatricos-api}")
     private String expectedAudience;
 
+    @Value("${app.cors.allowed-origin-patterns:http://localhost:*,http://127.0.0.1:*}")
+    private List<String> allowedOriginPatterns;
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
@@ -118,13 +121,9 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOriginPatterns(List.of(
-                "http://localhost:*",
-                "http://127.0.0.1:*",
-                "http://192.168.*:*",
-                "http://10.*:*",
-                "http://172.*:*"
-        ));
+        configuration.setAllowedOriginPatterns(allowedOriginPatterns != null && !allowedOriginPatterns.isEmpty()
+                ? allowedOriginPatterns
+                : List.of("http://localhost:*", "http://127.0.0.1:*"));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Operation-Id", "idempotency-key", "Accept"));
         configuration.setAllowCredentials(true);

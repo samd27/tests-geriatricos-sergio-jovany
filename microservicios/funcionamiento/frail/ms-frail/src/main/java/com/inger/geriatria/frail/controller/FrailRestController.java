@@ -45,12 +45,25 @@ public class FrailRestController {
         validarRolEvaluador(jwt);
         validarPacienteConToken(payload.idPaciente(), jwt);
 
-        String idGeriatra = (jwt != null && jwt.getSubject() != null) ? jwt.getSubject() : "G-010";
-        String operationId = (xOperationId != null && !xOperationId.isBlank())
-                ? xOperationId
+        String idGeriatra = (jwt != null && jwt.getSubject() != null && !jwt.getSubject().isBlank())
+                ? jwt.getSubject()
+                : "G-EVALUADOR";
+
+        String candidateOpId = (xOperationId != null && !xOperationId.isBlank())
+                ? xOperationId.trim()
                 : ((idempotencyKeyHeader != null && !idempotencyKeyHeader.isBlank())
-                ? idempotencyKeyHeader
-                : java.util.UUID.randomUUID().toString());
+                ? idempotencyKeyHeader.trim()
+                : null);
+
+        String operationId;
+        if (candidateOpId != null) {
+            if (!candidateOpId.matches("^[a-zA-Z0-9_-]{1,64}$")) {
+                throw new IllegalArgumentException("El formato del identificador de operacion es invalido (debe ser alfanumerico, guion o guion bajo, max 64 caracteres)");
+            }
+            operationId = candidateOpId;
+        } else {
+            operationId = java.util.UUID.randomUUID().toString();
+        }
 
         OperationResponseDTO response = frailService.encolar(payload, idGeriatra, operationId);
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(response);
@@ -76,8 +89,8 @@ public class FrailRestController {
         String claimPac = (jwt != null) ? jwt.getClaimAsString("pac") : null;
         List<String> roles = extraerRoles(jwt);
 
-        boolean esPaciente = (callerSubject != null && callerSubject.toUpperCase().startsWith("P-")) ||
-                roles.stream().anyMatch(r -> r.equalsIgnoreCase("PACIENTE") || r.equalsIgnoreCase("ROLE_PACIENTE"));
+        boolean esPaciente = roles.stream().anyMatch(r ->
+                r.equalsIgnoreCase("PACIENTE") || r.equalsIgnoreCase("ROLE_PACIENTE"));
 
         String idPaciente = esPaciente
                 ? (claimPac != null && !claimPac.isBlank() ? claimPac : callerSubject)
@@ -109,46 +122,45 @@ public class FrailRestController {
         return ResponseEntity.ok(info);
     }
 
-    // API5:2023 - BFLA: Rechaza a pacientes en operaciones clínicas de registro o previsualización
+    // API5:2023 - BFLA: Rechaza a usuarios sin rol clinico explicito en operaciones de registro o evaluacion
     private void validarRolEvaluador(Jwt jwt) {
-        if (jwt != null) {
-            String subject = jwt.getSubject();
-            List<String> roles = extraerRoles(jwt);
+        if (jwt == null) {
+            throw new AccessDeniedException("Autenticacion requerida para evaluar o registrar en escala FRAIL");
+        }
 
-            boolean esGeriatraOAdmin = roles.stream().anyMatch(r ->
-                    r.equalsIgnoreCase("GERIATRA") ||
-                    r.equalsIgnoreCase("ROLE_GERIATRA") ||
-                    r.equalsIgnoreCase("MEDICO") ||
-                    r.equalsIgnoreCase("ROLE_MEDICO") ||
-                    r.equalsIgnoreCase("ADMIN") ||
-                    r.equalsIgnoreCase("ROLE_ADMIN"));
+        String subject = jwt.getSubject();
+        List<String> roles = extraerRoles(jwt);
 
-            boolean tienePrefijoClinico = subject != null && (
-                    subject.toUpperCase().startsWith("G-") ||
-                    subject.toUpperCase().startsWith("MED-") ||
-                    subject.toUpperCase().startsWith("DOC-") ||
-                    subject.toUpperCase().startsWith("ADM-")
-            );
+        boolean esGeriatraOAdmin = roles.stream().anyMatch(r ->
+                r.equalsIgnoreCase("GERIATRA") ||
+                r.equalsIgnoreCase("ROLE_GERIATRA") ||
+                r.equalsIgnoreCase("MEDICO") ||
+                r.equalsIgnoreCase("ROLE_MEDICO") ||
+                r.equalsIgnoreCase("ADMIN") ||
+                r.equalsIgnoreCase("ROLE_ADMIN"));
 
-            boolean esPaciente = (subject != null && subject.toUpperCase().startsWith("P-")) ||
-                    roles.stream().anyMatch(r -> r.equalsIgnoreCase("PACIENTE") || r.equalsIgnoreCase("ROLE_PACIENTE"));
+        boolean esPaciente = roles.stream().anyMatch(r ->
+                r.equalsIgnoreCase("PACIENTE") || r.equalsIgnoreCase("ROLE_PACIENTE"));
 
-            if (esPaciente && !esGeriatraOAdmin) {
-                log.warn("API5: Intento de registro clinico denegado a paciente {}", subject);
-                throw new AccessDeniedException("Los pacientes no tienen permiso para registrar ni evaluar la escala FRAIL");
-            }
+        if (esPaciente && !esGeriatraOAdmin) {
+            log.warn("API5 BFLA: Intento de registro clinico denegado a paciente {}", subject);
+            throw new AccessDeniedException("Los pacientes no tienen permiso para registrar ni evaluar la escala FRAIL");
+        }
 
-            if (!esGeriatraOAdmin && !tienePrefijoClinico) {
-                log.warn("API5: Intento de evaluacion sin rol clinico por {}", subject);
-                throw new AccessDeniedException("Se requiere rol de profesional clinico (GERIATRA/MEDICO/ADMIN)");
-            }
+        if (!esGeriatraOAdmin) {
+            log.warn("API5 BFLA: Intento de evaluacion sin rol clinico explicito por {}", subject);
+            throw new AccessDeniedException("Se requiere rol de profesional clinico verificado (GERIATRA/MEDICO/ADMIN)");
         }
     }
 
     // API1:2023 - BOLA: Valida que el token autorice el acceso al idPaciente
     private void validarPacienteConToken(String idPaciente, Jwt jwt) {
-        if (jwt == null || idPaciente == null || idPaciente.isBlank()) {
-            return;
+        if (idPaciente == null || idPaciente.trim().isEmpty()) {
+            throw new IllegalArgumentException("El identificador de paciente es obligatorio");
+        }
+
+        if (jwt == null) {
+            throw new AccessDeniedException("Autenticacion requerida para consultar o registrar datos del paciente");
         }
 
         String claimPac = jwt.getClaimAsString("pac");
@@ -161,15 +173,14 @@ public class FrailRestController {
                 r.equalsIgnoreCase("MEDICO") ||
                 r.equalsIgnoreCase("ROLE_MEDICO") ||
                 r.equalsIgnoreCase("ADMIN") ||
-                r.equalsIgnoreCase("ROLE_ADMIN"))
-                || (subject != null && subject.toUpperCase().startsWith("G-"));
+                r.equalsIgnoreCase("ROLE_ADMIN"));
 
         if (esPersonalClinico) {
             return;
         }
 
-        boolean coincideClaim = claimPac != null && claimPac.equalsIgnoreCase(idPaciente);
-        boolean coincideSubject = subject != null && subject.equalsIgnoreCase(idPaciente);
+        boolean coincideClaim = claimPac != null && claimPac.equalsIgnoreCase(idPaciente.trim());
+        boolean coincideSubject = subject != null && subject.equalsIgnoreCase(idPaciente.trim());
 
         if (!coincideClaim && !coincideSubject) {
             log.warn("API1 BOLA: Token de {} no autorizado para operar con paciente {}", subject, idPaciente);

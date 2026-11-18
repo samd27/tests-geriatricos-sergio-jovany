@@ -101,12 +101,14 @@ public class SecurityConfig {
                 authorities.add(new SimpleGrantedAuthority(role.startsWith("ROLE_") ? role : "ROLE_" + role));
             }
 
-            // Inferencia de roles por prefijo de identidad del sujeto
-            String subject = jwt.getSubject();
-            if (subject != null && subject.toUpperCase().startsWith("G-")) {
-                authorities.add(new SimpleGrantedAuthority("ROLE_GERIATRA"));
-            } else if (subject != null && subject.toUpperCase().startsWith("P-")) {
-                authorities.add(new SimpleGrantedAuthority("ROLE_PACIENTE"));
+            Object authClaim = jwt.getClaims().get("authorities");
+            if (authClaim instanceof List<?> list) {
+                for (Object item : list) {
+                    if (item != null) {
+                        String auth = item.toString().toUpperCase();
+                        authorities.add(new SimpleGrantedAuthority(auth.startsWith("ROLE_") ? auth : "ROLE_" + auth));
+                    }
+                }
             }
 
             return authorities;
@@ -118,7 +120,14 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOriginPatterns(List.of("http://localhost:*", "http://127.0.0.1:*", "http://*:*"));
+        configuration.setAllowedOriginPatterns(List.of(
+                "http://localhost:*",
+                "http://localhost",
+                "http://127.0.0.1:*",
+                "http://127.0.0.1",
+                "https://localhost:*",
+                "https://127.0.0.1:*"
+        ));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);
@@ -132,7 +141,10 @@ public class SecurityConfig {
         try {
             File keyFile = new File(publicKeyPath);
             if (!keyFile.exists()) {
-                keyFile = new File("../tests-geriatricos-microservicios/backend/secrets/public/jwt_public.pem");
+                File localSecrets = new File("secrets/public/jwt_public.pem");
+                if (localSecrets.exists()) {
+                    keyFile = localSecrets;
+                }
             }
 
             if (keyFile.exists()) {

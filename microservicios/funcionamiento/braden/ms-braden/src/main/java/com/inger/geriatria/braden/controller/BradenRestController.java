@@ -44,7 +44,13 @@ public class BradenRestController {
         validarRolEvaluador(jwt);
         validarPacienteConToken(payload.idPaciente(), jwt);
 
-        String idGeriatra = (jwt != null && jwt.getSubject() != null) ? jwt.getSubject() : "G-010";
+        String idGeriatra = (jwt != null && jwt.getSubject() != null && !jwt.getSubject().isBlank())
+                ? jwt.getSubject()
+                : (jwt != null && jwt.getClaimAsString("username") != null ? jwt.getClaimAsString("username") : null);
+        if (idGeriatra == null || idGeriatra.isBlank()) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Identidad de evaluador no encontrada en el token");
+        }
         String operationId = (xOperationId != null && !xOperationId.isBlank())
                 ? xOperationId
                 : ((idempotencyKeyHeader != null && !idempotencyKeyHeader.isBlank())
@@ -108,44 +114,44 @@ public class BradenRestController {
         return ResponseEntity.ok(info);
     }
 
-    // API5:2023 - BFLA: Rechaza a pacientes en operaciones clínicas de registro o previsualización
+    // API5:2023 - BFLA: Rechaza solicitudes sin rol explícito de evaluador clínico
     private void validarRolEvaluador(Jwt jwt) {
-        if (jwt != null) {
-            String subject = jwt.getSubject();
-            List<String> roles = extraerRoles(jwt);
+        if (jwt == null) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Token de autenticación requerido");
+        }
 
-            boolean esGeriatraOAdmin = roles.stream().anyMatch(r ->
-                    r.equalsIgnoreCase("GERIATRA") ||
-                    r.equalsIgnoreCase("ROLE_GERIATRA") ||
-                    r.equalsIgnoreCase("MEDICO") ||
-                    r.equalsIgnoreCase("ROLE_MEDICO") ||
-                    r.equalsIgnoreCase("ADMIN") ||
-                    r.equalsIgnoreCase("ROLE_ADMIN"));
+        List<String> roles = extraerRoles(jwt);
 
-            boolean tienePrefijoGeriatra = subject != null && (
-                    subject.toUpperCase().startsWith("G-") ||
-                    subject.toUpperCase().startsWith("MED-") ||
-                    subject.toUpperCase().startsWith("DOC-"));
+        boolean esEvaluadorAutorizado = roles.stream().anyMatch(r ->
+                r.equalsIgnoreCase("GERIATRA") ||
+                r.equalsIgnoreCase("ROLE_GERIATRA") ||
+                r.equalsIgnoreCase("MEDICO") ||
+                r.equalsIgnoreCase("ROLE_MEDICO") ||
+                r.equalsIgnoreCase("EVALUADOR") ||
+                r.equalsIgnoreCase("ROLE_EVALUADOR") ||
+                r.equalsIgnoreCase("ADMIN") ||
+                r.equalsIgnoreCase("ROLE_ADMIN"));
 
-            boolean esPaciente = (subject != null && subject.toUpperCase().startsWith("P-")) ||
-                    roles.stream().anyMatch(r -> r.equalsIgnoreCase("PACIENTE") || r.equalsIgnoreCase("ROLE_PACIENTE"));
+        boolean esPaciente = roles.stream().anyMatch(r ->
+                r.equalsIgnoreCase("PACIENTE") || r.equalsIgnoreCase("ROLE_PACIENTE"));
 
-            if (esPaciente && !esGeriatraOAdmin) {
-                throw new org.springframework.security.access.AccessDeniedException(
-                        "Los pacientes no están autorizados para registrar o previsualizar evaluaciones de la Escala de Braden");
-            }
+        if (esPaciente && !esEvaluadorAutorizado) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Los pacientes no están autorizados para registrar o previsualizar evaluaciones de la Escala de Braden");
+        }
 
-            if (!esGeriatraOAdmin && !tienePrefijoGeriatra) {
-                throw new org.springframework.security.access.AccessDeniedException(
-                        "Identidad de evaluador inválida para registrar evaluaciones: se requiere rol de evaluador (GERIATRA, MEDICO, ADMIN)");
-            }
+        if (!esEvaluadorAutorizado) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Operación clínica no autorizada: se requiere rol de evaluador (GERIATRA, MEDICO, EVALUADOR, ADMIN)");
         }
     }
 
     // API1:2023 - BOLA: Asegura que el llamante solo acceda al paciente autorizado en su token
     private void validarPacienteConToken(String idPaciente, Jwt jwt) {
         if (jwt == null) {
-            return;
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Token de autenticación requerido");
         }
 
         String tokenPaciente = jwt.getClaimAsString("pac");
@@ -158,9 +164,9 @@ public class BradenRestController {
                     "El token no autoriza al paciente indicado: " + idPaciente);
         }
 
-        // 2. Si el llamante tiene identidad de paciente, no puede acceder a otros pacientes
-        boolean esPaciente = (subject != null && subject.toUpperCase().startsWith("P-")) ||
-                roles.stream().anyMatch(r -> r.equalsIgnoreCase("PACIENTE") || r.equalsIgnoreCase("ROLE_PACIENTE"));
+        // 2. Si el llamante tiene rol de paciente, no puede acceder a otros pacientes
+        boolean esPaciente = roles.stream().anyMatch(r ->
+                r.equalsIgnoreCase("PACIENTE") || r.equalsIgnoreCase("ROLE_PACIENTE"));
 
         if (esPaciente) {
             String idPacienteToken = (tokenPaciente != null && !tokenPaciente.isBlank()) ? tokenPaciente : subject;
