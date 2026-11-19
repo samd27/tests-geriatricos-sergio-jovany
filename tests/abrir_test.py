@@ -7,6 +7,8 @@ Ejemplo:
     python abrir_test.py G-010 P-001 maltrato
     python abrir_test.py G-010 P-001 oars
     python abrir_test.py G-010 P-001 diaz-veiga
+    python abrir_test.py G-010 P-001 aafp
+    python abrir_test.py G-010 P-001 g8
     python abrir_test.py G-010 P-001 frail
 """
 import base64
@@ -64,10 +66,14 @@ def main():
     idGeriatra = sys.argv[1] if len(sys.argv) > 1 else "G-010"
     idPaciente = sys.argv[2] if len(sys.argv) > 2 else "P-001"
     test = sys.argv[3] if len(sys.argv) > 3 else "gds15"
+    modo = sys.argv[4].lower() if len(sys.argv) > 4 else "form"
 
-    print(f"Generando codigo de acceso para Geriatra {idGeriatra} y Paciente {idPaciente} (Test: {test})...")
+    print(f"Generando codigo de acceso para Geriatra {idGeriatra} y Paciente {idPaciente} (Test: {test}, Modo: {modo})...")
     codigo = pedir_codigo(idGeriatra, idPaciente)
-    url = f"{os.getenv('SHELL_URL', 'http://localhost:4200')}/{test}/form/{idGeriatra}/{idPaciente}#codigo={codigo}"
+    if modo == "historial":
+        url = f"{os.getenv('SHELL_URL', 'http://localhost:4200')}/{test}/historial/{idPaciente}#codigo={codigo}"
+    else:
+        url = f"{os.getenv('SHELL_URL', 'http://localhost:4200')}/{test}/form/{idGeriatra}/{idPaciente}#codigo={codigo}"
     print(f"\nURL de acceso:\n{url}\n")
     print("Abriendo en el navegador...")
     webbrowser.open(url)

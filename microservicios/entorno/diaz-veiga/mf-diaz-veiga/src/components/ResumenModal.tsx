@@ -183,11 +183,10 @@ export const ResumenModal: React.FC<ResumenModalProps> = ({
                   return (
                     <div
                       key={key}
-                      className={`flex flex-col justify-between p-2.5 rounded-lg border text-xs gap-1 ${
-                        aplica
+                      className={`flex flex-col justify-between p-2.5 rounded-lg border text-xs gap-1 ${aplica
                           ? 'bg-[#FAF7F2] border-[#C4B5A0]'
                           : 'bg-[#F5F1EB]/70 border-[#DDD0BF] opacity-85'
-                      }`}
+                        }`}
                     >
                       <span className="font-bold text-[#2B1D14] leading-snug">
                         {label}
