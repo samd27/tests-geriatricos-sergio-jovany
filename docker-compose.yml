@@ -389,6 +389,84 @@ services:
     networks:
       - geriatrics-net
 
+  ms-aafp:
+    build:
+      context: ./microservicios/extras/aafp/ms-aafp
+      dockerfile: Dockerfile
+    container_name: ms-aafp
+    restart: always
+    environment:
+      SERVER_PORT: 8016
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/TestGeriatricoAafp?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-changeme}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
+      RABBITMQ_EXCHANGE: tests.topic
+      AAFP_CREATE_QUEUE: aafp.create.v1
+      AAFP_CREATE_ROUTING_KEY: aafp.create.v1
+      JWT_PUBLIC_KEY_PATH: /run/secrets/public/jwt_public.pem
+      JWT_ISSUER: tests-geriatricos-auth
+      JWT_AUDIENCE: tests-geriatricos-api
+    ports:
+      - "8016:8016"
+    volumes:
+      - ../tests-geriatricos-microservicios/backend/secrets/public:/run/secrets/public:ro
+    networks:
+      - geriatrics-net
+
+  mf-aafp:
+    build:
+      context: ./microservicios/extras/aafp/mf-aafp
+      dockerfile: Dockerfile
+    container_name: mf-aafp
+    restart: always
+    ports:
+      - "4216:4216"
+    networks:
+      - geriatrics-net
+
+  ms-g8:
+    build:
+      context: ./microservicios/extras/g8/ms-g8
+      dockerfile: Dockerfile
+    container_name: ms-g8
+    restart: always
+    environment:
+      SERVER_PORT: 8017
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/TestGeriatricoG8?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-changeme}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
+      RABBITMQ_EXCHANGE: tests.topic
+      G8_CREATE_QUEUE: g8.create.v1
+      G8_CREATE_ROUTING_KEY: g8.create.v1
+      JWT_PUBLIC_KEY_PATH: /run/secrets/public/jwt_public.pem
+      JWT_ISSUER: tests-geriatricos-auth
+      JWT_AUDIENCE: tests-geriatricos-api
+    ports:
+      - "8017:8017"
+    volumes:
+      - ../tests-geriatricos-microservicios/backend/secrets/public:/run/secrets/public:ro
+    networks:
+      - geriatrics-net
+
+  mf-g8:
+    build:
+      context: ./microservicios/extras/g8/mf-g8
+      dockerfile: Dockerfile
+    container_name: mf-g8
+    restart: always
+    ports:
+      - "4217:4217"
+    networks:
+      - geriatrics-net
+
   ms-pacientes-mock:
     build:
       context: ./microservicios/mock-pacientes
