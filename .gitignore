@@ -105,6 +105,8 @@ archify/
 *.pptx
 *.pdf
 Documentacion*
+documentacion/
+documentacion/**
 generar_documentacion_*.py
 
 # Pruebas de rendimiento y carga k6 locales
