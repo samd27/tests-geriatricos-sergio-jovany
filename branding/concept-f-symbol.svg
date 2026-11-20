@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title-f">
+  <title id="title-f">Concepto F: Manos de Custodia</title>
+  <g id="symbol-f" fill="#18181B">
+    <!-- Mano/Arco Protector Izquierdo (Sostén y Empatía Clínica) -->
+    <path d="M 128 220 C 88 220 48 186 48 136 C 48 98 72 68 96 46 L 110 62 C 90 80 72 104 72 136 C 72 170 100 196 128 196 Z" />
+    
+    <!-- Mano/Arco Protector Derecho (Dignidad y Autonomía del Paciente) -->
+    <path d="M 128 220 C 168 220 208 186 208 136 C 208 98 184 68 160 46 L 146 62 C 166 80 184 104 184 136 C 184 170 156 196 128 196 Z" />
+    
+    <!-- Núcleo Central: El Paciente y la Salud (Esfera de Plenitud / Cruz Estilizada) -->
+    <circle cx="128" cy="116" r="24" />
+    
+    <!-- Hoja/Gota de Vida y Vitalidad superior -->
+    <path d="M 128 44 C 134 56 142 68 142 78 C 142 86 136 92 128 92 C 120 92 114 86 114 78 C 114 68 122 56 128 44 Z" />
+  </g>
+</svg>

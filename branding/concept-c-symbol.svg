@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title-c">
+  <title id="title-c">Concepto C: Vínculo y Soporte</title>
+  <g id="symbol-c" fill="#18181B">
+    <!-- Ala de soporte inferior/izquierda (fundación clínica y movilidad) -->
+    <path d="M 40 128 A 88 88 0 0 0 190.23 190.23 L 167.60 167.60 A 56 56 0 0 1 72 128 A 56 56 0 0 1 88.40 88.40 L 65.77 65.77 A 88 88 0 0 0 40 128 Z" />
+    <!-- Ala de dignidad superior/derecha (vitalidad, cognición y autonomía) -->
+    <path d="M 216 128 A 88 88 0 0 0 65.77 65.77 L 88.40 88.40 A 56 56 0 0 1 184 128 A 56 56 0 0 1 167.60 167.60 L 190.23 190.23 A 88 88 0 0 0 216 128 Z" />
+    <!-- Núcleo central: Cruz médica de bordes redondeados (cuidado integral) -->
+    <path d="M 116 100 C 116 95.6 119.6 92 124 92 L 132 92 C 136.4 92 140 95.6 140 100 L 140 116 L 156 116 C 160.4 116 164 119.6 164 124 L 164 132 C 164 136.4 160.4 140 156 140 L 140 140 L 140 156 C 140 160.4 136.4 164 132 164 L 124 164 C 119.6 164 116 160.4 116 156 L 116 140 L 100 140 C 95.6 140 92 136.4 92 132 L 92 124 C 92 119.6 95.6 116 100 116 L 116 116 Z" />
+  </g>
+</svg>

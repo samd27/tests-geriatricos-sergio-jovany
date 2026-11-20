@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title-a">
+  <title id="title-a">Concepto A: Pentágono Integral</title>
+  <g id="symbol-a" fill="#18181B">
+    <path d="M 83.87 45.00 A 94.00 94.00 0 0 1 172.13 45.00 L 148.66 89.15 A 44.00 44.00 0 0 0 107.34 89.15 Z" />
+    <path d="M 193.30 60.38 A 94.00 94.00 0 0 1 220.57 144.32 L 171.33 135.64 A 44.00 44.00 0 0 0 158.56 96.35 Z" />
+    <path d="M 212.49 169.21 A 94.00 94.00 0 0 1 141.08 221.09 L 134.12 171.57 A 44.00 44.00 0 0 0 167.55 147.29 Z" />
+    <path d="M 114.92 221.09 A 94.00 94.00 0 0 1 43.51 169.21 L 88.45 147.29 A 44.00 44.00 0 0 0 121.88 171.57 Z" />
+    <path d="M 35.43 144.32 A 94.00 94.00 0 0 1 62.70 60.38 L 97.44 96.35 A 44.00 44.00 0 0 0 84.67 135.64 Z" />
+    
+    <!-- Núcleo central protector (el paciente en el centro) -->
+    <circle cx="128" cy="128" r="24" />
+  </g>
+</svg>

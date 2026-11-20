@@ -49,19 +49,18 @@ export const HeaderEvaluacion: React.FC<Props> = ({
                   <span>Menú Principal</span>
                 </button>
 
-                <div className="hidden sm:flex w-9 h-9 rounded-lg bg-[#5A3A25] text-[#FAF7F2] border border-[#C8AD8D] items-center justify-center shrink-0 shadow-sm">
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="w-4 h-4 text-[#FAF7F2]"
-                  >
-                    <path d="M12 4v16M4 12h16" />
-                  </svg>
-                </div>
+                                        <svg
+              viewBox="0 0 256 256"
+              className="hidden sm:block w-8 h-8 text-[#FAF7F2] shrink-0"
+              fill="currentColor"
+              aria-hidden="true"
+              title="Ecosistema INGER · Tests Geriátricos"
+            >
+              <path d="M 128 220 C 88 220 48 186 48 136 C 48 98 72 68 96 46 L 110 62 C 90 80 72 104 72 136 C 72 170 100 196 128 196 Z" />
+              <path d="M 128 220 C 168 220 208 186 208 136 C 208 98 184 68 160 46 L 146 62 C 166 80 184 104 184 136 C 184 170 156 196 128 196 Z" />
+              <circle cx="128" cy="116" r="24" />
+              <path fill="#C8AD8D" d="M 128 44 C 134 56 142 68 142 78 C 142 86 136 92 128 92 C 120 92 114 86 114 78 C 114 68 122 56 128 44 Z" />
+            </svg>
                     <div className="flex flex-col min-w-0">
                       <span className="text-xs sm:text-sm font-extrabold tracking-wider text-white truncate">
                         SISTEMA DE EVALUACIÓN GERIÁTRICA
