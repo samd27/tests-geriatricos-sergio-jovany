@@ -1,0 +1,101 @@
+const HtmlWebpackPlugin = require('html-webpack-plugin');
+const { ModuleFederationPlugin } = require('webpack').container;
+const webpack = require('webpack');
+const path = require('path');
+
+const port = process.env.PORT || 4218;
+
+module.exports = {
+  context: __dirname,
+  entry: './src/index.ts',
+  mode: process.env.NODE_ENV === 'production' ? 'production' : 'development',
+  experiments: {
+    outputModule: true,
+  },
+  output: {
+    path: path.resolve(__dirname, 'dist'),
+    publicPath: 'auto',
+    scriptType: 'module',
+    filename: '[name].[contenthash:8].js',
+    chunkFilename: '[name].[contenthash:8].js',
+    clean: true,
+  },
+  resolve: {
+    extensions: ['.ts', '.tsx', '.js', '.jsx'],
+  },
+  module: {
+    rules: [
+      {
+        test: /\.(ts|tsx|js|jsx)$/,
+        exclude: /node_modules/,
+        use: {
+          loader: require.resolve('babel-loader'),
+          options: {
+            presets: [
+              [require.resolve('@babel/preset-env'), { targets: { esmodules: true } }],
+              [require.resolve('@babel/preset-react'), { runtime: 'automatic' }],
+              require.resolve('@babel/preset-typescript'),
+            ],
+          },
+        },
+      },
+      {
+        test: /\.css$/,
+        use: [
+          require.resolve('style-loader'),
+          require.resolve('css-loader'),
+          {
+            loader: require.resolve('postcss-loader'),
+            options: {
+              postcssOptions: {
+                config: path.resolve(__dirname, 'postcss.config.js'),
+              },
+            },
+          },
+        ],
+      },
+    ],
+  },
+  plugins: [
+    new webpack.DefinePlugin({
+      'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV || 'production'),
+      'process.env': JSON.stringify({ NODE_ENV: 'production' }),
+      'process': JSON.stringify({ env: { NODE_ENV: 'production' } }),
+    }),
+    new ModuleFederationPlugin({
+      name: 'mfCarg',
+      filename: 'remoteEntry.js',
+      library: { type: 'module' },
+      exposes: {
+        './mount': './src/mount.tsx',
+      },
+      shared: {
+        react: {
+          singleton: true,
+          requiredVersion: '^18.3.1',
+          eager: false,
+        },
+        'react-dom': {
+          singleton: true,
+          requiredVersion: '^18.3.1',
+          eager: false,
+        },
+      },
+    }),
+    new HtmlWebpackPlugin({
+      template: './public/index.html',
+    }),
+  ],
+  devServer: {
+    port,
+    historyApiFallback: true,
+    headers: {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, PATCH, OPTIONS',
+      'Access-Control-Allow-Headers': 'X-Requested-With, content-type, Authorization, idempotency-key, X-Operation-Id',
+    },
+    client: {
+      overlay: false,
+    },
+  },
+};
