@@ -1,11 +1,28 @@
 package com.inger.geriatria.barreras.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 public record OperationResponseDTO(
-        String status,
-        String operation_id,
+        @JsonProperty("estado")
+        String estado,
+
+        @JsonProperty("idOperacion")
+        String idOperacion,
+
+        @JsonProperty("analisis")
         PreviewResponseDTO analisis
 ) {
-    public OperationResponseDTO(String status, String operation_id) {
-        this(status, operation_id, null);
+    public OperationResponseDTO(String estado, String idOperacion) {
+        this(estado, idOperacion, null);
+    }
+
+    @JsonProperty("status")
+    public String status() {
+        return estado;
+    }
+
+    @JsonProperty("operation_id")
+    public String operation_id() {
+        return idOperacion;
     }
 }

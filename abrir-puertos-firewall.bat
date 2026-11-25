@@ -15,7 +15,7 @@ echo ===========================================================================
 echo.
 
 set RULE_NAME=Tests Geriatricos Dev
-set PORTS=80,8080,4200-4215,8000-8015,8085,3306,5672,15672
+set PORTS=80,8080,4200-4220,8000-8020,8085,3306,5672,15672
 
 echo Verificando regla '%RULE_NAME%'...
 
@@ -38,10 +38,11 @@ echo.
 echo Puertos TCP habilitados:
 echo   - 80, 8080      : Reverse Proxy Unificado (Nginx)
 echo   - 4200           : Shell Host (Angular)
-echo   - 4201-4215      : Microfrontends (Norton, Braden, etc.)
+echo   - 4201-4220      : Microfrontends (Norton, Braden, CARG, AAFP, G8, etc.)
 echo   - 8000           : API Gateway (FastAPI)
-echo   - 8001-8015      : Microservicios Backend
+echo   - 8001-8020      : Microservicios Backend (Norton, Frail, OARS, Diaz-Veiga, CARG, AAFP, G8, etc.)
 echo   - 8085           : Mock API Pacientes
+echo   - 3306, 5672     : MySQL, RabbitMQ
 echo.
 goto :fin
 

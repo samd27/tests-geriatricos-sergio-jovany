@@ -1,8 +1,25 @@
 package com.inger.geriatria.cesd7.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 public record OperationResponseDTO(
+        @JsonProperty("estado")
         String estado,
-        String operation_id,
+
+        @JsonProperty("idOperacion")
+        String idOperacion,
+
+        @JsonProperty("analisis")
         PreviewResponseDTO analisis
-) {}
+) {
+    @JsonProperty("status")
+    public String status() {
+        return estado;
+    }
+
+    @JsonProperty("operation_id")
+    public String operation_id() {
+        return idOperacion;
+    }
+}
 

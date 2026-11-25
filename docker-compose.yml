@@ -216,7 +216,7 @@ services:
       JWT_ISSUER: tests-geriatricos-auth
       JWT_AUDIENCE: tests-geriatricos-api
     ports:
-      - "127.0.0.1:8011:8011"
+      - "8011:8011"
     volumes:
       - ../tests-geriatricos-microservicios/backend/secrets/public:/run/secrets/public:ro
     networks:
