@@ -66,11 +66,29 @@ db.exec(`
     apellido_paterno TEXT NOT NULL,
     apellido_materno TEXT NOT NULL,
     edad INTEGER NOT NULL,
+    sexo TEXT NOT NULL DEFAULT 'Otro',
     peso REAL NOT NULL,
     estatura REAL NOT NULL,
     updated_at TEXT DEFAULT CURRENT_TIMESTAMP
   );
 `);
+
+// Migración idempotente para bases SQLite existentes sin columna sexo
+const columnasTabla = db.prepare('PRAGMA table_info(pacientes)').all();
+if (!columnasTabla.some(col => col.name === 'sexo')) {
+  db.exec("ALTER TABLE pacientes ADD COLUMN sexo TEXT NOT NULL DEFAULT 'Otro'");
+  const sexosSemilla = {
+    'P-001': 'Masculino',
+    'P-002': 'Femenino',
+    'P-003': 'Masculino',
+    'P-004': 'Femenino',
+    'P-005': 'Masculino',
+  };
+  const updateSexoStmt = db.prepare('UPDATE pacientes SET sexo = ? WHERE id = ?');
+  for (const [id, sexo] of Object.entries(sexosSemilla)) {
+    updateSexoStmt.run(sexo, id);
+  }
+}
 
 // Precargar datos sintéticos de prueba si la tabla está vacía
 const countStmt = db.prepare('SELECT COUNT(*) as total FROM pacientes');
@@ -78,17 +96,17 @@ const { total } = countStmt.get();
 
 if (total === 0) {
   const insertStmt = db.prepare(`
-    INSERT INTO pacientes (id, nombres, apellido_paterno, apellido_materno, edad, peso, estatura)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO pacientes (id, nombres, apellido_paterno, apellido_materno, edad, sexo, peso, estatura)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
   // Datos 100% sintéticos y ficticios para pruebas clínicas
   const datosSemilla = [
-    ['P-001', 'Juan', 'Pérez', 'González', 76, 68.5, 1.65],
-    ['P-002', 'María Elena', 'López', 'Hernández', 82, 42.0, 1.52],
-    ['P-003', 'Carlos', 'Ramírez', 'Sánchez', 71, 85.0, 1.70],
-    ['P-004', 'Rosa', 'Martínez', 'Flores', 88, 54.0, 1.58],
-    ['P-005', 'Antonio', 'Díaz', 'Morales', 79, 60.0, 1.68],
+    ['P-001', 'Juan', 'Pérez', 'González', 76, 'Masculino', 68.5, 1.65],
+    ['P-002', 'María Elena', 'López', 'Hernández', 82, 'Femenino', 42.0, 1.52],
+    ['P-003', 'Carlos', 'Ramírez', 'Sánchez', 71, 'Masculino', 85.0, 1.70],
+    ['P-004', 'Rosa', 'Martínez', 'Flores', 88, 'Femenino', 54.0, 1.58],
+    ['P-005', 'Antonio', 'Díaz', 'Morales', 79, 'Masculino', 60.0, 1.68],
   ];
 
   for (const paciente of datosSemilla) {
@@ -105,6 +123,7 @@ function mapearPaciente(row) {
     apellidoPaterno: row.apellido_paterno,
     apellidoMaterno: row.apellido_materno,
     edad: row.edad,
+    sexo: row.sexo,
     peso: row.peso,
     estatura: row.estatura,
     updatedAt: row.updated_at,
@@ -176,8 +195,10 @@ function limpiarCadena(valor) {
   return valor.replace(/[\u0000-\u001F\u007F-\u009F]/g, '').trim().slice(0, 100);
 }
 
+const SEXOS_VALIDOS = new Set(['Masculino', 'Femenino', 'Otro']);
+
 function validarCamposPaciente(datos, esActualizacion = false) {
-  const { id, nombres, edad, peso, estatura } = datos;
+  const { id, nombres, edad, sexo, peso, estatura } = datos;
   const apePaterno = datos.apellidoPaterno ?? datos.apellido_paterno;
   const apeMaterno = datos.apellidoMaterno ?? datos.apellido_materno;
 
@@ -215,6 +236,12 @@ function validarCamposPaciente(datos, esActualizacion = false) {
     const numEdad = Number(edad);
     if (!Number.isInteger(numEdad) || numEdad < 0 || numEdad > 130) {
       return 'La edad debe ser un número entero entre 0 y 130 años.';
+    }
+  }
+
+  if (sexo !== undefined) {
+    if (typeof sexo !== 'string' || !SEXOS_VALIDOS.has(sexo.trim())) {
+      return 'El campo "sexo" debe ser "Masculino", "Femenino" u "Otro".';
     }
   }
 
@@ -338,15 +365,16 @@ const server = http.createServer(async (req, res) => {
             ? limpiarCadena(body.apellidoMaterno ?? body.apellido_materno)
             : actual.apellido_materno;
           const edad = body.edad !== undefined ? Number(body.edad) : actual.edad;
+          const sexo = body.sexo !== undefined ? body.sexo.trim() : actual.sexo;
           const peso = body.peso !== undefined ? Number(body.peso) : actual.peso;
           const estatura = body.estatura !== undefined ? Number(body.estatura) : actual.estatura;
 
           const updateStmt = db.prepare(`
             UPDATE pacientes
-            SET nombres = ?, apellido_paterno = ?, apellido_materno = ?, edad = ?, peso = ?, estatura = ?, updated_at = CURRENT_TIMESTAMP
+            SET nombres = ?, apellido_paterno = ?, apellido_materno = ?, edad = ?, sexo = ?, peso = ?, estatura = ?, updated_at = CURRENT_TIMESTAMP
             WHERE id = ?
           `);
-          updateStmt.run(nombres, apellidoPaterno, apellidoMaterno, edad, peso, estatura, idPaciente);
+          updateStmt.run(nombres, apellidoPaterno, apellidoMaterno, edad, sexo, peso, estatura, idPaciente);
 
           const rowActualizado = stmtGet.get(idPaciente);
           return responderJson(res, 200, mapearPaciente(rowActualizado), req);
@@ -367,8 +395,8 @@ const server = http.createServer(async (req, res) => {
 
         const id = body.id.trim();
         const insertStmt = db.prepare(`
-          INSERT INTO pacientes (id, nombres, apellido_paterno, apellido_materno, edad, peso, estatura)
-          VALUES (?, ?, ?, ?, ?, ?, ?)
+          INSERT INTO pacientes (id, nombres, apellido_paterno, apellido_materno, edad, sexo, peso, estatura)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         `);
         insertStmt.run(
           id,
@@ -376,6 +404,7 @@ const server = http.createServer(async (req, res) => {
           limpiarCadena(body.apellidoPaterno),
           limpiarCadena(body.apellidoMaterno || ''),
           body.edad !== undefined ? Number(body.edad) : 70,
+          body.sexo !== undefined ? body.sexo.trim() : 'Otro',
           body.peso !== undefined ? Number(body.peso) : 60.0,
           body.estatura !== undefined ? Number(body.estatura) : 1.60
         );

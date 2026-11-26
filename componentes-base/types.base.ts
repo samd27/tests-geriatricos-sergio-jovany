@@ -90,6 +90,7 @@ export interface PacienteMockDataBase {
   apellidoPaterno: string;
   apellidoMaterno?: string;
   edad: number;
+  sexo?: string;
   peso?: number;
   estatura?: number;
   updatedAt?: string;
