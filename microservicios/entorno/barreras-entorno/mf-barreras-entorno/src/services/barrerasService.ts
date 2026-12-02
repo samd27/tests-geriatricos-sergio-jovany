@@ -1,79 +1,94 @@
-import { OperationResponse, PreviewResponse, TestPayload, TrackResponse } from '../types/barreras.types';
+import {
+  HistorialItem,
+  OperationResponse,
+  PreviewResponse,
+  TestDetalleResponse,
+  TestPayload,
+  TrackResponse,
+} from '../types/barreras.types';
 
 const getApiBase = (): string => {
-  if (process.env.REACT_APP_API_BASE) return process.env.REACT_APP_API_BASE;
-  const host = typeof window !== 'undefined' && window.location?.hostname ? window.location.hostname : 'localhost';
-  return `http://${host}:8000`;
+  if (typeof window !== 'undefined' && (window as any).__API_BASE__) {
+    return (window as any).__API_BASE__;
+  }
+  if (typeof process !== 'undefined' && (process.env as any)?.REACT_APP_API_BASE) {
+    return (process.env as any).REACT_APP_API_BASE;
+  }
+  return '';
 };
 
-const API_BASE = getApiBase();
+async function fetchJson<T>(url: string, init: RequestInit, fallbackMsg: string): Promise<T> {
+  const res = await fetch(url, init);
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => ({} as Record<string, any>));
+    throw new Error(
+      errBody.mensaje || errBody.message || errBody.detail || errBody.error || `${fallbackMsg} (HTTP ${res.status})`
+    );
+  }
+  return res.json();
+}
 
 export class BarrerasApiService {
   private static getHeaders(token: string, idempotencyKey?: string): HeadersInit {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
     };
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
     if (idempotencyKey) {
       headers['idempotency-key'] = idempotencyKey;
+      headers['X-Operation-Id'] = idempotencyKey;
     }
     return headers;
   }
 
-
-  static async encolarTest(payload: TestPayload, token: string, idempotencyKey: string): Promise<OperationResponse> {
-    const res = await fetch(`${API_BASE}/api/tests/barreras-entorno/enqueue`, {
-      method: 'POST',
-      headers: this.getHeaders(token, idempotencyKey),
-      body: JSON.stringify(payload),
-    });
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ message: 'Error al guardar test' }));
-      throw new Error(err.message || `Error HTTP ${res.status}`);
-    }
-
-    return res.json();
+  static async encolarTest(payload: TestPayload, token: string, idempotencyKey?: string): Promise<OperationResponse> {
+    const key = idempotencyKey || `idemp-barreras-entorno-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+    return fetchJson<OperationResponse>(
+      `${getApiBase()}/api/tests/barreras-entorno/enqueue`,
+      {
+        method: 'POST',
+        headers: this.getHeaders(token, key),
+        body: JSON.stringify(payload),
+      },
+      'Error al registrar test Barreras'
+    );
   }
 
   static async consultarTrack(operationId: string, token: string): Promise<TrackResponse> {
-    const res = await fetch(`${API_BASE}/api/tests/barreras-entorno/track/${operationId}`, {
-      method: 'GET',
-      headers: this.getHeaders(token),
-    });
-
-    if (!res.ok) {
-      throw new Error(`Error HTTP ${res.status} al consultar estado`);
-    }
-
-    return res.json();
+    return fetchJson<TrackResponse>(
+      `${getApiBase()}/api/tests/barreras-entorno/track/${encodeURIComponent(operationId)}`,
+      {
+        method: 'GET',
+        headers: this.getHeaders(token),
+      },
+      'Error al rastrear operacion Barreras'
+    );
   }
 
-  static async obtenerHistorial(idPaciente: string, token: string, page = 1, size = 50): Promise<import('../types/barreras.types').HistorialItem[]> {
-    const res = await fetch(`${API_BASE}/api/tests/barreras-entorno/pacientes/${idPaciente}/historial?page=${page}&size=${size}`, {
-      method: 'GET',
-      headers: this.getHeaders(token),
-    });
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ message: 'Error al consultar historial' }));
-      throw new Error(err.message || `Error HTTP ${res.status} al consultar historial`);
-    }
-
-    return res.json();
+  static async obtenerDetalle(idTest: number, token: string): Promise<TestDetalleResponse> {
+    return fetchJson<TestDetalleResponse>(
+      `${getApiBase()}/api/tests/barreras-entorno/${idTest}`,
+      {
+        method: 'GET',
+        headers: this.getHeaders(token),
+      },
+      'Error al obtener detalle de la evaluacion Barreras'
+    );
   }
 
-  static async obtenerDetalle(idTest: number, token: string): Promise<import('../types/barreras.types').TestDetalleResponse> {
-    const res = await fetch(`${API_BASE}/api/tests/barreras-entorno/${idTest}`, {
-      method: 'GET',
-      headers: this.getHeaders(token),
-    });
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ message: 'Error al obtener detalle del test' }));
-      throw new Error(err.message || `Error HTTP ${res.status} al obtener detalle`);
+  static async obtenerHistorial(idPaciente: string, token: string, page = 1, size = 50): Promise<HistorialItem[]> {
+    if (!idPaciente || idPaciente.trim().length === 0) {
+      throw new Error('Identificador de paciente requerido');
     }
-
-    return res.json();
+    return fetchJson<HistorialItem[]>(
+      `${getApiBase()}/api/tests/barreras-entorno/pacientes/${encodeURIComponent(idPaciente.trim())}/historial?page=${page}&size=${size}`,
+      {
+        method: 'GET',
+        headers: this.getHeaders(token),
+      },
+      'Error al obtener historial del paciente'
+    );
   }
 }

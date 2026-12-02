@@ -16,6 +16,50 @@ import {
 import { Gds15ApiService } from '../services/gds15Service';
 import { HistorialItem, TestDetalleResponse } from '../types/gds15.types';
 import { PREGUNTAS_GDS15 } from '../data/catalogoPreguntas';
+import { EvolucionChart, FranjaClinica } from './EvolucionChart';
+
+const FRANJAS_GDS15: FranjaClinica[] = [
+  {
+    min: 12,
+    max: 15,
+    etiqueta: 'Depresión severa',
+    rangoTexto: '12-15 pts',
+    colorFondo: '#FEF2F2',
+    colorTexto: '#991B1B',
+    colorPunto: '#991B1B',
+    colorBordePunto: '#FECACA',
+  },
+  {
+    min: 9,
+    max: 11.99,
+    etiqueta: 'Depresión moderada',
+    rangoTexto: '9-11 pts',
+    colorFondo: '#FFF7ED',
+    colorTexto: '#9A3412',
+    colorPunto: '#C2410C',
+    colorBordePunto: '#FED7AA',
+  },
+  {
+    min: 5,
+    max: 8.99,
+    etiqueta: 'Depresión leve',
+    rangoTexto: '5-8 pts',
+    colorFondo: '#FFFBEB',
+    colorTexto: '#92400E',
+    colorPunto: '#B45309',
+    colorBordePunto: '#FDE68A',
+  },
+  {
+    min: 0,
+    max: 4.99,
+    etiqueta: 'Normal',
+    rangoTexto: '0-4 pts',
+    colorFondo: '#ECFDF3',
+    colorTexto: '#166534',
+    colorPunto: '#166534',
+    colorBordePunto: '#BBF7D0',
+  },
+];
 
 interface HistorialViewProps {
   idPaciente: string;
@@ -30,7 +74,7 @@ interface HistorialViewProps {
 
 export const HistorialView: React.FC<HistorialViewProps> = ({
   idPaciente,
-  idGeriatra = 'G-010',
+  idGeriatra = 'Evaluador',
   token = '',
   nombrePaciente,
   edadPaciente,
@@ -116,12 +160,11 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
   return (
     <div className="min-h-screen bg-[#F5F1EB] text-[#2B1D14] flex flex-col justify-between font-sans antialiased">
       <div>
-        {/* 1. Pleca Superior de Identidad Institucional (Top Bar fija con botón Menú, sin logo, con paciente y evaluador) */}
-        <header className="mb-6 shadow-sm">
-          <div
-            className="sticky top-0 z-40 bg-[#3C2415] text-[#FDFBF7] py-2.5 px-4 sm:px-6 border-b-[3px] border-[#B38E5D] shadow-md transition-all"
-            style={{ paddingTop: 'max(0.625rem, calc(0.625rem + env(safe-area-inset-top, 0px)))' }}
-          >
+        {/* 1. Pleca Superior de Identidad Institucional (Top Bar fija con botón Menú, logo, paciente y evaluador) */}
+        <div
+          className="sticky top-0 z-40 bg-[#3C2415] text-[#FDFBF7] py-2.5 px-4 sm:px-6 border-b-[3px] border-[#B38E5D] shadow-md transition-all"
+          style={{ paddingTop: 'max(0.625rem, calc(0.625rem + env(safe-area-inset-top, 0px)))' }}
+        >
             <div className="max-w-5xl mx-auto flex items-center justify-between gap-2.5 sm:gap-3">
               {/* Lado izquierdo: Botón Menú Principal / Regresar + Identidad del Sistema */}
               <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
@@ -141,6 +184,18 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
                   <span>{origen === 'test' || origen === 'modal' ? 'Regresar a evaluación' : 'Menú Principal'}</span>
                 </button>
 
+                <svg
+                  viewBox="0 0 256 256"
+                  className="hidden sm:block w-8 h-8 text-[#FAF7F2] shrink-0"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M 128 220 C 88 220 48 186 48 136 C 48 98 72 68 96 46 L 110 62 C 90 80 72 104 72 136 C 72 170 100 196 128 196 Z" />
+                  <path d="M 128 220 C 168 220 208 186 208 136 C 208 98 184 68 160 46 L 146 62 C 166 80 184 104 184 136 C 184 170 156 196 128 196 Z" />
+                  <circle cx="128" cy="116" r="24" />
+                  <path fill="#C8AD8D" d="M 128 44 C 134 56 142 68 142 78 C 142 86 136 92 128 92 C 120 92 114 86 114 78 C 114 68 122 56 128 44 Z" />
+                </svg>
+
                 <div className="flex flex-col min-w-0">
                   <span className="text-xs sm:text-sm font-extrabold tracking-wider text-white truncate">
                     SISTEMA DE EVALUACIÓN GERIÁTRICA
@@ -156,7 +211,7 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
                 <div className="inline-flex items-center gap-1.5 bg-[#4F321F] border border-[#7B5235] px-2.5 py-1.5 rounded-md text-xs sm:text-sm">
                   <User className="w-3.5 h-3.5 text-[#C8AD8D] shrink-0" />
                   <span className="text-[#D6C2A9]">Paciente:</span>
-                  <span className="font-extrabold text-white">{idPaciente || 'P-001'}</span>
+                  <span className="font-extrabold text-white">{idPaciente || '—'}</span>
                   {nombrePaciente && (
                     <span className="text-[#E5D5C0] font-semibold border-l border-[#7B5235] pl-1.5 ml-0.5 hidden md:inline truncate max-w-[200px] lg:max-w-[280px]">
                       {nombrePaciente} {edadPaciente ? `(${edadPaciente} a)` : ''}
@@ -166,14 +221,14 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
 
                 <div className="inline-flex items-center gap-1.5 bg-[#4F321F] border border-[#7B5235] px-2.5 py-1.5 rounded-md text-xs sm:text-sm">
                   <span className="text-[#D6C2A9]">Evaluador:</span>
-                  <span className="font-extrabold text-white">{idGeriatra || 'G-010'}</span>
+                  <span className="font-extrabold text-white">{idGeriatra || 'Evaluador'}</span>
                 </div>
               </div>
             </div>
           </div>
 
           {/* 2. Sub-cabecera Arena / Título y Acciones */}
-          <div className="bg-[#EDE6DC] border-b border-[#DDD3C4] py-4 px-4 sm:px-6">
+          <div className="bg-[#EDE6DC] border-b border-[#DDD3C4] py-4 px-4 sm:px-6 mb-6 shadow-xs">
             <div className="max-w-5xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
                 <span className="text-xs font-bold uppercase tracking-wider text-[#7B4D29] block mb-0.5">
@@ -209,13 +264,13 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
               </div>
             </div>
           </div>
-        </header>
 
         {/* Contenido Principal */}
         <main className="max-w-5xl mx-auto px-4 sm:px-6">
           {/* Métricas Resumen */}
           {!cargando && !error && historial.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
               <div className="bg-[#FAF7F2] rounded-xl border-2 border-[#D5C9B8] p-4 shadow-sm">
                 <span className="text-[11px] font-extrabold text-[#7B4D29] uppercase tracking-wider block">
                   Total Evaluaciones
@@ -264,7 +319,29 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
                   Estado afectivo actual
                 </span>
               </div>
-            </div>
+              </div>
+
+              <EvolucionChart
+                puntos={historial.map((h) => ({
+                  idTest: h.idTest,
+                  numeroEvaluacion: h.numeroEvaluacion,
+                  folio: h.folio,
+                  fechaCreacion: h.fechaCreacion,
+                  puntuacionTotal: h.puntuacionTotal,
+                  categoriaKey: h.categoriaDepresion,
+                  categoriaTexto: getBadgeCategoria(h.categoriaDepresion).texto,
+                }))}
+                titulo="Evolución del Estado Afectivo (GDS-15)"
+                minPuntos={0}
+                maxPuntos={15}
+                unidadPuntos="pts"
+                mayorPuntajeEsMejor={false}
+                franjas={FRANJAS_GDS15}
+                umbralesCorte={[5, 9, 12]}
+                cargandoDetalle={cargandoDetalle}
+                onSelectTest={abrirDetalle}
+              />
+            </>
           )}
 
           {/* Estado de Carga */}

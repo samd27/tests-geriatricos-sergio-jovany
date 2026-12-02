@@ -1,24 +1,30 @@
 import { PacienteMockData } from '../types/frail.types';
 
 function getPacientesApiBase(): string {
-  if (typeof window !== 'undefined' && window.location) {
-    const host = window.location.hostname || 'localhost';
-    return `http://${host}:8085`;
+  if (typeof window !== 'undefined' && (window as any).__PACIENTES_API_BASE__) {
+    return (window as any).__PACIENTES_API_BASE__;
   }
-  return 'http://localhost:8085';
+  if (typeof process !== 'undefined' && (process.env as any)?.REACT_APP_PACIENTES_API_BASE) {
+    return (process.env as any).REACT_APP_PACIENTES_API_BASE;
+  }
+  return '';
 }
 
 export class PacienteService {
   /**
    * Consulta datos demográficos y antropométricos del paciente desde el servicio mock.
    */
-  public static async obtenerPaciente(idPaciente: string): Promise<PacienteMockData | null> {
+  public static async obtenerPaciente(idPaciente: string, token?: string): Promise<PacienteMockData | null> {
     if (!idPaciente) return null;
 
     const apiBase = getPacientesApiBase();
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
     try {
       const response = await fetch(`${apiBase}/api/pacientes/${encodeURIComponent(idPaciente)}`, {
-        headers: { Accept: 'application/json' },
+        headers,
       });
 
       if (response.ok) {
@@ -40,7 +46,7 @@ export class PacienteService {
     try {
       const host = typeof window !== 'undefined' ? (window.location.hostname || 'localhost') : 'localhost';
       const response = await fetch(`http://${host}:80/api/pacientes/${encodeURIComponent(idPaciente)}`, {
-        headers: { Accept: 'application/json' },
+        headers,
       });
 
       if (response.ok) {

@@ -1,3 +1,40 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-ms-resources: &ms-resources
+  deploy:
+    resources:
+      limits:
+        memory: 512M
+      reservations:
+        memory: 256M
+
+x-mf-resources: &mf-resources
+  deploy:
+    resources:
+      limits:
+        memory: 128M
+      reservations:
+        memory: 64M
+
+x-ms-env: &ms-env
+  SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+  SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:?MYSQL_USER es obligatoria}
+  SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:?MYSQL_PASSWORD es obligatoria}
+  SPRING_RABBITMQ_HOST: ${RABBITMQ_HOST:-rabbitmq}
+  SPRING_RABBITMQ_PORT: ${RABBITMQ_PORT:-5672}
+  SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER:?RABBITMQ_USER es obligatoria}
+  SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD es obligatoria}
+  RABBITMQ_EXCHANGE: tests.topic
+  RABBITMQ_DLX: ${RABBITMQ_DLX:-tests.dlx}
+  JWT_PUBLIC_KEY_PATH: /run/secrets/public/jwt_public.pem
+  JWT_ISSUER: ${JWT_ISSUER:-tests-geriatricos-auth}
+  JWT_AUDIENCE: ${JWT_AUDIENCE:-tests-geriatricos-api}
+  CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?CORS_ALLOWED_ORIGINS es obligatoria}
+
 services:
   ms-barreras-entorno:
     build:
@@ -5,25 +42,26 @@ services:
       dockerfile: Dockerfile
     container_name: ms-barreras-entorno
     restart: always
+    <<: *ms-resources
+    logging: *default-logging
     environment:
+      <<: *ms-env
       SERVER_PORT: 8005
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/TestGeriatricoBarrerasEntorno?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-changeme}
-      SPRING_RABBITMQ_HOST: rabbitmq
-      SPRING_RABBITMQ_PORT: 5672
-      SPRING_RABBITMQ_USERNAME: guest
-      SPRING_RABBITMQ_PASSWORD: guest
-      RABBITMQ_EXCHANGE: tests.topic
+      SPRING_DATASOURCE_URL: jdbc:mysql://${MYSQL_HOST:-mysql}:${MYSQL_PORT:-3306}/TestGeriatricoBarrerasEntorno?${MYSQL_JDBC_PARAMS:-useSSL=true&requireSSL=false&serverTimezone=UTC}
       BARRERAS_CREATE_QUEUE: barreras_entorno.create.v1
       BARRERAS_CREATE_ROUTING_KEY: barreras_entorno.create.v1
-      JWT_PUBLIC_KEY_PATH: /run/secrets/public/jwt_public.pem
-      JWT_ISSUER: tests-geriatricos-auth
-      JWT_AUDIENCE: tests-geriatricos-api
-    ports:
-      - "8005:8005"
+      BARRERAS_DLQ: barreras_entorno.create.v1.dlq
+      BARRERAS_DLQ_ROUTING_KEY: barreras_entorno.create.v1.dlq
+    expose:
+      - "8005"
     volumes:
-      - ../tests-geriatricos-microservicios/backend/secrets/public:/run/secrets/public:ro
+      - ${JWT_PUBLIC_KEY_DIR:?JWT_PUBLIC_KEY_DIR es obligatoria}:/run/secrets/public:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8005/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
     networks:
       - geriatrics-net
 
@@ -33,8 +71,10 @@ services:
       dockerfile: Dockerfile
     container_name: mf-barreras-entorno
     restart: always
-    ports:
-      - "4206:4206"
+    <<: *mf-resources
+    logging: *default-logging
+    expose:
+      - "4206"
     networks:
       - geriatrics-net
 
@@ -44,25 +84,26 @@ services:
       dockerfile: Dockerfile
     container_name: ms-mna
     restart: always
+    <<: *ms-resources
+    logging: *default-logging
     environment:
+      <<: *ms-env
       SERVER_PORT: 8006
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/TestGeriatricoMna?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-changeme}
-      SPRING_RABBITMQ_HOST: rabbitmq
-      SPRING_RABBITMQ_PORT: 5672
-      SPRING_RABBITMQ_USERNAME: guest
-      SPRING_RABBITMQ_PASSWORD: guest
-      RABBITMQ_EXCHANGE: tests.topic
+      SPRING_DATASOURCE_URL: jdbc:mysql://${MYSQL_HOST:-mysql}:${MYSQL_PORT:-3306}/TestGeriatricoMna?${MYSQL_JDBC_PARAMS:-useSSL=true&requireSSL=false&serverTimezone=UTC}
       MNA_CREATE_QUEUE: mna.create.v1
       MNA_CREATE_ROUTING_KEY: mna.create.v1
-      JWT_PUBLIC_KEY_PATH: /run/secrets/public/jwt_public.pem
-      JWT_ISSUER: tests-geriatricos-auth
-      JWT_AUDIENCE: tests-geriatricos-api
-    ports:
-      - "8006:8006"
+      MNA_DLQ: mna.create.v1.dlq
+      MNA_DLQ_ROUTING_KEY: mna.create.v1.dlq
+    expose:
+      - "8006"
     volumes:
-      - ../tests-geriatricos-microservicios/backend/secrets/public:/run/secrets/public:ro
+      - ${JWT_PUBLIC_KEY_DIR:?JWT_PUBLIC_KEY_DIR es obligatoria}:/run/secrets/public:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8006/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
     networks:
       - geriatrics-net
 
@@ -72,8 +113,10 @@ services:
       dockerfile: Dockerfile
     container_name: mf-mna
     restart: always
-    ports:
-      - "4207:4207"
+    <<: *mf-resources
+    logging: *default-logging
+    expose:
+      - "4207"
     networks:
       - geriatrics-net
 
@@ -83,25 +126,26 @@ services:
       dockerfile: Dockerfile
     container_name: ms-gds15
     restart: always
+    <<: *ms-resources
+    logging: *default-logging
     environment:
+      <<: *ms-env
       SERVER_PORT: 8007
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/TestGeriatricoGds15?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-changeme}
-      SPRING_RABBITMQ_HOST: rabbitmq
-      SPRING_RABBITMQ_PORT: 5672
-      SPRING_RABBITMQ_USERNAME: guest
-      SPRING_RABBITMQ_PASSWORD: guest
-      RABBITMQ_EXCHANGE: tests.topic
+      SPRING_DATASOURCE_URL: jdbc:mysql://${MYSQL_HOST:-mysql}:${MYSQL_PORT:-3306}/TestGeriatricoGds15?${MYSQL_JDBC_PARAMS:-useSSL=true&requireSSL=false&serverTimezone=UTC}
       GDS15_CREATE_QUEUE: gds15.create.v1
       GDS15_CREATE_ROUTING_KEY: gds15.create.v1
-      JWT_PUBLIC_KEY_PATH: /run/secrets/public/jwt_public.pem
-      JWT_ISSUER: tests-geriatricos-auth
-      JWT_AUDIENCE: tests-geriatricos-api
-    ports:
-      - "8007:8007"
+      GDS15_DLQ: gds15.create.v1.dlq
+      GDS15_DLQ_ROUTING_KEY: gds15.create.v1.dlq
+    expose:
+      - "8007"
     volumes:
-      - ../tests-geriatricos-microservicios/backend/secrets/public:/run/secrets/public:ro
+      - ${JWT_PUBLIC_KEY_DIR:?JWT_PUBLIC_KEY_DIR es obligatoria}:/run/secrets/public:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8007/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
     networks:
       - geriatrics-net
 
@@ -111,8 +155,10 @@ services:
       dockerfile: Dockerfile
     container_name: mf-gds15
     restart: always
-    ports:
-      - "4208:4208"
+    <<: *mf-resources
+    logging: *default-logging
+    expose:
+      - "4208"
     networks:
       - geriatrics-net
 
@@ -122,25 +168,26 @@ services:
       dockerfile: Dockerfile
     container_name: ms-cesd7
     restart: always
+    <<: *ms-resources
+    logging: *default-logging
     environment:
+      <<: *ms-env
       SERVER_PORT: 8008
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/TestGeriatricoCesd7?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-changeme}
-      SPRING_RABBITMQ_HOST: rabbitmq
-      SPRING_RABBITMQ_PORT: 5672
-      SPRING_RABBITMQ_USERNAME: guest
-      SPRING_RABBITMQ_PASSWORD: guest
-      RABBITMQ_EXCHANGE: tests.topic
+      SPRING_DATASOURCE_URL: jdbc:mysql://${MYSQL_HOST:-mysql}:${MYSQL_PORT:-3306}/TestGeriatricoCesd7?${MYSQL_JDBC_PARAMS:-useSSL=true&requireSSL=false&serverTimezone=UTC}
       CESD7_CREATE_QUEUE: cesd7.create.v1
       CESD7_CREATE_ROUTING_KEY: cesd7.create.v1
-      JWT_PUBLIC_KEY_PATH: /run/secrets/public/jwt_public.pem
-      JWT_ISSUER: tests-geriatricos-auth
-      JWT_AUDIENCE: tests-geriatricos-api
-    ports:
-      - "8008:8008"
+      CESD7_DLQ: cesd7.create.v1.dlq
+      CESD7_DLQ_ROUTING_KEY: cesd7.create.v1.dlq
+    expose:
+      - "8008"
     volumes:
-      - ../tests-geriatricos-microservicios/backend/secrets/public:/run/secrets/public:ro
+      - ${JWT_PUBLIC_KEY_DIR:?JWT_PUBLIC_KEY_DIR es obligatoria}:/run/secrets/public:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8008/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
     networks:
       - geriatrics-net
 
@@ -150,8 +197,10 @@ services:
       dockerfile: Dockerfile
     container_name: mf-cesd7
     restart: always
-    ports:
-      - "4209:4209"
+    <<: *mf-resources
+    logging: *default-logging
+    expose:
+      - "4209"
     networks:
       - geriatrics-net
 
@@ -161,25 +210,26 @@ services:
       dockerfile: Dockerfile
     container_name: ms-braden
     restart: always
+    <<: *ms-resources
+    logging: *default-logging
     environment:
+      <<: *ms-env
       SERVER_PORT: 8009
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/TestGeriatricoBraden?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-changeme}
-      SPRING_RABBITMQ_HOST: rabbitmq
-      SPRING_RABBITMQ_PORT: 5672
-      SPRING_RABBITMQ_USERNAME: guest
-      SPRING_RABBITMQ_PASSWORD: guest
-      RABBITMQ_EXCHANGE: tests.topic
+      SPRING_DATASOURCE_URL: jdbc:mysql://${MYSQL_HOST:-mysql}:${MYSQL_PORT:-3306}/TestGeriatricoBraden?${MYSQL_JDBC_PARAMS:-useSSL=true&requireSSL=false&serverTimezone=UTC}
       BRADEN_CREATE_QUEUE: braden.create.v1
       BRADEN_CREATE_ROUTING_KEY: braden.create.v1
-      JWT_PUBLIC_KEY_PATH: /run/secrets/public/jwt_public.pem
-      JWT_ISSUER: tests-geriatricos-auth
-      JWT_AUDIENCE: tests-geriatricos-api
-    ports:
-      - "8009:8009"
+      BRADEN_DLQ: braden.create.v1.dlq
+      BRADEN_DLQ_ROUTING_KEY: braden.create.v1.dlq
+    expose:
+      - "8009"
     volumes:
-      - ../tests-geriatricos-microservicios/backend/secrets/public:/run/secrets/public:ro
+      - ${JWT_PUBLIC_KEY_DIR:?JWT_PUBLIC_KEY_DIR es obligatoria}:/run/secrets/public:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8009/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
     networks:
       - geriatrics-net
 
@@ -189,8 +239,10 @@ services:
       dockerfile: Dockerfile
     container_name: mf-braden
     restart: always
-    ports:
-      - "4210:4210"
+    <<: *mf-resources
+    logging: *default-logging
+    expose:
+      - "4210"
     networks:
       - geriatrics-net
 
@@ -200,25 +252,26 @@ services:
       dockerfile: Dockerfile
     container_name: ms-maltrato
     restart: always
+    <<: *ms-resources
+    logging: *default-logging
     environment:
+      <<: *ms-env
       SERVER_PORT: 8011
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/TestGeriatricoMaltrato?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-changeme}
-      SPRING_RABBITMQ_HOST: rabbitmq
-      SPRING_RABBITMQ_PORT: 5672
-      SPRING_RABBITMQ_USERNAME: guest
-      SPRING_RABBITMQ_PASSWORD: guest
-      RABBITMQ_EXCHANGE: tests.topic
+      SPRING_DATASOURCE_URL: jdbc:mysql://${MYSQL_HOST:-mysql}:${MYSQL_PORT:-3306}/TestGeriatricoMaltrato?${MYSQL_JDBC_PARAMS:-useSSL=true&requireSSL=false&serverTimezone=UTC}
       MALTRATO_CREATE_QUEUE: maltrato.create.v1
       MALTRATO_CREATE_ROUTING_KEY: maltrato.create.v1
-      JWT_PUBLIC_KEY_PATH: /run/secrets/public/jwt_public.pem
-      JWT_ISSUER: tests-geriatricos-auth
-      JWT_AUDIENCE: tests-geriatricos-api
-    ports:
-      - "8011:8011"
+      MALTRATO_DLQ: maltrato.create.v1.dlq
+      MALTRATO_DLQ_ROUTING_KEY: maltrato.create.v1.dlq
+    expose:
+      - "8011"
     volumes:
-      - ../tests-geriatricos-microservicios/backend/secrets/public:/run/secrets/public:ro
+      - ${JWT_PUBLIC_KEY_DIR:?JWT_PUBLIC_KEY_DIR es obligatoria}:/run/secrets/public:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8011/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
     networks:
       - geriatrics-net
 
@@ -228,8 +281,10 @@ services:
       dockerfile: Dockerfile
     container_name: mf-maltrato
     restart: always
-    ports:
-      - "4211:4211"
+    <<: *mf-resources
+    logging: *default-logging
+    expose:
+      - "4211"
     networks:
       - geriatrics-net
 
@@ -239,25 +294,26 @@ services:
       dockerfile: Dockerfile
     container_name: ms-norton
     restart: always
+    <<: *ms-resources
+    logging: *default-logging
     environment:
+      <<: *ms-env
       SERVER_PORT: 8012
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/TestGeriatricoNorton?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-changeme}
-      SPRING_RABBITMQ_HOST: rabbitmq
-      SPRING_RABBITMQ_PORT: 5672
-      SPRING_RABBITMQ_USERNAME: guest
-      SPRING_RABBITMQ_PASSWORD: guest
-      RABBITMQ_EXCHANGE: tests.topic
+      SPRING_DATASOURCE_URL: jdbc:mysql://${MYSQL_HOST:-mysql}:${MYSQL_PORT:-3306}/TestGeriatricoNorton?${MYSQL_JDBC_PARAMS:-useSSL=true&requireSSL=false&serverTimezone=UTC}
       NORTON_CREATE_QUEUE: norton.create.v1
       NORTON_CREATE_ROUTING_KEY: norton.create.v1
-      JWT_PUBLIC_KEY_PATH: /run/secrets/public/jwt_public.pem
-      JWT_ISSUER: tests-geriatricos-auth
-      JWT_AUDIENCE: tests-geriatricos-api
-    ports:
-      - "8012:8012"
+      NORTON_DLQ: norton.create.v1.dlq
+      NORTON_DLQ_ROUTING_KEY: norton.create.v1.dlq
+    expose:
+      - "8012"
     volumes:
-      - ../tests-geriatricos-microservicios/backend/secrets/public:/run/secrets/public:ro
+      - ${JWT_PUBLIC_KEY_DIR:?JWT_PUBLIC_KEY_DIR es obligatoria}:/run/secrets/public:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8012/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
     networks:
       - geriatrics-net
 
@@ -267,8 +323,10 @@ services:
       dockerfile: Dockerfile
     container_name: mf-norton
     restart: always
-    ports:
-      - "4212:4212"
+    <<: *mf-resources
+    logging: *default-logging
+    expose:
+      - "4212"
     networks:
       - geriatrics-net
 
@@ -278,25 +336,26 @@ services:
       dockerfile: Dockerfile
     container_name: ms-frail
     restart: always
+    <<: *ms-resources
+    logging: *default-logging
     environment:
+      <<: *ms-env
       SERVER_PORT: 8013
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/TestGeriatricoFrail?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-changeme}
-      SPRING_RABBITMQ_HOST: rabbitmq
-      SPRING_RABBITMQ_PORT: 5672
-      SPRING_RABBITMQ_USERNAME: guest
-      SPRING_RABBITMQ_PASSWORD: guest
-      RABBITMQ_EXCHANGE: tests.topic
+      SPRING_DATASOURCE_URL: jdbc:mysql://${MYSQL_HOST:-mysql}:${MYSQL_PORT:-3306}/TestGeriatricoFrail?${MYSQL_JDBC_PARAMS:-useSSL=true&requireSSL=false&serverTimezone=UTC}
       FRAIL_CREATE_QUEUE: frail.create.v1
       FRAIL_CREATE_ROUTING_KEY: frail.create.v1
-      JWT_PUBLIC_KEY_PATH: /run/secrets/public/jwt_public.pem
-      JWT_ISSUER: tests-geriatricos-auth
-      JWT_AUDIENCE: tests-geriatricos-api
-    ports:
-      - "8013:8013"
+      FRAIL_DLQ: frail.create.v1.dlq
+      FRAIL_DLQ_ROUTING_KEY: frail.create.v1.dlq
+    expose:
+      - "8013"
     volumes:
-      - ../tests-geriatricos-microservicios/backend/secrets/public:/run/secrets/public:ro
+      - ${JWT_PUBLIC_KEY_DIR:?JWT_PUBLIC_KEY_DIR es obligatoria}:/run/secrets/public:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8013/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
     networks:
       - geriatrics-net
 
@@ -306,8 +365,10 @@ services:
       dockerfile: Dockerfile
     container_name: mf-frail
     restart: always
-    ports:
-      - "4213:4213"
+    <<: *mf-resources
+    logging: *default-logging
+    expose:
+      - "4213"
     networks:
       - geriatrics-net
 
@@ -317,25 +378,26 @@ services:
       dockerfile: Dockerfile
     container_name: ms-oars
     restart: always
+    <<: *ms-resources
+    logging: *default-logging
     environment:
+      <<: *ms-env
       SERVER_PORT: 8014
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/TestGeriatricoOars?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-changeme}
-      SPRING_RABBITMQ_HOST: rabbitmq
-      SPRING_RABBITMQ_PORT: 5672
-      SPRING_RABBITMQ_USERNAME: guest
-      SPRING_RABBITMQ_PASSWORD: guest
-      RABBITMQ_EXCHANGE: tests.topic
+      SPRING_DATASOURCE_URL: jdbc:mysql://${MYSQL_HOST:-mysql}:${MYSQL_PORT:-3306}/TestGeriatricoOars?${MYSQL_JDBC_PARAMS:-useSSL=true&requireSSL=false&serverTimezone=UTC}
       OARS_CREATE_QUEUE: oars.create.v1
       OARS_CREATE_ROUTING_KEY: oars.create.v1
-      JWT_PUBLIC_KEY_PATH: /run/secrets/public/jwt_public.pem
-      JWT_ISSUER: tests-geriatricos-auth
-      JWT_AUDIENCE: tests-geriatricos-api
-    ports:
-      - "8014:8014"
+      OARS_DLQ: oars.create.v1.dlq
+      OARS_DLQ_ROUTING_KEY: oars.create.v1.dlq
+    expose:
+      - "8014"
     volumes:
-      - ../tests-geriatricos-microservicios/backend/secrets/public:/run/secrets/public:ro
+      - ${JWT_PUBLIC_KEY_DIR:?JWT_PUBLIC_KEY_DIR es obligatoria}:/run/secrets/public:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8014/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
     networks:
       - geriatrics-net
 
@@ -345,8 +407,10 @@ services:
       dockerfile: Dockerfile
     container_name: mf-oars
     restart: always
-    ports:
-      - "4214:4214"
+    <<: *mf-resources
+    logging: *default-logging
+    expose:
+      - "4214"
     networks:
       - geriatrics-net
 
@@ -356,25 +420,26 @@ services:
       dockerfile: Dockerfile
     container_name: ms-diaz-veiga
     restart: always
+    <<: *ms-resources
+    logging: *default-logging
     environment:
+      <<: *ms-env
       SERVER_PORT: 8015
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/TestGeriatricoDiazVeiga?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-changeme}
-      SPRING_RABBITMQ_HOST: rabbitmq
-      SPRING_RABBITMQ_PORT: 5672
-      SPRING_RABBITMQ_USERNAME: guest
-      SPRING_RABBITMQ_PASSWORD: guest
-      RABBITMQ_EXCHANGE: tests.topic
+      SPRING_DATASOURCE_URL: jdbc:mysql://${MYSQL_HOST:-mysql}:${MYSQL_PORT:-3306}/TestGeriatricoDiazVeiga?${MYSQL_JDBC_PARAMS:-useSSL=true&requireSSL=false&serverTimezone=UTC}
       DIAZ_VEIGA_CREATE_QUEUE: diaz_veiga.create.v1
       DIAZ_VEIGA_CREATE_ROUTING_KEY: diaz_veiga.create.v1
-      JWT_PUBLIC_KEY_PATH: /run/secrets/public/jwt_public.pem
-      JWT_ISSUER: tests-geriatricos-auth
-      JWT_AUDIENCE: tests-geriatricos-api
-    ports:
-      - "8015:8015"
+      DIAZ_VEIGA_DLQ: diaz_veiga.create.v1.dlq
+      DIAZ_VEIGA_DLQ_ROUTING_KEY: diaz_veiga.create.v1.dlq
+    expose:
+      - "8015"
     volumes:
-      - ../tests-geriatricos-microservicios/backend/secrets/public:/run/secrets/public:ro
+      - ${JWT_PUBLIC_KEY_DIR:?JWT_PUBLIC_KEY_DIR es obligatoria}:/run/secrets/public:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8015/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
     networks:
       - geriatrics-net
 
@@ -384,8 +449,10 @@ services:
       dockerfile: Dockerfile
     container_name: mf-diaz-veiga
     restart: always
-    ports:
-      - "4215:4215"
+    <<: *mf-resources
+    logging: *default-logging
+    expose:
+      - "4215"
     networks:
       - geriatrics-net
 
@@ -395,25 +462,26 @@ services:
       dockerfile: Dockerfile
     container_name: ms-aafp
     restart: always
+    <<: *ms-resources
+    logging: *default-logging
     environment:
+      <<: *ms-env
       SERVER_PORT: 8016
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/TestGeriatricoAafp?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-changeme}
-      SPRING_RABBITMQ_HOST: rabbitmq
-      SPRING_RABBITMQ_PORT: 5672
-      SPRING_RABBITMQ_USERNAME: guest
-      SPRING_RABBITMQ_PASSWORD: guest
-      RABBITMQ_EXCHANGE: tests.topic
+      SPRING_DATASOURCE_URL: jdbc:mysql://${MYSQL_HOST:-mysql}:${MYSQL_PORT:-3306}/TestGeriatricoAafp?${MYSQL_JDBC_PARAMS:-useSSL=true&requireSSL=false&serverTimezone=UTC}
       AAFP_CREATE_QUEUE: aafp.create.v1
       AAFP_CREATE_ROUTING_KEY: aafp.create.v1
-      JWT_PUBLIC_KEY_PATH: /run/secrets/public/jwt_public.pem
-      JWT_ISSUER: tests-geriatricos-auth
-      JWT_AUDIENCE: tests-geriatricos-api
-    ports:
-      - "8016:8016"
+      AAFP_DLQ: aafp.create.v1.dlq
+      AAFP_DLQ_ROUTING_KEY: aafp.create.v1.dlq
+    expose:
+      - "8016"
     volumes:
-      - ../tests-geriatricos-microservicios/backend/secrets/public:/run/secrets/public:ro
+      - ${JWT_PUBLIC_KEY_DIR:?JWT_PUBLIC_KEY_DIR es obligatoria}:/run/secrets/public:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8016/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
     networks:
       - geriatrics-net
 
@@ -423,8 +491,10 @@ services:
       dockerfile: Dockerfile
     container_name: mf-aafp
     restart: always
-    ports:
-      - "4216:4216"
+    <<: *mf-resources
+    logging: *default-logging
+    expose:
+      - "4216"
     networks:
       - geriatrics-net
 
@@ -434,25 +504,26 @@ services:
       dockerfile: Dockerfile
     container_name: ms-g8
     restart: always
+    <<: *ms-resources
+    logging: *default-logging
     environment:
+      <<: *ms-env
       SERVER_PORT: 8017
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/TestGeriatricoG8?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-changeme}
-      SPRING_RABBITMQ_HOST: rabbitmq
-      SPRING_RABBITMQ_PORT: 5672
-      SPRING_RABBITMQ_USERNAME: guest
-      SPRING_RABBITMQ_PASSWORD: guest
-      RABBITMQ_EXCHANGE: tests.topic
+      SPRING_DATASOURCE_URL: jdbc:mysql://${MYSQL_HOST:-mysql}:${MYSQL_PORT:-3306}/TestGeriatricoG8?${MYSQL_JDBC_PARAMS:-useSSL=true&requireSSL=false&serverTimezone=UTC}
       G8_CREATE_QUEUE: g8.create.v1
       G8_CREATE_ROUTING_KEY: g8.create.v1
-      JWT_PUBLIC_KEY_PATH: /run/secrets/public/jwt_public.pem
-      JWT_ISSUER: tests-geriatricos-auth
-      JWT_AUDIENCE: tests-geriatricos-api
-    ports:
-      - "8017:8017"
+      G8_DLQ: g8.create.v1.dlq
+      G8_DLQ_ROUTING_KEY: g8.create.v1.dlq
+    expose:
+      - "8017"
     volumes:
-      - ../tests-geriatricos-microservicios/backend/secrets/public:/run/secrets/public:ro
+      - ${JWT_PUBLIC_KEY_DIR:?JWT_PUBLIC_KEY_DIR es obligatoria}:/run/secrets/public:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8017/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
     networks:
       - geriatrics-net
 
@@ -462,8 +533,10 @@ services:
       dockerfile: Dockerfile
     container_name: mf-g8
     restart: always
-    ports:
-      - "4217:4217"
+    <<: *mf-resources
+    logging: *default-logging
+    expose:
+      - "4217"
     networks:
       - geriatrics-net
 
@@ -473,25 +546,26 @@ services:
       dockerfile: Dockerfile
     container_name: ms-carg
     restart: always
+    <<: *ms-resources
+    logging: *default-logging
     environment:
+      <<: *ms-env
       SERVER_PORT: 8018
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/TestGeriatricoCarg?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-changeme}
-      SPRING_RABBITMQ_HOST: rabbitmq
-      SPRING_RABBITMQ_PORT: 5672
-      SPRING_RABBITMQ_USERNAME: guest
-      SPRING_RABBITMQ_PASSWORD: guest
-      RABBITMQ_EXCHANGE: tests.topic
+      SPRING_DATASOURCE_URL: jdbc:mysql://${MYSQL_HOST:-mysql}:${MYSQL_PORT:-3306}/TestGeriatricoCarg?${MYSQL_JDBC_PARAMS:-useSSL=true&requireSSL=false&serverTimezone=UTC}
       CARG_CREATE_QUEUE: carg.create.v1
       CARG_CREATE_ROUTING_KEY: carg.create.v1
-      JWT_PUBLIC_KEY_PATH: /run/secrets/public/jwt_public.pem
-      JWT_ISSUER: tests-geriatricos-auth
-      JWT_AUDIENCE: tests-geriatricos-api
-    ports:
-      - "8018:8018"
+      CARG_DLQ: carg.create.v1.dlq
+      CARG_DLQ_ROUTING_KEY: carg.create.v1.dlq
+    expose:
+      - "8018"
     volumes:
-      - ../tests-geriatricos-microservicios/backend/secrets/public:/run/secrets/public:ro
+      - ${JWT_PUBLIC_KEY_DIR:?JWT_PUBLIC_KEY_DIR es obligatoria}:/run/secrets/public:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8018/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
     networks:
       - geriatrics-net
 
@@ -501,39 +575,42 @@ services:
       dockerfile: Dockerfile
     container_name: mf-carg
     restart: always
-    ports:
-      - "4218:4218"
-    networks:
-      - geriatrics-net
-
-  ms-pacientes-mock:
-    build:
-      context: ./microservicios/mock-pacientes
-      dockerfile: Dockerfile
-    container_name: ms-pacientes-mock
-    restart: always
-    environment:
-      PORT: 8085
-      ALLOWED_ORIGINS: "*"
-    ports:
-      - "8085:8085"
+    <<: *mf-resources
+    logging: *default-logging
+    expose:
+      - "4218"
     networks:
       - geriatrics-net
 
   reverse-proxy:
-    image: nginx:alpine
+    image: nginx:1.27-alpine
     container_name: reverse-proxy-geriatria
     restart: always
+    <<: *mf-resources
+    logging: *default-logging
+    environment:
+      NGINX_ENVSUBST_FILTER: ^(SERVER_NAME|GATEWAY_UPSTREAM|SHELL_UPSTREAM)$
+      SERVER_NAME: ${SERVER_NAME:-_}
+      GATEWAY_UPSTREAM: ${GATEWAY_UPSTREAM:-gateway:8000}
+      SHELL_UPSTREAM: ${SHELL_UPSTREAM:-shell:4200}
     ports:
-      - "80:80"
+      - "${REVERSE_PROXY_HTTP_PORT:-80}:80"
+      # Descomentar en producción cuando se monten certificados TLS y nginx-ssl.conf:
+      # - "443:443"
     volumes:
-      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+      # - ./nginx/certs:/etc/nginx/certs:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     networks:
       - geriatrics-net
 
 networks:
   geriatrics-net:
-    name: backend_geriatrics-net
+    name: ${DOCKER_NETWORK_NAME:-backend_geriatrics-net}
     external: true

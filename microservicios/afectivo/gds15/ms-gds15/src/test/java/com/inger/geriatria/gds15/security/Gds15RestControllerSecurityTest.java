@@ -85,7 +85,7 @@ class Gds15RestControllerSecurityTest {
         TestRequestDTO request = crearRequestValido("P-001");
 
         assertThrows(AccessDeniedException.class, () -> {
-            controller.enqueue(request, null, jwtPaciente);
+            controller.enqueue(request, null, null, jwtPaciente);
         }, "Un paciente no debe tener permisos para registrar evaluaciones clinicas");
 
         verifyNoInteractions(gds15Service);
@@ -100,7 +100,7 @@ class Gds15RestControllerSecurityTest {
         when(gds15Service.enqueue(eq(request), eq("G-010"), any()))
                 .thenReturn(new OperationResponseDTO("accepted", "op-gds15-123", null));
 
-        ResponseEntity<OperationResponseDTO> response = controller.enqueue(request, null, jwtGeriatra);
+        ResponseEntity<OperationResponseDTO> response = controller.enqueue(request, null, null, jwtGeriatra);
 
         assertEquals(HttpStatus.ACCEPTED, response.getStatusCode());
         OperationResponseDTO body = response.getBody();
@@ -141,7 +141,7 @@ class Gds15RestControllerSecurityTest {
         TestRequestDTO request = crearRequestValido("P-001");
 
         assertThrows(AccessDeniedException.class, () -> {
-            controller.enqueue(request, null, jwtUsuarioNormal);
+            controller.enqueue(request, null, null, jwtUsuarioNormal);
         }, "Debe rechazar solicitudes de registro si el usuario carece de rol de evaluador o identidad medica");
 
         verifyNoInteractions(gds15Service);

@@ -34,9 +34,9 @@ export const App: React.FC<AppProps> = ({
     if (searchParams.get('idPaciente')) return searchParams.get('idPaciente')!;
     const pathParts = window.location.pathname.split('/').filter(Boolean);
     if (pathParts.length >= 3 && pathParts[1] === 'form') {
-      return pathParts[3] || 'P-001';
+      return pathParts[3] || (process.env.NODE_ENV !== 'production' ? 'P-001' : '');
     }
-    return 'P-001';
+    return process.env.NODE_ENV !== 'production' ? 'P-001' : '';
   });
 
   const [idGeriatra, setIdGeriatra] = useState<string>(() => {
@@ -45,9 +45,9 @@ export const App: React.FC<AppProps> = ({
     if (searchParams.get('idGeriatra')) return searchParams.get('idGeriatra')!;
     const pathParts = window.location.pathname.split('/').filter(Boolean);
     if (pathParts.length >= 3 && pathParts[1] === 'form') {
-      return pathParts[2] || 'G-010';
+      return pathParts[2] || (process.env.NODE_ENV !== 'production' ? 'G-010' : '');
     }
-    return 'G-010';
+    return process.env.NODE_ENV !== 'production' ? 'G-010' : '';
   });
 
   const [token, setToken] = useState<string>(() => {
@@ -74,8 +74,8 @@ export const App: React.FC<AppProps> = ({
     if (propToken) setToken(propToken);
   }, [propToken]);
 
-  const pacienteFinal = (idPaciente && idPaciente.trim().length > 0) ? idPaciente.trim() : 'P-001';
-  const geriatraFinal = (idGeriatra && idGeriatra.trim().length > 0) ? idGeriatra.trim() : 'G-010';
+  const pacienteFinal = (idPaciente && idPaciente.trim().length > 0) ? idPaciente.trim() : (process.env.NODE_ENV !== 'production' ? 'P-001' : '');
+  const geriatraFinal = (idGeriatra && idGeriatra.trim().length > 0) ? idGeriatra.trim() : (process.env.NODE_ENV !== 'production' ? 'G-010' : '');
 
   // Vistas y navegación adaptativa
   const [vista, setVista] = useState<'form' | 'historial'>(

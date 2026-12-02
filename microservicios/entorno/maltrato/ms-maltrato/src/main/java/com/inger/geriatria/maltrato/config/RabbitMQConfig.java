@@ -16,24 +16,51 @@ public class RabbitMQConfig {
     private String exchangeName;
 
     @Value("${app.rabbitmq.queue:maltrato.create.v1}")
-    private String queueName;
+    private String createQueueName;
 
     @Value("${app.rabbitmq.routing-key:maltrato.create.v1}")
-    private String routingKey;
+    private String createRoutingKey;
+
+    @Value("${app.rabbitmq.dead-letter-exchange:tests.dlx}")
+    private String deadLetterExchangeName;
+
+    @Value("${app.rabbitmq.dead-letter-queue:maltrato.create.v1.dlq}")
+    private String deadLetterQueueName;
+
+    @Value("${app.rabbitmq.dead-letter-routing-key:maltrato.create.v1.dlq}")
+    private String deadLetterRoutingKey;
 
     @Bean
-    public TopicExchange testsTopicExchange() {
+    public TopicExchange testTopicExchange() {
         return ExchangeBuilder.topicExchange(exchangeName).durable(true).build();
     }
 
     @Bean
-    public Queue maltratoCreateQueue() {
-        return QueueBuilder.durable(queueName).build();
+    public DirectExchange deadLetterExchange() {
+        return ExchangeBuilder.directExchange(deadLetterExchangeName).durable(true).build();
     }
 
     @Bean
-    public Binding maltratoCreateBinding(Queue maltratoCreateQueue, TopicExchange testsTopicExchange) {
-        return BindingBuilder.bind(maltratoCreateQueue).to(testsTopicExchange).with(routingKey);
+    public Queue createQueue() {
+        return QueueBuilder.durable(createQueueName)
+                .withArgument("x-dead-letter-exchange", deadLetterExchangeName)
+                .withArgument("x-dead-letter-routing-key", deadLetterRoutingKey)
+                .build();
+    }
+
+    @Bean
+    public Queue deadLetterQueue() {
+        return QueueBuilder.durable(deadLetterQueueName).build();
+    }
+
+    @Bean
+    public Binding createBinding(Queue createQueue, TopicExchange testTopicExchange) {
+        return BindingBuilder.bind(createQueue).to(testTopicExchange).with(createRoutingKey);
+    }
+
+    @Bean
+    public Binding deadLetterBinding(Queue deadLetterQueue, DirectExchange deadLetterExchange) {
+        return BindingBuilder.bind(deadLetterQueue).to(deadLetterExchange).with(deadLetterRoutingKey);
     }
 
     @Bean
@@ -48,4 +75,3 @@ public class RabbitMQConfig {
         return template;
     }
 }
-

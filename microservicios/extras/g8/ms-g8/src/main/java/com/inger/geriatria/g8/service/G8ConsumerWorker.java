@@ -27,6 +27,7 @@ public class G8ConsumerWorker {
             g8Service.procesarMensajeAsync(idOperacion);
         } catch (Exception e) {
             log.error("Error no controlado en consumidor G8 para operación {}: {}", idOperacion, e.getMessage(), e);
+                    throw (e instanceof RuntimeException re) ? re : new RuntimeException("Error procesando operacion " + idOperacion, e);
         }
     }
 }

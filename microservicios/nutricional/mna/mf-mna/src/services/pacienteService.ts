@@ -1,27 +1,31 @@
 import { PacienteMockData } from '../types/mna.types';
 
 function getPacientesApiBase(): string {
-  if (typeof window !== 'undefined' && window.location) {
-    const host = window.location.hostname || 'localhost';
-    return `http://${host}:8085`;
+  if (typeof window !== 'undefined' && (window as any).__PACIENTES_API_BASE__) {
+    return (window as any).__PACIENTES_API_BASE__;
   }
-  return 'http://localhost:8085';
+  if (typeof process !== 'undefined' && (process.env as any)?.REACT_APP_PACIENTES_API_BASE) {
+    return (process.env as any).REACT_APP_PACIENTES_API_BASE;
+  }
+  return '';
 }
 
 export class PacienteService {
   /**
    * Consulta los datos demograficos y antropometricos iniciales del paciente desde el servicio mock.
    */
-  static async obtenerPaciente(idPaciente: string): Promise<PacienteMockData | null> {
+  static async obtenerPaciente(idPaciente: string, token?: string): Promise<PacienteMockData | null> {
     if (!idPaciente) return null;
 
     const apiBase = getPacientesApiBase();
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
     try {
       const res = await fetch(`${apiBase}/api/pacientes/${encodeURIComponent(idPaciente)}`, {
         method: 'GET',
-        headers: {
-          'Accept': 'application/json',
-        },
+        headers,
       });
 
       if (!res.ok) {
@@ -45,13 +49,18 @@ export class PacienteService {
    */
   static async actualizarMediciones(
     idPaciente: string,
-    mediciones: { peso?: number; estatura?: number }
+    mediciones: { peso?: number; estatura?: number },
+    token?: string
   ): Promise<PacienteMockData | null> {
     const apiBase = getPacientesApiBase();
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
     try {
       const res = await fetch(`${apiBase}/api/pacientes/${encodeURIComponent(idPaciente)}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { ...headers, 'Content-Type': 'application/json' },
         body: JSON.stringify(mediciones),
       });
       if (!res.ok) return null;

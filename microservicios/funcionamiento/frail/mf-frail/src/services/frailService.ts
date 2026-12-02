@@ -15,22 +15,26 @@ export interface EncolarPayload {
   respuestas: RespuestaItem[];
 }
 
-const getHost = (): string => {
-  if (typeof window !== 'undefined' && window.location?.hostname) {
-    return window.location.hostname;
-  }
-  return 'localhost';
-};
-
 const getApiBase = (): string => {
+  if (typeof window !== 'undefined' && (window as any).__API_BASE__) {
+    return (window as any).__API_BASE__;
+  }
   if (typeof process !== 'undefined' && (process.env as any)?.REACT_APP_API_BASE) {
     return (process.env as any).REACT_APP_API_BASE;
   }
-  if (typeof window !== 'undefined' && (window.location.port === '' || window.location.port === '80' || window.location.port === '8080')) {
-    return '';
-  }
-  return `http://${getHost()}:8000`;
+  return '';
 };
+
+async function fetchJson<T>(url: string, init: RequestInit, fallbackMsg: string): Promise<T> {
+  const res = await fetch(url, init);
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => ({} as Record<string, any>));
+    throw new Error(
+      errBody.mensaje || errBody.message || errBody.detail || errBody.error || `${fallbackMsg} (HTTP ${res.status})`
+    );
+  }
+  return res.json();
+}
 
 function getHeaders(token?: string, operationId?: string): HeadersInit {
   const headers: Record<string, string> = {
@@ -51,43 +55,15 @@ export async function previsualizarEvaluacion(
   payload: EncolarPayload,
   token?: string
 ): Promise<PreviewResponse> {
-  const host = getHost();
-
-  // 1. Intento por Gateway (/api/tests/frail/preview)
-  try {
-    const res = await fetch(`${getApiBase()}/api/tests/frail/preview`, {
+  return fetchJson<PreviewResponse>(
+    `${getApiBase()}/api/tests/frail/preview`,
+    {
       method: 'POST',
       headers: getHeaders(token),
       body: JSON.stringify(payload),
-    });
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  // 2. Intento por Reverse Proxy Nginx en puerto 80 (/api/frail/preview)
-  try {
-    const res = await fetch(`http://${host}:80/api/frail/preview`, {
-      method: 'POST',
-      headers: getHeaders(token),
-      body: JSON.stringify(payload),
-    });
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  // 3. Fallback directo al microservicio ms-frail (puerto 8013)
-  const fallbackRes = await fetch(`http://${host}:8013/api/frail/preview`, {
-    method: 'POST',
-    headers: getHeaders(token),
-    body: JSON.stringify(payload),
-  });
-
-  if (!fallbackRes.ok) {
-    const errorBody = await fallbackRes.json().catch(() => ({}));
-    throw new Error(
-      errorBody.message || errorBody.error || `Error al calcular previsualización FRAIL (HTTP ${fallbackRes.status})`
-    );
-  }
-
-  return fallbackRes.json();
+    },
+    'Error al calcular previsualizacion FRAIL'
+  );
 }
 
 export async function encolarEvaluacion(
@@ -95,80 +71,32 @@ export async function encolarEvaluacion(
   token?: string,
   operationId?: string
 ): Promise<OperationResponse> {
-  const host = getHost();
   const opId =
     operationId ||
     (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `op-frail-${Date.now()}`);
-
-  // 1. Intento por Gateway (/api/tests/frail/enqueue)
-  try {
-    const res = await fetch(`${getApiBase()}/api/tests/frail/enqueue`, {
+  return fetchJson<OperationResponse>(
+    `${getApiBase()}/api/tests/frail/enqueue`,
+    {
       method: 'POST',
       headers: getHeaders(token, opId),
       body: JSON.stringify(payload),
-    });
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  // 2. Intento por Reverse Proxy Nginx en puerto 80 (/api/frail/enqueue)
-  try {
-    const res = await fetch(`http://${host}:80/api/frail/enqueue`, {
-      method: 'POST',
-      headers: getHeaders(token, opId),
-      body: JSON.stringify(payload),
-    });
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  // 3. Fallback directo al microservicio ms-frail (puerto 8013)
-  const fallbackRes = await fetch(`http://${host}:8013/api/frail/enqueue`, {
-    method: 'POST',
-    headers: getHeaders(token, opId),
-    body: JSON.stringify(payload),
-  });
-
-  if (!fallbackRes.ok) {
-    const errorBody = await fallbackRes.json().catch(() => ({}));
-    throw new Error(
-      errorBody.message || errorBody.error || `Error al encolar evaluación FRAIL (HTTP ${fallbackRes.status})`
-    );
-  }
-
-  return fallbackRes.json();
+    },
+    'Error al encolar evaluacion FRAIL'
+  );
 }
 
 export async function rastrearOperacion(
   idOperacion: string,
   token?: string
 ): Promise<TrackResponse> {
-  const host = getHost();
-
-  // 1. Gateway
-  try {
-    const res = await fetch(`${getApiBase()}/api/tests/frail/track/${encodeURIComponent(idOperacion)}`, {
+  return fetchJson<TrackResponse>(
+    `${getApiBase()}/api/tests/frail/track/${encodeURIComponent(idOperacion)}`,
+    {
+      method: 'GET',
       headers: getHeaders(token),
-    });
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  // 2. Nginx
-  try {
-    const res = await fetch(`http://${host}:80/api/frail/track/${encodeURIComponent(idOperacion)}`, {
-      headers: getHeaders(token),
-    });
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  // 3. Fallback directo
-  const fallbackRes = await fetch(`http://${host}:8013/api/frail/track/${encodeURIComponent(idOperacion)}`, {
-    headers: getHeaders(token),
-  });
-
-  if (!fallbackRes.ok) {
-    throw new Error(`Error al rastrear operación FRAIL ${idOperacion} (HTTP ${fallbackRes.status})`);
-  }
-
-  return fallbackRes.json();
+    },
+    'Error al rastrear operacion FRAIL'
+  );
 }
 
 export async function obtenerHistorial(
@@ -177,103 +105,46 @@ export async function obtenerHistorial(
   page: number = 1,
   size: number = 50
 ): Promise<HistorialItem[]> {
-  const host = getHost();
-
-  // 1. Gateway
-  try {
-    const res = await fetch(
-      `${getApiBase()}/api/tests/frail/pacientes/${encodeURIComponent(idPaciente)}/historial?page=${page}&size=${size}`,
-      { headers: getHeaders(token) }
-    );
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  // 2. Nginx
-  try {
-    const res = await fetch(
-      `http://${host}:80/api/frail/paciente/${encodeURIComponent(idPaciente)}/historial?page=${page}&size=${size}`,
-      { headers: getHeaders(token) }
-    );
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  // 3. Fallback directo
-  const fallbackRes = await fetch(
-    `http://${host}:8013/api/frail/paciente/${encodeURIComponent(idPaciente)}/historial?page=${page}&size=${size}`,
-    { headers: getHeaders(token) }
-  );
-
-  if (!fallbackRes.ok) {
-    throw new Error(`Error al consultar historial del paciente ${idPaciente} (HTTP ${fallbackRes.status})`);
+  if (!idPaciente || idPaciente.trim().length === 0) {
+    throw new Error('Identificador de paciente requerido');
   }
-
-  return fallbackRes.json();
+  return fetchJson<HistorialItem[]>(
+    `${getApiBase()}/api/tests/frail/pacientes/${encodeURIComponent(idPaciente.trim())}/historial?page=${page}&size=${size}`,
+    {
+      method: 'GET',
+      headers: getHeaders(token),
+    },
+    'Error al obtener historial del paciente'
+  );
 }
 
 export async function obtenerDetalle(
   idTest: number,
   token?: string
 ): Promise<TestDetalleResponse> {
-  const host = getHost();
-
-  // 1. Gateway
-  try {
-    const res = await fetch(`${getApiBase()}/api/tests/frail/${idTest}`, {
+  return fetchJson<TestDetalleResponse>(
+    `${getApiBase()}/api/tests/frail/${idTest}`,
+    {
+      method: 'GET',
       headers: getHeaders(token),
-    });
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  // 2. Nginx
-  try {
-    const res = await fetch(`http://${host}:80/api/frail/${idTest}`, {
-      headers: getHeaders(token),
-    });
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  // 3. Fallback directo
-  const fallbackRes = await fetch(`http://${host}:8013/api/frail/${idTest}`, {
-    headers: getHeaders(token),
-  });
-
-  if (!fallbackRes.ok) {
-    throw new Error(`No se pudo obtener el detalle del test FRAIL ${idTest} (HTTP ${fallbackRes.status})`);
-  }
-
-  return fallbackRes.json();
+    },
+    'Error al obtener detalle del test FRAIL'
+  );
 }
 
 export async function obtenerInfoPaciente(
   idPaciente: string,
   token?: string
 ): Promise<{ uidPaciente: string; idPacienteLocal: number; tieneHistorial: boolean; totalTests: number }> {
-  const host = getHost();
-
-  // 1. Gateway
-  try {
-    const res = await fetch(`${getApiBase()}/api/tests/frail/paciente/${encodeURIComponent(idPaciente)}/info`, {
-      headers: getHeaders(token),
-    });
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  // 2. Nginx
-  try {
-    const res = await fetch(`http://${host}:80/api/frail/paciente/${encodeURIComponent(idPaciente)}/info`, {
-      headers: getHeaders(token),
-    });
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  // 3. Fallback directo
-  const fallbackRes = await fetch(`http://${host}:8013/api/frail/paciente/${encodeURIComponent(idPaciente)}/info`, {
-    headers: getHeaders(token),
-  });
-
-  if (!fallbackRes.ok) {
-    throw new Error(`Error al consultar metadatos del paciente ${idPaciente} (HTTP ${fallbackRes.status})`);
+  if (!idPaciente || idPaciente.trim().length === 0) {
+    throw new Error('Identificador de paciente requerido');
   }
-
-  return fallbackRes.json();
+  return fetchJson(
+    `${getApiBase()}/api/tests/frail/pacientes/${encodeURIComponent(idPaciente.trim())}/info`,
+    {
+      method: 'GET',
+      headers: getHeaders(token),
+    },
+    'Error al obtener informacion del paciente'
+  );
 }

@@ -45,7 +45,7 @@ export const DatosPacienteCard: React.FC<DatosPacienteCardProps> = ({
 
         <div className="flex items-center gap-2 self-start sm:self-auto">
           <span className="font-mono text-xs font-bold bg-[#EDE6DC] text-[#3C2415] px-2.5 py-1 rounded-md border border-[#C9BBA7]">
-            Expediente: {idPaciente || 'P-001'}
+            Expediente: {idPaciente || '—'}
           </span>
         </div>
       </div>

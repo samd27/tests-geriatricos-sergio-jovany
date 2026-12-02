@@ -8,16 +8,26 @@ import {
   TrackResponse,
 } from '../types/maltrato.types';
 
-const getHost = (): string => {
-  return typeof window !== 'undefined' && window.location?.hostname ? window.location.hostname : 'localhost';
-};
-
 const getApiBase = (): string => {
-  if (process.env.REACT_APP_API_BASE) return process.env.REACT_APP_API_BASE;
-  return `http://${getHost()}:8000`;
+  if (typeof window !== 'undefined' && (window as any).__API_BASE__) {
+    return (window as any).__API_BASE__;
+  }
+  if (typeof process !== 'undefined' && (process.env as any)?.REACT_APP_API_BASE) {
+    return (process.env as any).REACT_APP_API_BASE;
+  }
+  return '';
 };
 
-const API_BASE = getApiBase();
+async function fetchJson<T>(url: string, init: RequestInit, fallbackMsg: string): Promise<T> {
+  const res = await fetch(url, init);
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => ({} as Record<string, any>));
+    throw new Error(
+      errBody.mensaje || errBody.message || errBody.detail || errBody.error || `${fallbackMsg} (HTTP ${res.status})`
+    );
+  }
+  return res.json();
+}
 
 export class MaltratoApiService {
   private static getHeaders(token: string, idempotencyKey?: string): HeadersInit {
@@ -35,72 +45,28 @@ export class MaltratoApiService {
   }
 
   static async previsualizar(payload: TestPayload, token: string): Promise<PreviewResponse> {
-    const host = getHost();
-    const url = `${API_BASE}/api/tests/maltrato/preview`;
-    let res: Response;
-    try {
-      res = await fetch(url, {
+    return fetchJson<PreviewResponse>(
+      `${getApiBase()}/api/tests/maltrato/preview`,
+      {
         method: 'POST',
         headers: this.getHeaders(token),
         body: JSON.stringify(payload),
-      });
-      if (!res.ok) {
-        const fallbackRes = await fetch(`http://${host}:8011/api/maltrato/preview`, {
-          method: 'POST',
-          headers: this.getHeaders(token),
-          body: JSON.stringify(payload),
-        });
-        if (fallbackRes.ok) return fallbackRes.json();
-      }
-    } catch (e: any) {
-      res = await fetch(`http://${host}:8011/api/maltrato/preview`, {
-        method: 'POST',
-        headers: this.getHeaders(token),
-        body: JSON.stringify(payload),
-      });
-    }
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ message: 'Error al previsualizar escala de maltrato' }));
-      throw new Error(err.message || err.detail || `Error HTTP ${res.status}`);
-    }
-
-    return res.json();
+      },
+      'Error al previsualizar test Maltrato'
+    );
   }
 
   static async encolarTest(payload: TestPayload, token: string, idempotencyKey?: string): Promise<OperationResponse> {
-    const host = getHost();
     const key = idempotencyKey || `idemp-maltrato-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
-    const url = `${API_BASE}/api/tests/maltrato/enqueue`;
-    let res: Response;
-    try {
-      res = await fetch(url, {
+    return fetchJson<OperationResponse>(
+      `${getApiBase()}/api/tests/maltrato/enqueue`,
+      {
         method: 'POST',
         headers: this.getHeaders(token, key),
         body: JSON.stringify(payload),
-      });
-      if (!res.ok) {
-        const fallbackRes = await fetch(`http://${host}:8011/api/maltrato/enqueue`, {
-          method: 'POST',
-          headers: this.getHeaders(token, key),
-          body: JSON.stringify(payload),
-        });
-        if (fallbackRes.ok) return fallbackRes.json();
-      }
-    } catch (e: any) {
-      res = await fetch(`http://${host}:8011/api/maltrato/enqueue`, {
-        method: 'POST',
-        headers: this.getHeaders(token, key),
-        body: JSON.stringify(payload),
-      });
-    }
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ message: 'Error al registrar evaluación de maltrato' }));
-      throw new Error(err.message || err.detail || `Error HTTP ${res.status}`);
-    }
-
-    return res.json();
+      },
+      'Error al registrar test Maltrato'
+    );
   }
 
   static async enviarEvaluacion(payload: TestPayload, token: string, idempotencyKey?: string): Promise<OperationResponse> {
@@ -108,133 +74,52 @@ export class MaltratoApiService {
   }
 
   static async rastrearOperacion(operationId: string, token: string): Promise<TrackResponse> {
-    const host = getHost();
-    const url = `${API_BASE}/api/tests/maltrato/track/${operationId}`;
-    let res: Response;
-    try {
-      res = await fetch(url, {
+    return fetchJson<TrackResponse>(
+      `${getApiBase()}/api/tests/maltrato/track/${encodeURIComponent(operationId)}`,
+      {
         method: 'GET',
         headers: this.getHeaders(token),
-      });
-      if (!res.ok) {
-        const fallbackRes = await fetch(`http://${host}:8011/api/maltrato/track/${operationId}`, {
-          method: 'GET',
-          headers: this.getHeaders(token),
-        });
-        if (fallbackRes.ok) return fallbackRes.json();
-      }
-    } catch (e: any) {
-      res = await fetch(`http://${host}:8011/api/maltrato/track/${operationId}`, {
-        method: 'GET',
-        headers: this.getHeaders(token),
-      });
-    }
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ message: 'Error al rastrear operación' }));
-      throw new Error(err.message || err.detail || `Error HTTP ${res.status}`);
-    }
-
-    return res.json();
+      },
+      'Error al rastrear operacion Maltrato'
+    );
   }
 
   static async obtenerDetalle(idTest: number, token: string): Promise<TestDetalleResponse> {
-    const host = getHost();
-    const url = `${API_BASE}/api/tests/maltrato/${idTest}`;
-    let res: Response;
-    try {
-      res = await fetch(url, {
+    return fetchJson<TestDetalleResponse>(
+      `${getApiBase()}/api/tests/maltrato/${idTest}`,
+      {
         method: 'GET',
         headers: this.getHeaders(token),
-      });
-      if (!res.ok) {
-        const fallbackRes = await fetch(`http://${host}:8011/api/maltrato/${idTest}`, {
-          method: 'GET',
-          headers: this.getHeaders(token),
-        });
-        if (fallbackRes.ok) return fallbackRes.json();
-      }
-    } catch (e: any) {
-      res = await fetch(`http://${host}:8011/api/maltrato/${idTest}`, {
-        method: 'GET',
-        headers: this.getHeaders(token),
-      });
-    }
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ message: 'Error al obtener detalle de la evaluación' }));
-      throw new Error(err.message || err.detail || `Error HTTP ${res.status}`);
-    }
-
-    return res.json();
+      },
+      'Error al obtener detalle de la evaluacion Maltrato'
+    );
   }
 
   static async obtenerHistorial(idPaciente: string, token: string, page = 1, size = 50): Promise<HistorialItem[]> {
-    const host = getHost();
-    const pacienteSanitizado = (idPaciente && idPaciente.trim().length > 0) ? idPaciente.trim() : 'P-001';
-    const url = `${API_BASE}/api/tests/maltrato/pacientes/${pacienteSanitizado}/historial?page=${page}&size=${size}`;
-    let res: Response;
-
-    try {
-      res = await fetch(url, {
+    if (!idPaciente || idPaciente.trim().length === 0) {
+      throw new Error('Identificador de paciente requerido');
+    }
+    return fetchJson<HistorialItem[]>(
+      `${getApiBase()}/api/tests/maltrato/pacientes/${encodeURIComponent(idPaciente.trim())}/historial?page=${page}&size=${size}`,
+      {
         method: 'GET',
         headers: this.getHeaders(token),
-      });
-      if (!res.ok) {
-        const fallbackRes = await fetch(`http://${host}:8011/api/maltrato/pacientes/${pacienteSanitizado}/historial?page=${page}&size=${size}`, {
-          method: 'GET',
-          headers: this.getHeaders(token),
-        });
-        if (fallbackRes.ok) return fallbackRes.json();
-      }
-    } catch (e: any) {
-      res = await fetch(`http://${host}:8011/api/maltrato/pacientes/${pacienteSanitizado}/historial?page=${page}&size=${size}`, {
-        method: 'GET',
-        headers: this.getHeaders(token),
-      });
-    }
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ message: 'Error al obtener historial del paciente' }));
-      throw new Error(err.message || err.detail || `Error HTTP ${res.status}`);
-    }
-
-    return res.json();
+      },
+      'Error al obtener historial del paciente'
+    );
   }
 
   static async obtenerInfoPaciente(idPaciente: string, token: string): Promise<PacienteInfo> {
-    const host = getHost();
-    const pacienteSanitizado = (idPaciente && idPaciente.trim().length > 0) ? idPaciente.trim() : 'P-001';
-    const url = `${API_BASE}/api/tests/maltrato/paciente/${pacienteSanitizado}/info`;
-    let res: Response;
-
-    try {
-      res = await fetch(url, {
+    if (!idPaciente || idPaciente.trim().length === 0) {
+      throw new Error('Identificador de paciente requerido');
+    }
+    return fetchJson<PacienteInfo>(
+      `${getApiBase()}/api/tests/maltrato/paciente/${encodeURIComponent(idPaciente.trim())}/info`,
+      {
         method: 'GET',
         headers: this.getHeaders(token),
-      });
-      if (!res.ok) {
-        const fallbackRes = await fetch(`http://${host}:8011/api/maltrato/paciente/${pacienteSanitizado}/info`, {
-          method: 'GET',
-          headers: this.getHeaders(token),
-        });
-        if (fallbackRes.ok) return fallbackRes.json();
-      }
-    } catch (e: any) {
-      res = await fetch(`http://${host}:8011/api/maltrato/paciente/${pacienteSanitizado}/info`, {
-        method: 'GET',
-        headers: this.getHeaders(token),
-      });
-    }
-
-    if (!res.ok) {
-      return {
-        idPaciente: pacienteSanitizado,
-        totalEvaluaciones: 0,
-      };
-    }
-
-    return res.json();
+      },
+      'Error al obtener informacion del paciente'
+    );
   }
 }
-

@@ -64,11 +64,17 @@ public class MaltratoConsumerWorker {
             inboxEventRepository.save(inbox);
             log.info("Operacion {} completada exitosamente, test registrado idTest={}, folio={}, eval={}",
                     idOperacion, guardado.getIdTest(), guardado.getFolio(), guardado.getNumeroEvaluacion());
-        } catch (Exception e) {
-            log.error("Error al procesar operacion {}: {}", idOperacion, e.getMessage(), e);
+        } catch (IllegalArgumentException | com.fasterxml.jackson.core.JsonProcessingException e) {
+            log.warn("Error de validacion procesando operacion {}: {}", idOperacion, e.getMessage());
             inbox.setEstado("failed");
-            inbox.setError(e.getMessage());
+            inbox.setError("Error de validacion en los datos de la evaluacion");
             inboxEventRepository.save(inbox);
+        } catch (Exception e) {
+            log.error("Error interno al procesar operacion {}: {}", idOperacion, e.getMessage(), e);
+            inbox.setEstado("failed");
+            inbox.setError("Error interno al procesar la evaluacion. Por favor intente nuevamente.");
+            inboxEventRepository.save(inbox);
+            throw new RuntimeException("Error interno procesando operacion " + idOperacion, e);
         }
     }
 }

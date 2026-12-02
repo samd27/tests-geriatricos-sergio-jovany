@@ -27,7 +27,7 @@ export const HeaderEvaluacion: React.FC<HeaderEvaluacionProps> = ({
   onAutoLlenar,
 }) => {
   return (
-    <header>
+    <>
       <div
         className="sticky top-0 z-40 bg-[#3C2415] text-[#FDFBF7] py-2.5 px-4 sm:px-6 border-b-[3px] border-[#B38E5D] shadow-md transition-all"
         style={{ paddingTop: 'max(0.625rem, calc(0.625rem + env(safe-area-inset-top, 0px)))' }}
@@ -46,12 +46,11 @@ export const HeaderEvaluacion: React.FC<HeaderEvaluacionProps> = ({
               <span>Menú Principal</span>
             </button>
 
-                                    <svg
+            <svg
               viewBox="0 0 256 256"
               className="hidden sm:block w-8 h-8 text-[#FAF7F2] shrink-0"
               fill="currentColor"
               aria-hidden="true"
-              title="Ecosistema INGER · Tests Geriátricos"
             >
               <path d="M 128 220 C 88 220 48 186 48 136 C 48 98 72 68 96 46 L 110 62 C 90 80 72 104 72 136 C 72 170 100 196 128 196 Z" />
               <path d="M 128 220 C 168 220 208 186 208 136 C 208 98 184 68 160 46 L 146 62 C 166 80 184 104 184 136 C 184 170 156 196 128 196 Z" />
@@ -72,7 +71,7 @@ export const HeaderEvaluacion: React.FC<HeaderEvaluacionProps> = ({
             <div className="inline-flex items-center gap-1.5 bg-[#4F321F] border border-[#7B5235] px-2.5 py-1.5 rounded-md text-xs sm:text-sm">
               <User className="w-3.5 h-3.5 text-[#E5D5C0] shrink-0" aria-hidden="true" />
               <span className="text-[#E5D5C0]">Paciente:</span>
-              <span className="font-extrabold text-white">{idPaciente || 'P-001'}</span>
+              <span className="font-extrabold text-white">{idPaciente || '—'}</span>
               {nombrePaciente && (
                 <span className="text-[#E5D5C0] font-semibold border-l border-[#7B5235] pl-1.5 ml-0.5 hidden md:inline truncate max-w-[200px] lg:max-w-[280px]">
                   {nombrePaciente} {edadPaciente ? `(${edadPaciente} a)` : ''}
@@ -82,7 +81,7 @@ export const HeaderEvaluacion: React.FC<HeaderEvaluacionProps> = ({
 
             <div className="inline-flex items-center gap-1.5 bg-[#4F321F] border border-[#7B5235] px-2.5 py-1.5 rounded-md text-xs sm:text-sm">
               <span className="text-[#E5D5C0]">Evaluador:</span>
-              <span className="font-extrabold text-white">{idGeriatra || 'G-010'}</span>
+              <span className="font-extrabold text-white">{idGeriatra || 'Evaluador'}</span>
             </div>
           </div>
         </div>
@@ -135,7 +134,7 @@ export const HeaderEvaluacion: React.FC<HeaderEvaluacionProps> = ({
           </div>
         </div>
       </div>
-    </header>
+    </>
   );
 };
 

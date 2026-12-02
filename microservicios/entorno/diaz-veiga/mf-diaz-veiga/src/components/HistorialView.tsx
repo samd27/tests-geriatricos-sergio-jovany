@@ -15,6 +15,40 @@ import {
 import { HistorialItem, TestDetalleResponse } from '../types/diazVeiga.types';
 import { obtenerEstiloDiazVeiga } from './ResumenModal';
 import { PerfilDescriptivoCard } from './PerfilDescriptivoCard';
+import { EvolucionChart, FranjaClinica } from './EvolucionChart';
+
+const FRANJAS_DIAZ_VEIGA: FranjaClinica[] = [
+  {
+    min: 3,
+    max: 4,
+    etiqueta: 'Red amplia',
+    rangoTexto: '3-4 redes',
+    colorFondo: '#ECFDF3',
+    colorTexto: '#166534',
+    colorPunto: '#166534',
+    colorBordePunto: '#BBF7D0',
+  },
+  {
+    min: 1,
+    max: 2.99,
+    etiqueta: 'Red parcial',
+    rangoTexto: '1-2 redes',
+    colorFondo: '#FFFBEB',
+    colorTexto: '#92400E',
+    colorPunto: '#B45309',
+    colorBordePunto: '#FDE68A',
+  },
+  {
+    min: 0,
+    max: 0.99,
+    etiqueta: 'Sin redes activas',
+    rangoTexto: '0 redes',
+    colorFondo: '#FEF2F2',
+    colorTexto: '#991B1B',
+    colorPunto: '#991B1B',
+    colorBordePunto: '#FECACA',
+  },
+];
 
 export interface HistorialViewProps {
   idPaciente: string;
@@ -32,7 +66,7 @@ export interface HistorialViewProps {
 
 export const HistorialView: React.FC<HistorialViewProps> = ({
   idPaciente,
-  idGeriatra = 'G-010',
+  idGeriatra = 'Evaluador',
   token,
   nombrePaciente,
   edadPaciente,
@@ -127,11 +161,17 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
               <span>{origen === 'test' || origen === 'modal' ? 'Regresar a evaluación' : 'Menú Principal'}</span>
             </button>
 
-            <div className="hidden sm:flex w-9 h-9 rounded-lg bg-[#5A3A25] text-[#FAF7F2] border border-[#C8AD8D] items-center justify-center shrink-0 shadow-sm" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4 text-[#FAF7F2]">
-                <path d="M12 4v16M4 12h16" />
-              </svg>
-            </div>
+            <svg
+              viewBox="0 0 256 256"
+              className="hidden sm:block w-8 h-8 text-[#FAF7F2] shrink-0"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M 128 220 C 88 220 48 186 48 136 C 48 98 72 68 96 46 L 110 62 C 90 80 72 104 72 136 C 72 170 100 196 128 196 Z" />
+              <path d="M 128 220 C 168 220 208 186 208 136 C 208 98 184 68 160 46 L 146 62 C 166 80 184 104 184 136 C 184 170 156 196 128 196 Z" />
+              <circle cx="128" cy="116" r="24" />
+              <path fill="#C8AD8D" d="M 128 44 C 134 56 142 68 142 78 C 142 86 136 92 128 92 C 120 92 114 86 114 78 C 114 68 122 56 128 44 Z" />
+            </svg>
             <div className="flex flex-col min-w-0">
               <span className="text-xs sm:text-sm font-extrabold tracking-wider text-white truncate">
                 SISTEMA DE EVALUACIÓN GERIÁTRICA
@@ -146,7 +186,7 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
             <div className="inline-flex items-center gap-1.5 bg-[#4F321F] border border-[#7B5235] px-2.5 py-1.5 rounded-md text-xs sm:text-sm">
               <User className="w-3.5 h-3.5 text-[#E5D5C0] shrink-0" aria-hidden="true" />
               <span className="text-[#E5D5C0]">Paciente:</span>
-              <span className="font-extrabold text-white">{idPaciente || 'P-001'}</span>
+              <span className="font-extrabold text-white">{idPaciente || '—'}</span>
               {nombrePaciente && (
                 <span className="text-[#E5D5C0] font-semibold border-l border-[#7B5235] pl-1.5 ml-0.5 hidden sm:inline truncate max-w-[160px] md:max-w-[220px] lg:max-w-[300px]">
                   {nombrePaciente} {edadPaciente ? `(${edadPaciente} a)` : ''}
@@ -173,7 +213,7 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
             </h1>
             <p className="text-xs sm:text-sm text-[#5C4331] mt-0.5">
               Registro histórico de redes sociales y apoyo recibidas por el paciente{' '}
-              <span className="font-bold text-[#2B1D14]">{idPaciente || 'P-001'}</span>
+              <span className="font-bold text-[#2B1D14]">{idPaciente || '—'}</span>
             </p>
           </div>
 
@@ -204,7 +244,8 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 w-full flex-1 pb-20">
         {!cargando && !error && historial.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
             <div className="bg-[#FAF7F2] rounded-xl border-2 border-[#C4B5A0] p-4 shadow-sm">
               <span className="text-[11px] font-extrabold text-[#6D411F] uppercase tracking-wider block">
                 Total Evaluaciones
@@ -252,7 +293,28 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
                 Inventario descriptivo Anexo 24
               </span>
             </div>
-          </div>
+            </div>
+
+            <EvolucionChart
+              puntos={historial.map((h) => ({
+                idTest: h.idTest,
+                numeroEvaluacion: h.numeroEvaluacion,
+                folio: h.folio,
+                fechaCreacion: h.fechaCreacion,
+                puntuacionTotal: h.puntuacionTotal,
+                categoriaKey: h.nivelRecursos,
+                categoriaTexto: obtenerEstiloDiazVeiga(h.puntuacionTotal).badgeTexto,
+              }))}
+              titulo="Evolución de Redes Sociales Activas (Díaz-Veiga)"
+              minPuntos={0}
+              maxPuntos={4}
+              unidadPuntos="redes"
+              mayorPuntajeEsMejor={true}
+              franjas={FRANJAS_DIAZ_VEIGA}
+              umbralesCorte={[1, 3]}
+              onSelectTest={abrirDetalle}
+            />
+          </>
         )}
 
         {cargando ? (
@@ -282,7 +344,7 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
             <div>
               <h2 className="font-bold text-base text-[#2B1D14]">Sin evaluaciones registradas</h2>
               <p className="text-xs text-[#5C4331] mt-1">
-                El paciente <span className="font-semibold">{idPaciente || 'P-001'}</span> aún no cuenta con registros del Inventario Díaz-Veiga.
+                El paciente <span className="font-semibold">{idPaciente || '—'}</span> aún no cuenta con registros del Inventario Díaz-Veiga.
               </p>
             </div>
             <button

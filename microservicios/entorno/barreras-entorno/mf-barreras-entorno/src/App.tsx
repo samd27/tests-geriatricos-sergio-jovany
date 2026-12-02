@@ -18,8 +18,8 @@ interface AppProps {
 }
 
 export const App: React.FC<AppProps> = ({
-  idGeriatra = 'G-010',
-  idPaciente = 'P-001',
+  idGeriatra = process.env.NODE_ENV !== 'production' ? 'G-010' : '',
+  idPaciente = process.env.NODE_ENV !== 'production' ? 'P-001' : '',
   token = '',
   modo = 'form',
 }) => {
@@ -82,7 +82,7 @@ export const App: React.FC<AppProps> = ({
     let cancelado = false;
     if (idPaciente) {
       setCargandoPaciente(true);
-      PacienteService.obtenerPaciente(idPaciente)
+      PacienteService.obtenerPaciente(idPaciente, token)
         .then((datos) => {
           if (!cancelado && datos) {
             setPacienteInfo(datos);
@@ -293,7 +293,7 @@ export const App: React.FC<AppProps> = ({
 
   if (vista === 'historial') {
     return (
-      <div className="min-h-screen bg-[#FDFBF7] text-[#2B1D14]">
+      <div className="min-h-screen bg-[#F5F1EB] text-[#2B1D14]">
         <Toaster position="top-right" richColors />
         <HistorialView
           idPaciente={idPaciente}

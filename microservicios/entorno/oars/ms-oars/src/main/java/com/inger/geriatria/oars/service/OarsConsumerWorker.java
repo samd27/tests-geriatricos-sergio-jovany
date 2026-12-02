@@ -27,6 +27,7 @@ public class OarsConsumerWorker {
             oarsService.procesarMensajeAsync(idOperacion);
         } catch (Exception e) {
             log.error("Error no controlado en consumidor de OARS para operacion {}: {}", idOperacion, e.getMessage(), e);
+                    throw (e instanceof RuntimeException re) ? re : new RuntimeException("Error procesando operacion " + idOperacion, e);
         }
     }
 }

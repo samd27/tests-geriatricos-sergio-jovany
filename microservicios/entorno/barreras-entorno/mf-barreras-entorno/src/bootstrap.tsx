@@ -9,9 +9,10 @@ if (devRoot) {
   const root = ReactDOM.createRoot(devRoot);
   // Lee parámetros de la URL para pruebas locales (ej. ?idPaciente=P-001&idGeriatra=G-010)
   const params = new URLSearchParams(window.location.search);
-  const idPaciente = params.get('idPaciente') || 'P-001';
-  const idGeriatra = params.get('idGeriatra') || 'G-010';
-  const token = params.get('token') || '';
+  const isDev = process.env.NODE_ENV !== 'production';
+  const idPaciente = params.get('idPaciente') || (isDev ? 'P-001' : '');
+  const idGeriatra = params.get('idGeriatra') || (isDev ? 'G-010' : '');
+  const token = isDev ? (params.get('token') || '') : '';
   const modo = (params.get('modo') as 'form' | 'historial') || 'form';
 
   // Mitigación WAP-01 (CWE-598): Sanitizar inmediatamente la URL para evitar persistencia
@@ -37,8 +38,9 @@ class MfBarrerasEntornoElement extends HTMLElement {
     this.appendChild(mountPoint);
     this.reactRoot = ReactDOM.createRoot(mountPoint);
 
-    const idPaciente = this.getAttribute('idPaciente') || 'P-001';
-    const idGeriatra = this.getAttribute('idGeriatra') || 'G-010';
+    const isDev = process.env.NODE_ENV !== 'production';
+    const idPaciente = this.getAttribute('idPaciente') || (isDev ? 'P-001' : '');
+    const idGeriatra = this.getAttribute('idGeriatra') || (isDev ? 'G-010' : '');
     const token = this.getAttribute('token') || '';
     const modo = (this.getAttribute('modo') as 'form' | 'historial') || 'form';
 

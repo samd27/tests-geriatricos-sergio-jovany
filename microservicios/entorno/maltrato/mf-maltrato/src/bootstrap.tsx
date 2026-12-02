@@ -8,9 +8,10 @@ const devRoot = document.getElementById('root');
 if (devRoot) {
   const root = ReactDOM.createRoot(devRoot);
   const params = new URLSearchParams(window.location.search);
-  const idPaciente = params.get('idPaciente') || 'P-001';
-  const idGeriatra = params.get('idGeriatra') || 'G-010';
-  const token = params.get('token') || '';
+  const isDev = process.env.NODE_ENV !== 'production';
+  const idPaciente = params.get('idPaciente') || (isDev ? 'P-001' : '');
+  const idGeriatra = params.get('idGeriatra') || (isDev ? 'G-010' : '');
+  const token = isDev ? (params.get('token') || '') : '';
 
   if (window.location.search && (params.has('token') || params.has('idPaciente') || params.has('idGeriatra'))) {
     const cleanUrl = window.location.pathname;
@@ -33,8 +34,9 @@ class MfMaltratoElement extends HTMLElement {
     this.appendChild(mountPoint);
     this.reactRoot = ReactDOM.createRoot(mountPoint);
 
-    const idPaciente = this.getAttribute('idPaciente') || 'P-001';
-    const idGeriatra = this.getAttribute('idGeriatra') || 'G-010';
+    const isDev = process.env.NODE_ENV !== 'production';
+    const idPaciente = this.getAttribute('idPaciente') || (isDev ? 'P-001' : '');
+    const idGeriatra = this.getAttribute('idGeriatra') || (isDev ? 'G-010' : '');
     const token = this.getAttribute('token') || '';
 
     this.reactRoot.render(

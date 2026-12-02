@@ -18,13 +18,13 @@ export interface AppProps {
 }
 
 export const App: React.FC<AppProps> = ({
-  idPaciente = 'P-001',
-  idGeriatra = 'G-010',
+  idPaciente = process.env.NODE_ENV !== 'production' ? 'P-001' : '',
+  idGeriatra = process.env.NODE_ENV !== 'production' ? 'G-010' : '',
   token = '',
   modo = 'form',
 }) => {
-  const pacienteFinal = (idPaciente && idPaciente.trim().length > 0) ? idPaciente.trim() : 'P-001';
-  const geriatraFinal = (idGeriatra && idGeriatra.trim().length > 0) ? idGeriatra.trim() : 'G-010';
+  const pacienteFinal = (idPaciente && idPaciente.trim().length > 0) ? idPaciente.trim() : (process.env.NODE_ENV !== 'production' ? 'P-001' : '');
+  const geriatraFinal = (idGeriatra && idGeriatra.trim().length > 0) ? idGeriatra.trim() : (process.env.NODE_ENV !== 'production' ? 'G-010' : '');
 
   const [vista, setVista] = useState<'form' | 'historial'>(modo);
   const [origenHistorial, setOrigenHistorial] = useState<'shell' | 'test' | 'modal'>(
@@ -87,7 +87,7 @@ export const App: React.FC<AppProps> = ({
     let cancelado = false;
     if (pacienteFinal) {
       setCargandoPaciente(true);
-      PacienteService.obtenerPaciente(pacienteFinal)
+      PacienteService.obtenerPaciente(pacienteFinal, token)
         .then((datos) => {
           if (!cancelado && datos) {
             setPacienteInfo(datos);

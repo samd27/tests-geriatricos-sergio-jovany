@@ -74,7 +74,7 @@ public class Cesd7Service {
             mensaje.put("idOperacion", opId);
             mensaje.put("idGeriatra", idGeriatra);
             mensaje.put("idPaciente", request.idPaciente());
-            mensaje.put("fechaCreacion", request.fechaCreacion().toString());
+            mensaje.put("fechaCreacion", (request.fechaCreacion() != null ? request.fechaCreacion() : java.time.LocalDate.now()).toString());
 
             if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
                 org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
@@ -263,7 +263,7 @@ public class Cesd7Service {
                 .tipoTest("CESD_7")
                 .idPacienteLocal(paciente.getIdPacienteLocal())
                 .uidPaciente(payload.idPaciente())
-                .idGeriatra(idGeriatra != null && !idGeriatra.isBlank() ? idGeriatra : "G-010")
+                .idGeriatra(requireEvaluador(idGeriatra))
                 .fechaCreacion(payload.fechaCreacion() != null ? payload.fechaCreacion() : LocalDate.now())
                 .numeroEvaluacion(numeroEvaluacion)
                 .puntuacionTotal(preview.resultado().puntuacionTotal())
@@ -282,5 +282,11 @@ public class Cesd7Service {
 
         return new GuardadoResultDTO(guardado.getIdTest(), folio, numeroEvaluacion);
     }
-}
 
+    private String requireEvaluador(String idGeriatra) {
+        if (idGeriatra == null || idGeriatra.isBlank()) {
+            throw new IllegalArgumentException("Identificador de evaluador ausente en evento inbox");
+        }
+        return idGeriatra;
+    }
+}

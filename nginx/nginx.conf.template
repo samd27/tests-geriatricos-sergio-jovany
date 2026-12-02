@@ -1,0 +1,234 @@
+# Zona de Rate Limiting para endpoints de API (protección DoS / fuerza bruta)
+limit_req_zone $binary_remote_addr zone=api_limit:10m rate=30r/s;
+
+# Mapeo condicional para upgrade de WebSockets
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    '' close;
+}
+
+server {
+    listen 80;
+    server_name ${SERVER_NAME};
+
+    server_tokens off;
+
+    # Tamaño máximo de carga y timeouts
+    client_max_body_size 1m;
+    proxy_connect_timeout 60s;
+    proxy_read_timeout 120s;
+    proxy_send_timeout 120s;
+
+    # Cabeceras globales de seguridad HTTP
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "geolocation=(), microphone=(), camera=()" always;
+
+    # Cabeceras comunes de proxy
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+
+    # Soporte para WebSockets / SSE
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $connection_upgrade;
+
+    # Endpoint interno de salud del reverse proxy
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "OK\n";
+    }
+
+    # ==========================================================================
+    # 1. APIs de los 13 Microservicios de Tests Geriátricos
+    # ==========================================================================
+
+    # 1a. Barreras del Entorno
+    location /api/barreras-entorno/ {
+        limit_req zone=api_limit burst=60 nodelay;
+        proxy_pass http://ms-barreras-entorno:8005/api/barreras-entorno/;
+    }
+    location /api/tests/barreras-entorno/ {
+        limit_req zone=api_limit burst=60 nodelay;
+        proxy_pass http://ms-barreras-entorno:8005/api/barreras-entorno/;
+    }
+
+    # 1b. MNA-SF (Nutricional)
+    location /api/mna/ {
+        limit_req zone=api_limit burst=60 nodelay;
+        proxy_pass http://ms-mna:8006/api/mna/;
+    }
+    location /api/tests/mna/ {
+        limit_req zone=api_limit burst=60 nodelay;
+        proxy_pass http://ms-mna:8006/api/mna/;
+    }
+
+    # 1c. GDS-15 (Afectivo)
+    location /api/gds15/ {
+        limit_req zone=api_limit burst=60 nodelay;
+        proxy_pass http://ms-gds15:8007/api/gds15/;
+    }
+    location /api/tests/gds15/ {
+        limit_req zone=api_limit burst=60 nodelay;
+        proxy_pass http://ms-gds15:8007/api/gds15/;
+    }
+
+    # 1d. CESD-7 (Afectivo)
+    location /api/cesd7/ {
+        limit_req zone=api_limit burst=60 nodelay;
+        proxy_pass http://ms-cesd7:8008/api/cesd7/;
+    }
+    location /api/tests/cesd7/ {
+        limit_req zone=api_limit burst=60 nodelay;
+        proxy_pass http://ms-cesd7:8008/api/cesd7/;
+    }
+
+    # 1e. Escala de Braden (Funcionamiento)
+    location /api/braden/ {
+        limit_req zone=api_limit burst=60 nodelay;
+        proxy_pass http://ms-braden:8009/api/braden/;
+    }
+    location /api/tests/braden/ {
+        limit_req zone=api_limit burst=60 nodelay;
+        proxy_pass http://ms-braden:8009/api/braden/;
+    }
+
+    # 1f. Detección de Maltrato (Entorno)
+    location /api/maltrato/ {
+        limit_req zone=api_limit burst=60 nodelay;
+        proxy_pass http://ms-maltrato:8011/api/maltrato/;
+    }
+    location /api/tests/maltrato/ {
+        limit_req zone=api_limit burst=60 nodelay;
+        proxy_pass http://ms-maltrato:8011/api/maltrato/;
+    }
+
+    # 1g. Escala de Norton (Funcionamiento)
+    location /api/norton/ {
+        limit_req zone=api_limit burst=60 nodelay;
+        proxy_pass http://ms-norton:8012/api/norton/;
+    }
+    location /api/tests/norton/ {
+        limit_req zone=api_limit burst=60 nodelay;
+        proxy_pass http://ms-norton:8012/api/norton/;
+    }
+
+    # 1h. Escala FRAIL (Funcionamiento)
+    location /api/frail/ {
+        limit_req zone=api_limit burst=60 nodelay;
+        proxy_pass http://ms-frail:8013/api/frail/;
+    }
+    location /api/tests/frail/ {
+        limit_req zone=api_limit burst=60 nodelay;
+        proxy_pass http://ms-frail:8013/api/frail/;
+    }
+
+    # 1i. Escala OARS (Recursos Sociales)
+    location /api/oars/ {
+        limit_req zone=api_limit burst=60 nodelay;
+        proxy_pass http://ms-oars:8014/api/oars/;
+    }
+    location /api/tests/oars/ {
+        limit_req zone=api_limit burst=60 nodelay;
+        proxy_pass http://ms-oars:8014/api/oars/;
+    }
+
+    # 1j. Inventario Díaz-Veiga (Recursos Sociales)
+    location /api/diaz-veiga/ {
+        limit_req zone=api_limit burst=60 nodelay;
+        proxy_pass http://ms-diaz-veiga:8015/api/diaz-veiga/;
+    }
+    location /api/tests/diaz-veiga/ {
+        limit_req zone=api_limit burst=60 nodelay;
+        proxy_pass http://ms-diaz-veiga:8015/api/diaz-veiga/;
+    }
+
+    # 1k. Evaluación AAFP (Extras)
+    location /api/aafp/ {
+        limit_req zone=api_limit burst=60 nodelay;
+        proxy_pass http://ms-aafp:8016/api/aafp/;
+    }
+    location /api/tests/aafp/ {
+        limit_req zone=api_limit burst=60 nodelay;
+        proxy_pass http://ms-aafp:8016/api/aafp/;
+    }
+
+    # 1l. Tamizaje G8 (Extras)
+    location /api/g8/ {
+        limit_req zone=api_limit burst=60 nodelay;
+        proxy_pass http://ms-g8:8017/api/g8/;
+    }
+    location /api/tests/g8/ {
+        limit_req zone=api_limit burst=60 nodelay;
+        proxy_pass http://ms-g8:8017/api/g8/;
+    }
+
+    # 1m. Evaluación CARG (Extras)
+    location /api/carg/ {
+        limit_req zone=api_limit burst=60 nodelay;
+        proxy_pass http://ms-carg:8018/api/carg/;
+    }
+    location /api/tests/carg/ {
+        limit_req zone=api_limit burst=60 nodelay;
+        proxy_pass http://ms-carg:8018/api/carg/;
+    }
+
+    # ==========================================================================
+    # 2. Microfrontends React (Module Federation)
+    # ==========================================================================
+    location /mf/barreras/ {
+        proxy_pass http://mf-barreras-entorno:4206/;
+    }
+    location /mf/mna/ {
+        proxy_pass http://mf-mna:4207/;
+    }
+    location /mf/gds15/ {
+        proxy_pass http://mf-gds15:4208/;
+    }
+    location /mf/cesd7/ {
+        proxy_pass http://mf-cesd7:4209/;
+    }
+    location /mf/braden/ {
+        proxy_pass http://mf-braden:4210/;
+    }
+    location /mf/maltrato/ {
+        proxy_pass http://mf-maltrato:4211/;
+    }
+    location /mf/norton/ {
+        proxy_pass http://mf-norton:4212/;
+    }
+    location /mf/frail/ {
+        proxy_pass http://mf-frail:4213/;
+    }
+    location /mf/oars/ {
+        proxy_pass http://mf-oars:4214/;
+    }
+    location /mf/diaz-veiga/ {
+        proxy_pass http://mf-diaz-veiga:4215/;
+    }
+    location /mf/aafp/ {
+        proxy_pass http://mf-aafp:4216/;
+    }
+    location /mf/g8/ {
+        proxy_pass http://mf-g8:4217/;
+    }
+    location /mf/carg/ {
+        proxy_pass http://mf-carg:4218/;
+    }
+
+    # ==========================================================================
+    # 3. API Gateway Central (FastAPI / Auth / Pacientes) y Shell Host Angular
+    # ==========================================================================
+    location /api/ {
+        limit_req zone=api_limit burst=60 nodelay;
+        proxy_pass http://${GATEWAY_UPSTREAM}/api/;
+    }
+
+    location / {
+        proxy_pass http://${SHELL_UPSTREAM}/;
+    }
+}

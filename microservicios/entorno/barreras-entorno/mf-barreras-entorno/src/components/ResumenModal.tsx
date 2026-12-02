@@ -31,7 +31,7 @@ interface Props {
 const ELEMENTOS_FOCALIZABLES_SELECTOR = 
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export const ResumenModal: React.FC<Props> = React.memo(({ datos, respuestas, idTest, folio, numeroEvaluacion, idPaciente = 'P-001', idGeriatra = 'G-010', onCerrar, onVerHistorial }) => {
+export const ResumenModal: React.FC<Props> = React.memo(({ datos, respuestas, idTest, folio, numeroEvaluacion, idPaciente = '', idGeriatra = 'Evaluador', onCerrar, onVerHistorial }) => {
   const { resultado, interpretacion, descripcion } = datos;
   const modalRef = useRef<HTMLDivElement>(null);
 

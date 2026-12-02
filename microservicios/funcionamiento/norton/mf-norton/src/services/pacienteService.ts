@@ -1,14 +1,13 @@
 import { PacienteMockData } from '../types/norton.types';
 
 function getPacientesApiBase(): string {
-  if (typeof window !== 'undefined' && (window.location.port === '' || window.location.port === '80' || window.location.port === '8080')) {
-    return '';
+  if (typeof window !== 'undefined' && (window as any).__PACIENTES_API_BASE__) {
+    return (window as any).__PACIENTES_API_BASE__;
   }
-  if (typeof window !== 'undefined' && window.location) {
-    const host = window.location.hostname || 'localhost';
-    return `http://${host}:8085`;
+  if (typeof process !== 'undefined' && (process.env as any)?.REACT_APP_PACIENTES_API_BASE) {
+    return (process.env as any).REACT_APP_PACIENTES_API_BASE;
   }
-  return 'http://localhost:8085';
+  return '';
 }
 
 export class PacienteService {

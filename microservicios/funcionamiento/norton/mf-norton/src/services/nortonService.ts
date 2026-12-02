@@ -8,22 +8,26 @@ import {
   TrackResponse,
 } from '../types/norton.types';
 
-const getHost = (): string => {
-  if (typeof window !== 'undefined' && window.location?.hostname) {
-    return window.location.hostname;
-  }
-  return 'localhost';
-};
-
 const getApiBase = (): string => {
+  if (typeof window !== 'undefined' && (window as any).__API_BASE__) {
+    return (window as any).__API_BASE__;
+  }
   if (typeof process !== 'undefined' && (process.env as any)?.REACT_APP_API_BASE) {
     return (process.env as any).REACT_APP_API_BASE;
   }
-  if (typeof window !== 'undefined' && (window.location.port === '' || window.location.port === '80' || window.location.port === '8080')) {
-    return '';
-  }
-  return `http://${getHost()}:8000`;
+  return '';
 };
+
+async function fetchJson<T>(url: string, init: RequestInit, fallbackMsg: string): Promise<T> {
+  const res = await fetch(url, init);
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => ({} as Record<string, any>));
+    throw new Error(
+      errBody.mensaje || errBody.message || errBody.detail || errBody.error || `${fallbackMsg} (HTTP ${res.status})`
+    );
+  }
+  return res.json();
+}
 
 function getHeaders(token?: string, operationId?: string): HeadersInit {
   const headers: Record<string, string> = {
@@ -46,7 +50,6 @@ export async function previsualizarEvaluacion(
   observaciones?: string,
   token?: string
 ): Promise<PreviewResponse> {
-  const host = getHost();
   const payload = {
     idPaciente,
     fechaCreacion: new Date().toISOString().split('T')[0],
@@ -54,29 +57,15 @@ export async function previsualizarEvaluacion(
     respuestas,
     observaciones: observaciones || null,
   };
-
-  try {
-    const res = await fetch(`${getApiBase()}/api/tests/norton/preview`, {
+  return fetchJson<PreviewResponse>(
+    `${getApiBase()}/api/tests/norton/preview`,
+    {
       method: 'POST',
       headers: getHeaders(token),
       body: JSON.stringify(payload),
-    });
-    if (res.ok) return res.json();
-  } catch (ignored) { }
-
-  // Fallback directo al microservicio
-  const fallbackRes = await fetch(`http://${host}:8012/api/norton/preview`, {
-    method: 'POST',
-    headers: getHeaders(token),
-    body: JSON.stringify(payload),
-  });
-
-  if (!fallbackRes.ok) {
-    const errorBody = await fallbackRes.json().catch(() => ({}));
-    throw new Error(errorBody.message || errorBody.error || `Error al calcular previsualización (HTTP ${fallbackRes.status})`);
-  }
-
-  return fallbackRes.json();
+    },
+    'Error al calcular previsualizacion Norton'
+  );
 }
 
 export async function encolarEvaluacion(
@@ -87,8 +76,7 @@ export async function encolarEvaluacion(
   token?: string,
   operationId?: string
 ): Promise<OperationResponse> {
-  const host = getHost();
-  const opId = operationId || (crypto && crypto.randomUUID ? crypto.randomUUID() : `op-${Date.now()}`);
+  const opId = operationId || (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `op-norton-${Date.now()}`);
   const payload = {
     idPaciente,
     fechaCreacion: new Date().toISOString().split('T')[0],
@@ -96,124 +84,68 @@ export async function encolarEvaluacion(
     respuestas,
     observaciones: observaciones || null,
   };
-
-  try {
-    const res = await fetch(`${getApiBase()}/api/tests/norton/enqueue`, {
+  return fetchJson<OperationResponse>(
+    `${getApiBase()}/api/tests/norton/enqueue`,
+    {
       method: 'POST',
       headers: getHeaders(token, opId),
       body: JSON.stringify(payload),
-    });
-    if (res.ok) return res.json();
-  } catch (ignored) { }
-
-  // Fallback directo al microservicio
-  const fallbackRes = await fetch(`http://${host}:8012/api/norton/enqueue`, {
-    method: 'POST',
-    headers: getHeaders(token, opId),
-    body: JSON.stringify(payload),
-  });
-
-  if (!fallbackRes.ok) {
-    const errorBody = await fallbackRes.json().catch(() => ({}));
-    throw new Error(errorBody.message || errorBody.error || `Error al encolar evaluación (HTTP ${fallbackRes.status})`);
-  }
-
-  return fallbackRes.json();
+    },
+    'Error al encolar evaluacion de Norton'
+  );
 }
 
 export async function rastrearOperacion(operationId: string, token?: string): Promise<TrackResponse> {
-  const host = getHost();
-
-  try {
-    const res = await fetch(`${getApiBase()}/api/tests/norton/track/${encodeURIComponent(operationId)}`, {
+  return fetchJson<TrackResponse>(
+    `${getApiBase()}/api/tests/norton/track/${encodeURIComponent(operationId)}`,
+    {
+      method: 'GET',
       headers: getHeaders(token),
-    });
-    if (res.ok) return res.json();
-  } catch (ignored) { }
-
-  const fallbackRes = await fetch(`http://${host}:8012/api/norton/track/${encodeURIComponent(operationId)}`, {
-    headers: getHeaders(token),
-  });
-
-  if (!fallbackRes.ok) {
-    throw new Error(`Error al rastrear operación (${fallbackRes.status})`);
-  }
-
-  return fallbackRes.json();
+    },
+    'Error al rastrear operacion Norton'
+  );
 }
 
 export async function obtenerDetalleTest(idTest: number, token?: string): Promise<TestDetalleResponse> {
-  const host = getHost();
-
-  try {
-    const res = await fetch(`${getApiBase()}/api/tests/norton/${idTest}`, {
+  return fetchJson<TestDetalleResponse>(
+    `${getApiBase()}/api/tests/norton/${idTest}`,
+    {
+      method: 'GET',
       headers: getHeaders(token),
-    });
-    if (res.ok) return res.json();
-  } catch (ignored) { }
-
-  const fallbackRes = await fetch(`http://${host}:8012/api/norton/${idTest}`, {
-    headers: getHeaders(token),
-  });
-
-  if (!fallbackRes.ok) {
-    throw new Error(`Error al obtener detalle del test (${fallbackRes.status})`);
-  }
-
-  return fallbackRes.json();
+    },
+    'No se pudo obtener el detalle del test Norton'
+  );
 }
 
 export async function obtenerHistorialPaciente(
   idPaciente: string,
-  page = 1,
-  size = 50,
+  page: number = 1,
+  size: number = 50,
   token?: string
 ): Promise<HistorialItem[]> {
-  const host = getHost();
-  const query = `page=${page}&size=${size}`;
-
-  try {
-    const res = await fetch(`${getApiBase()}/api/tests/norton/pacientes/${encodeURIComponent(idPaciente)}/historial?${query}`, {
-      headers: getHeaders(token),
-    });
-    if (res.ok) return res.json();
-  } catch (ignored) { }
-
-  const fallbackRes = await fetch(
-    `http://${host}:8012/api/norton/pacientes/${encodeURIComponent(idPaciente)}/historial?${query}`,
-    {
-      headers: getHeaders(token),
-    }
-  );
-
-  if (!fallbackRes.ok) {
-    throw new Error(`Error al obtener historial del paciente (${fallbackRes.status})`);
+  if (!idPaciente || idPaciente.trim().length === 0) {
+    throw new Error('Identificador de paciente requerido');
   }
-
-  return fallbackRes.json();
+  return fetchJson<HistorialItem[]>(
+    `${getApiBase()}/api/tests/norton/pacientes/${encodeURIComponent(idPaciente.trim())}/historial?page=${page}&size=${size}`,
+    {
+      method: 'GET',
+      headers: getHeaders(token),
+    },
+    'Error al consultar historial del paciente'
+  );
 }
 
 export async function obtenerInfoPaciente(idPaciente: string, token?: string): Promise<PacienteInfo> {
-  const host = getHost();
-
-  try {
-    const res = await fetch(`${getApiBase()}/api/tests/norton/paciente/${encodeURIComponent(idPaciente)}/info`, {
-      headers: getHeaders(token),
-    });
-    if (res.ok) return res.json();
-  } catch (ignored) { }
-
-  const fallbackRes = await fetch(
-    `http://${host}:8012/api/norton/paciente/${encodeURIComponent(idPaciente)}/info`,
-    {
-      headers: getHeaders(token),
-    }
-  );
-
-  if (!fallbackRes.ok) {
-    throw new Error(`Error al obtener información del paciente (${fallbackRes.status})`);
+  if (!idPaciente || idPaciente.trim().length === 0) {
+    throw new Error('Identificador de paciente requerido');
   }
-
-  return fallbackRes.json();
+  return fetchJson<PacienteInfo>(
+    `${getApiBase()}/api/tests/norton/pacientes/${encodeURIComponent(idPaciente.trim())}/info`,
+    {
+      method: 'GET',
+      headers: getHeaders(token),
+    },
+    'Error al consultar metadatos del paciente'
+  );
 }
-

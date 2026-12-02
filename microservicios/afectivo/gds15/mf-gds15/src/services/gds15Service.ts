@@ -8,17 +8,26 @@ import {
   TrackResponse,
 } from '../types/gds15.types';
 
-const getHost = (): string => {
-  if (typeof window !== 'undefined' && window.location?.hostname) {
-    return window.location.hostname;
+const getApiBase = (): string => {
+  if (typeof window !== 'undefined' && (window as any).__API_BASE__) {
+    return (window as any).__API_BASE__;
   }
-  return 'localhost';
+  if (typeof process !== 'undefined' && (process.env as any)?.REACT_APP_API_BASE) {
+    return (process.env as any).REACT_APP_API_BASE;
+  }
+  return '';
 };
 
-const getApiBase = (): string => {
-  if (process.env.REACT_APP_API_BASE) return process.env.REACT_APP_API_BASE;
-  return `http://${getHost()}:8000`;
-};
+async function fetchJson<T>(url: string, init: RequestInit, fallbackMsg: string): Promise<T> {
+  const res = await fetch(url, init);
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => ({} as Record<string, any>));
+    throw new Error(
+      errBody.mensaje || errBody.message || errBody.detail || errBody.error || `${fallbackMsg} (HTTP ${res.status})`
+    );
+  }
+  return res.json();
+}
 
 export class Gds15ApiService {
   private static getHeaders(token: string, idempotencyKey?: string): HeadersInit {
@@ -36,58 +45,28 @@ export class Gds15ApiService {
   }
 
   static async previsualizar(payload: TestPayload, token: string): Promise<PreviewResponse> {
-    const host = getHost();
-    const url = `${getApiBase()}/api/tests/gds15/preview`;
-
-    try {
-      const res = await fetch(url, {
+    return fetchJson<PreviewResponse>(
+      `${getApiBase()}/api/tests/gds15/preview`,
+      {
         method: 'POST',
         headers: this.getHeaders(token),
         body: JSON.stringify(payload),
-      });
-      if (res.ok) return res.json();
-    } catch (ignored) {}
-
-    const fallbackRes = await fetch(`http://${host}:8007/api/gds15/preview`, {
-      method: 'POST',
-      headers: this.getHeaders(token),
-      body: JSON.stringify(payload),
-    });
-
-    if (!fallbackRes.ok) {
-      const err = await fallbackRes.json().catch(() => ({ message: 'Error al previsualizar test GDS-15' }));
-      throw new Error(err.message || `Error HTTP ${fallbackRes.status}`);
-    }
-
-    return fallbackRes.json();
+      },
+      'Error al previsualizar test GDS-15'
+    );
   }
 
   static async encolarTest(payload: TestPayload, token: string, idempotencyKey?: string): Promise<OperationResponse> {
-    const host = getHost();
     const key = idempotencyKey || `idemp-gds15-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
-    const url = `${getApiBase()}/api/tests/gds15/enqueue`;
-
-    try {
-      const res = await fetch(url, {
+    return fetchJson<OperationResponse>(
+      `${getApiBase()}/api/tests/gds15/enqueue`,
+      {
         method: 'POST',
         headers: this.getHeaders(token, key),
         body: JSON.stringify(payload),
-      });
-      if (res.ok) return res.json();
-    } catch (ignored) {}
-
-    const fallbackRes = await fetch(`http://${host}:8007/api/gds15/enqueue`, {
-      method: 'POST',
-      headers: this.getHeaders(token, key),
-      body: JSON.stringify(payload),
-    });
-
-    if (!fallbackRes.ok) {
-      const err = await fallbackRes.json().catch(() => ({ message: 'Error al registrar test GDS-15' }));
-      throw new Error(err.message || `Error HTTP ${fallbackRes.status}`);
-    }
-
-    return fallbackRes.json();
+      },
+      'Error al registrar test GDS-15'
+    );
   }
 
   static async enviarEvaluacion(payload: TestPayload, token: string, idempotencyKey?: string): Promise<OperationResponse> {
@@ -95,113 +74,52 @@ export class Gds15ApiService {
   }
 
   static async rastrearOperacion(operationId: string, token: string): Promise<TrackResponse> {
-    const host = getHost();
-    const url = `${getApiBase()}/api/tests/gds15/track/${operationId}`;
-
-    try {
-      const res = await fetch(url, {
+    return fetchJson<TrackResponse>(
+      `${getApiBase()}/api/tests/gds15/track/${encodeURIComponent(operationId)}`,
+      {
         method: 'GET',
         headers: this.getHeaders(token),
-      });
-      if (res.ok) return res.json();
-    } catch (ignored) {}
-
-    const fallbackRes = await fetch(`http://${host}:8007/api/gds15/track/${operationId}`, {
-      method: 'GET',
-      headers: this.getHeaders(token),
-    });
-
-    if (!fallbackRes.ok) {
-      const err = await fallbackRes.json().catch(() => ({ message: 'Error al rastrear operacion' }));
-      throw new Error(err.message || `Error HTTP ${fallbackRes.status}`);
-    }
-
-    return fallbackRes.json();
+      },
+      'Error al rastrear operacion GDS-15'
+    );
   }
 
   static async obtenerDetalle(idTest: number, token: string): Promise<TestDetalleResponse> {
-    const host = getHost();
-    const url = `${getApiBase()}/api/tests/gds15/${idTest}`;
-
-    try {
-      const res = await fetch(url, {
+    return fetchJson<TestDetalleResponse>(
+      `${getApiBase()}/api/tests/gds15/${idTest}`,
+      {
         method: 'GET',
         headers: this.getHeaders(token),
-      });
-      if (res.ok) return res.json();
-    } catch (ignored) {}
-
-    const fallbackRes = await fetch(`http://${host}:8007/api/gds15/${idTest}`, {
-      method: 'GET',
-      headers: this.getHeaders(token),
-    });
-
-    if (!fallbackRes.ok) {
-      const err = await fallbackRes.json().catch(() => ({ message: 'Error al obtener detalle de la evaluacion' }));
-      throw new Error(err.message || `Error HTTP ${fallbackRes.status}`);
-    }
-
-    return fallbackRes.json();
+      },
+      'Error al obtener detalle de la evaluacion GDS-15'
+    );
   }
 
   static async obtenerHistorial(idPaciente: string, token: string, page = 1, size = 50): Promise<HistorialItem[]> {
-    const host = getHost();
-    const pacienteSanitizado = (idPaciente && idPaciente.trim().length > 0) ? idPaciente.trim() : 'P-001';
-    const url = `${getApiBase()}/api/tests/gds15/pacientes/${encodeURIComponent(pacienteSanitizado)}/historial?page=${page}&size=${size}`;
-    let res: Response | undefined;
-
-    try {
-      res = await fetch(url, {
-        method: 'GET',
-        headers: this.getHeaders(token),
-      });
-      if (res.ok) {
-        return res.json();
-      }
-    } catch (ignored) {}
-
-    try {
-      const fallbackUrl = `http://${host}:8007/api/gds15/pacientes/${encodeURIComponent(pacienteSanitizado)}/historial?page=${page}&size=${size}`;
-      const fallbackRes = await fetch(fallbackUrl, {
-        method: 'GET',
-        headers: this.getHeaders(token),
-      });
-      if (fallbackRes.ok) {
-        return fallbackRes.json();
-      }
-    } catch (ignored) {}
-
-    if (res && !res.ok) {
-      const err = await res.json().catch(() => ({ message: 'Error al obtener historial del paciente' }));
-      throw new Error(err.message || `Error HTTP ${res.status}`);
+    if (!idPaciente || idPaciente.trim().length === 0) {
+      throw new Error('Identificador de paciente requerido');
     }
-
-    throw new Error('No se pudo conectar con el servicio de GDS-15 para consultar el historial.');
+    return fetchJson<HistorialItem[]>(
+      `${getApiBase()}/api/tests/gds15/pacientes/${encodeURIComponent(idPaciente.trim())}/historial?page=${page}&size=${size}`,
+      {
+        method: 'GET',
+        headers: this.getHeaders(token),
+      },
+      'Error al obtener historial del paciente'
+    );
   }
 
   static async obtenerInfoPaciente(idPaciente: string, token: string): Promise<PacienteInfo> {
-    const host = getHost();
-    const pacienteSanitizado = (idPaciente && idPaciente.trim().length > 0) ? idPaciente.trim() : 'P-001';
-    const url = `${getApiBase()}/api/tests/gds15/paciente/${encodeURIComponent(pacienteSanitizado)}/info`;
-
-    try {
-      const res = await fetch(url, {
+    if (!idPaciente || idPaciente.trim().length === 0) {
+      throw new Error('Identificador de paciente requerido');
+    }
+    return fetchJson<PacienteInfo>(
+      `${getApiBase()}/api/tests/gds15/paciente/${encodeURIComponent(idPaciente.trim())}/info`,
+      {
         method: 'GET',
         headers: this.getHeaders(token),
-      });
-      if (res.ok) return res.json();
-    } catch (ignored) {}
-
-    const fallbackRes = await fetch(`http://${host}:8007/api/gds15/paciente/${encodeURIComponent(pacienteSanitizado)}/info`, {
-      method: 'GET',
-      headers: this.getHeaders(token),
-    });
-
-    if (!fallbackRes.ok) {
-      const err = await fallbackRes.json().catch(() => ({ message: 'Error al obtener informacion del paciente' }));
-      throw new Error(err.message || `Error HTTP ${fallbackRes.status}`);
-    }
-
-    return fallbackRes.json();
+      },
+      'Error al obtener informacion del paciente'
+    );
   }
 }

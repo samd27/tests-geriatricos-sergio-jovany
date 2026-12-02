@@ -184,11 +184,11 @@ export const ResumenModal: React.FC<ResumenModalProps> = ({
           <div className="p-3 bg-[#FAF7F2] rounded-xl border border-[#DDD0BF] text-xs text-[#5C4331] grid grid-cols-2 sm:grid-cols-4 gap-2">
             <div>
               <span className="text-[10px] uppercase font-bold text-[#8C7A6B] block">Paciente</span>
-              <span className="font-bold text-[#2B1D14]">{idPaciente || 'P-001'}</span>
+              <span className="font-bold text-[#2B1D14]">{idPaciente || '—'}</span>
             </div>
             <div>
               <span className="text-[10px] uppercase font-bold text-[#8C7A6B] block">Evaluador</span>
-              <span className="font-bold text-[#2B1D14]">{idGeriatra || 'G-010'}</span>
+              <span className="font-bold text-[#2B1D14]">{idGeriatra || 'Evaluador'}</span>
             </div>
             <div>
               <span className="text-[10px] uppercase font-bold text-[#8C7A6B] block">Evaluación</span>

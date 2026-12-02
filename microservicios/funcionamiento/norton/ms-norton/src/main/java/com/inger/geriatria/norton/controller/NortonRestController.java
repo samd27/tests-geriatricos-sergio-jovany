@@ -44,30 +44,8 @@ public class NortonRestController {
         validarRolEvaluador(jwt);
         validarPacienteConToken(payload.idPaciente(), jwt);
 
-        if (xOperationId != null && !xOperationId.isBlank()) {
-            if (!xOperationId.matches("^[a-zA-Z0-9_-]{1,64}$")) {
-                throw new IllegalArgumentException("El encabezado X-Operation-Id debe contener entre 1 y 64 caracteres alfanuméricos, guiones o guiones bajos");
-            }
-        }
-        if (idempotencyKeyHeader != null && !idempotencyKeyHeader.isBlank()) {
-            if (!idempotencyKeyHeader.matches("^[a-zA-Z0-9_-]{1,64}$")) {
-                throw new IllegalArgumentException("El encabezado idempotency-key debe contener entre 1 y 64 caracteres alfanuméricos, guiones o guiones bajos");
-            }
-        }
-
-        String idGeriatra = (jwt != null && jwt.getSubject() != null && !jwt.getSubject().isBlank())
-                ? jwt.getSubject()
-                : (jwt != null && jwt.getClaimAsString("username") != null ? jwt.getClaimAsString("username") : null);
-
-        if (idGeriatra == null || idGeriatra.isBlank()) {
-            throw new org.springframework.security.access.AccessDeniedException("Identidad de evaluador no encontrada en el token");
-        }
-
-        String operationId = (xOperationId != null && !xOperationId.isBlank())
-                ? xOperationId
-                : ((idempotencyKeyHeader != null && !idempotencyKeyHeader.isBlank())
-                ? idempotencyKeyHeader
-                : java.util.UUID.randomUUID().toString());
+        String idGeriatra = resolverIdGeriatra(jwt);
+        String operationId = resolverOperationId(xOperationId, idempotencyKeyHeader);
 
         OperationResponseDTO response = nortonService.encolar(payload, idGeriatra, operationId);
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(response);
@@ -77,6 +55,12 @@ public class NortonRestController {
     public ResponseEntity<TrackResponseDTO> track(
             @PathVariable("operation_id") String operationId,
             @AuthenticationPrincipal Jwt jwt) {
+        if (jwt == null) {
+            throw new org.springframework.security.access.AccessDeniedException("Token de autenticacion requerido");
+        }
+        if (operationId == null || !OPERATION_ID_PATTERN.matcher(operationId).matches()) {
+            throw new IllegalArgumentException("operation_id invalido");
+        }
         String callerSubject = (jwt != null) ? jwt.getSubject() : null;
         String callerPaciente = (jwt != null) ? jwt.getClaimAsString("pac") : null;
 
@@ -89,6 +73,9 @@ public class NortonRestController {
     public ResponseEntity<TestDetalleResponseDTO> detalle(
             @PathVariable("idTest") Long idTest,
             @AuthenticationPrincipal Jwt jwt) {
+        if (jwt == null) {
+            throw new org.springframework.security.access.AccessDeniedException("Token de autenticacion requerido");
+        }
         String callerSubject = (jwt != null) ? jwt.getSubject() : null;
         String claimPac = (jwt != null) ? jwt.getClaimAsString("pac") : null;
         List<String> roles = extraerRoles(jwt);
@@ -112,7 +99,7 @@ public class NortonRestController {
             @RequestParam(name = "page", defaultValue = "1") int page,
             @RequestParam(name = "size", defaultValue = "50") int size,
             @AuthenticationPrincipal Jwt jwt) {
-        validarPacienteConToken(idPaciente, jwt);
+        validarAccesoHistorial(idPaciente, jwt);
         List<HistorialItemDTO> list = nortonService.obtenerHistorial(idPaciente, page, size);
         return ResponseEntity.ok(list);
     }
@@ -121,77 +108,127 @@ public class NortonRestController {
     public ResponseEntity<PacienteInfoResponseDTO> infoPaciente(
             @PathVariable("idPaciente") String idPaciente,
             @AuthenticationPrincipal Jwt jwt) {
-        validarPacienteConToken(idPaciente, jwt);
+        validarAccesoHistorial(idPaciente, jwt);
         PacienteInfoResponseDTO info = nortonService.obtenerInfoPaciente(idPaciente);
         return ResponseEntity.ok(info);
     }
 
-    // API5:2023 - BFLA: Rechaza a pacientes en operaciones clínicas y exige rol explícito
+    private static final java.util.regex.Pattern OPERATION_ID_PATTERN = java.util.regex.Pattern.compile("^[a-zA-Z0-9_-]{1,64}$");
+
     private void validarRolEvaluador(Jwt jwt) {
         if (jwt == null) {
             throw new org.springframework.security.access.AccessDeniedException(
-                    "Token de autenticación requerido para registrar o previsualizar evaluaciones");
+                    "Token de autenticacion requerido para registrar o previsualizar evaluaciones");
         }
-
         List<String> roles = extraerRoles(jwt);
-
-        boolean esEvaluadorAutorizado = roles.stream().anyMatch(r ->
-                r.equalsIgnoreCase("GERIATRA") ||
-                r.equalsIgnoreCase("ROLE_GERIATRA") ||
-                r.equalsIgnoreCase("MEDICO") ||
-                r.equalsIgnoreCase("ROLE_MEDICO") ||
-                r.equalsIgnoreCase("EVALUADOR") ||
-                r.equalsIgnoreCase("ROLE_EVALUADOR") ||
-                r.equalsIgnoreCase("ADMIN") ||
-                r.equalsIgnoreCase("ROLE_ADMIN"));
-
+        boolean esEvaluadorAutorizado = tieneRolEvaluador(roles);
         boolean esPaciente = roles.stream().anyMatch(r ->
                 r.equalsIgnoreCase("PACIENTE") || r.equalsIgnoreCase("ROLE_PACIENTE"));
 
         if (esPaciente && !esEvaluadorAutorizado) {
             throw new org.springframework.security.access.AccessDeniedException(
-                    "Los pacientes no están autorizados para registrar o previsualizar evaluaciones de la Escala de Norton");
+                    "Los pacientes no estan autorizados para registrar o previsualizar evaluaciones clinicas");
         }
-
         if (!esEvaluadorAutorizado) {
             throw new org.springframework.security.access.AccessDeniedException(
-                    "Identidad de evaluador inválida: se requiere rol de evaluador autorizado (GERIATRA, MEDICO, EVALUADOR, ADMIN)");
+                    "Identidad de evaluador invalida: se requiere rol explicito (GERIATRA, MEDICO, EVALUADOR, ADMIN)");
         }
     }
 
-    // API1:2023 - BOLA: Asegura que el llamante solo acceda al paciente autorizado en su token
+    private void validarAccesoHistorial(String idPaciente, Jwt jwt) {
+        validarPacienteConToken(idPaciente, jwt);
+
+        String subject = jwt.getSubject();
+        List<String> roles = extraerRoles(jwt);
+        boolean esPaciente = (subject != null && subject.toUpperCase().startsWith("P-")) ||
+                roles.stream().anyMatch(r -> r.equalsIgnoreCase("PACIENTE") || r.equalsIgnoreCase("ROLE_PACIENTE"));
+
+        if (!esPaciente && !tieneRolEvaluador(roles)) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Acceso denegado: se requiere rol de evaluador clinico (GERIATRA, MEDICO, EVALUADOR, ADMIN)");
+        }
+    }
+
     private void validarPacienteConToken(String idPaciente, Jwt jwt) {
         if (jwt == null) {
-            return;
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Token de autenticacion requerido");
+        }
+        if (idPaciente == null || idPaciente.isBlank()) {
+            throw new IllegalArgumentException("El identificador de paciente es obligatorio");
         }
 
+        String idPac = idPaciente.trim();
         String tokenPaciente = jwt.getClaimAsString("pac");
         String subject = jwt.getSubject();
         List<String> roles = extraerRoles(jwt);
 
-        // 1. Si el token está delimitado con el claim "pac", debe coincidir exactamente
-        if (tokenPaciente != null && !tokenPaciente.isBlank() && !tokenPaciente.equalsIgnoreCase(idPaciente)) {
+        // 1. API1:2023 - BOLA: Si el token esta delimitado con el claim "pac", debe coincidir exactamente
+        if (tokenPaciente != null && !tokenPaciente.isBlank() && !tokenPaciente.equalsIgnoreCase(idPac)) {
             throw new org.springframework.security.access.AccessDeniedException(
-                    "El token no autoriza al paciente indicado: " + idPaciente);
+                    "El token no autoriza al paciente indicado: " + idPac);
         }
 
-        // 2. Si el llamante tiene identidad de paciente, no puede acceder a otros pacientes
+        // 2. Si el llamante tiene identidad de paciente, solo puede acceder a su propio expediente
         boolean esPaciente = (subject != null && subject.toUpperCase().startsWith("P-")) ||
                 roles.stream().anyMatch(r -> r.equalsIgnoreCase("PACIENTE") || r.equalsIgnoreCase("ROLE_PACIENTE"));
 
         if (esPaciente) {
-            String idPacienteToken = (tokenPaciente != null && !tokenPaciente.isBlank()) ? tokenPaciente : subject;
-            if (idPacienteToken != null && !idPacienteToken.equalsIgnoreCase(idPaciente)) {
+            String idPacienteToken = (tokenPaciente != null && !tokenPaciente.isBlank()) ? tokenPaciente.trim() : subject;
+            if (idPacienteToken == null || !idPacienteToken.equalsIgnoreCase(idPac)) {
                 throw new org.springframework.security.access.AccessDeniedException(
-                        "Acceso denegado: un paciente solo puede consultar o gestionar su propia información");
+                        "Acceso denegado: un paciente solo puede consultar o gestionar su propia informacion");
             }
         }
 
         // 3. Verificar que exista un sujeto o pac
         if ((subject == null || subject.isBlank()) && (tokenPaciente == null || tokenPaciente.isBlank())) {
             throw new org.springframework.security.access.AccessDeniedException(
-                    "Token sin identidad válida (subject o pac requerido)");
+                    "Token sin identidad valida (subject o pac requerido)");
         }
+    }
+
+    private boolean tieneRolEvaluador(List<String> roles) {
+        return roles != null && roles.stream().anyMatch(r ->
+                r.equalsIgnoreCase("GERIATRA") || r.equalsIgnoreCase("ROLE_GERIATRA") ||
+                r.equalsIgnoreCase("MEDICO") || r.equalsIgnoreCase("ROLE_MEDICO") ||
+                r.equalsIgnoreCase("EVALUADOR") || r.equalsIgnoreCase("ROLE_EVALUADOR") ||
+                r.equalsIgnoreCase("ADMIN") || r.equalsIgnoreCase("ROLE_ADMIN"));
+    }
+
+    private String resolverIdGeriatra(Jwt jwt) {
+        if (jwt == null) {
+            throw new org.springframework.security.access.AccessDeniedException("Token de autenticacion requerido");
+        }
+        String sub = jwt.getSubject();
+        if (sub != null && !sub.isBlank()) {
+            return sub;
+        }
+        String username = jwt.getClaimAsString("username");
+        if (username != null && !username.isBlank()) {
+            return username;
+        }
+        throw new org.springframework.security.access.AccessDeniedException("Identidad de evaluador no encontrada en el token");
+    }
+
+    private String resolverOperationId(String xOperationId, String idempotencyKeyHeader) {
+        if (xOperationId != null && !xOperationId.isBlank()) {
+            String trimmed = xOperationId.trim();
+            if (!OPERATION_ID_PATTERN.matcher(trimmed).matches()) {
+                throw new IllegalArgumentException(
+                        "El encabezado X-Operation-Id debe contener entre 1 y 64 caracteres alfanumericos, guiones o guiones bajos");
+            }
+            return trimmed;
+        }
+        if (idempotencyKeyHeader != null && !idempotencyKeyHeader.isBlank()) {
+            String trimmed = idempotencyKeyHeader.trim();
+            if (!OPERATION_ID_PATTERN.matcher(trimmed).matches()) {
+                throw new IllegalArgumentException(
+                        "El encabezado idempotency-key debe contener entre 1 y 64 caracteres alfanumericos, guiones o guiones bajos");
+            }
+            return trimmed;
+        }
+        return java.util.UUID.randomUUID().toString();
     }
 
     private List<String> extraerRoles(Jwt jwt) {
@@ -203,23 +240,25 @@ public class NortonRestController {
         Object rolesClaim = jwt.getClaims().get("roles");
         if (rolesClaim instanceof List<?> list) {
             for (Object item : list) {
-                if (item != null)
-                    roles.add(item.toString());
+                if (item != null && !item.toString().isBlank()) {
+                    roles.add(item.toString().trim());
+                }
             }
-        } else if (rolesClaim instanceof String str) {
-            roles.addAll(java.util.Arrays.asList(str.split("[,\\s]+")));
+        } else if (rolesClaim instanceof String str && !str.isBlank()) {
+            roles.addAll(java.util.Arrays.asList(str.trim().split("[,\s]+")));
         }
 
         String singleRole = jwt.getClaimAsString("role");
         if (singleRole != null && !singleRole.isBlank()) {
-            roles.add(singleRole);
+            roles.add(singleRole.trim());
         }
 
         Object authClaim = jwt.getClaims().get("authorities");
         if (authClaim instanceof List<?> list) {
             for (Object item : list) {
-                if (item != null)
-                    roles.add(item.toString());
+                if (item != null && !item.toString().isBlank()) {
+                    roles.add(item.toString().trim());
+                }
             }
         }
 
@@ -228,43 +267,59 @@ public class NortonRestController {
             scopeClaim = jwt.getClaimAsString("scp");
         }
         if (scopeClaim != null && !scopeClaim.isBlank()) {
-            roles.addAll(java.util.Arrays.asList(scopeClaim.split("\\s+")));
+            roles.addAll(java.util.Arrays.asList(scopeClaim.trim().split("\s+")));
         }
 
         return roles;
     }
 
-    @ExceptionHandler(org.springframework.web.bind.MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, String>> handleMethodArgumentNotValid(
-            org.springframework.web.bind.MethodArgumentNotValidException e) {
-        String mensaje = e.getBindingResult().getFieldErrors().stream()
-                .map(err -> err.getField() + ": " + err.getDefaultMessage())
-                .findFirst()
-                .orElse("Error de validación en la solicitud");
-        return ResponseEntity.badRequest()
-                .body(Map.of("error", "Solicitud inválida", "message", mensaje, "detail", mensaje));
-    }
-
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<Map<String, String>> handleIllegalArgument(IllegalArgumentException e) {
-        return ResponseEntity.badRequest()
-                .body(Map.of("error", "Datos inválidos", "message", e.getMessage(), "detail", e.getMessage()));
-    }
-
     @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
-    public ResponseEntity<Map<String, String>> handleAccessDenied(org.springframework.security.access.AccessDeniedException e) {
-        return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                .body(Map.of("error", "Acceso denegado", "message", e.getMessage(), "detail", e.getMessage()));
+    public ResponseEntity<java.util.Map<String, Object>> handleAccessDenied(
+            org.springframework.security.access.AccessDeniedException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(java.util.Map.of(
+                "error", "Acceso denegado",
+                "message", ex.getMessage() != null ? ex.getMessage() : "Acceso denegado",
+                "mensaje", ex.getMessage() != null ? ex.getMessage() : "Acceso denegado",
+                "detail", ex.getMessage() != null ? ex.getMessage() : "Acceso denegado",
+                "status", HttpStatus.FORBIDDEN.value()
+        ));
+    }
+
+    @ExceptionHandler({
+            IllegalArgumentException.class,
+            org.springframework.web.bind.MethodArgumentNotValidException.class,
+            jakarta.validation.ValidationException.class,
+            org.springframework.http.converter.HttpMessageNotReadableException.class
+    })
+    public ResponseEntity<java.util.Map<String, Object>> handleBadRequest(Exception ex) {
+        String msg = ex.getMessage();
+        if (ex instanceof org.springframework.web.bind.MethodArgumentNotValidException manv) {
+            msg = manv.getBindingResult().getFieldErrors().stream()
+                    .map(err -> err.getField() + ": " + err.getDefaultMessage())
+                    .findFirst()
+                    .orElse("Error de validacion en la solicitud");
+        } else if (ex instanceof org.springframework.http.converter.HttpMessageNotReadableException) {
+            msg = "Formato JSON o tipos de datos invalidos en la solicitud";
+        }
+        String safeMsg = msg != null ? msg : "Solicitud invalida";
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(java.util.Map.of(
+                "error", "Solicitud invalida",
+                "message", safeMsg,
+                "mensaje", safeMsg,
+                "detail", safeMsg,
+                "status", HttpStatus.BAD_REQUEST.value()
+        ));
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<Map<String, String>> handleGeneralException(Exception e) {
-        log.error("Error interno no controlado en controlador de Norton: {}", e.getMessage(), e);
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(Map.of(
-                        "error", "Error interno del servidor",
-                        "message", "Ocurrió un error inesperado al procesar la evaluación de Norton."
-                ));
+    public ResponseEntity<java.util.Map<String, Object>> handleGenericException(Exception ex) {
+        log.error("Error interno no controlado en controlador REST: {}", ex.getMessage(), ex);
+        String safeMsg = "Ocurrio un error inesperado al procesar la solicitud.";
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(java.util.Map.of(
+                "error", "Error interno del servidor",
+                "message", safeMsg,
+                "mensaje", safeMsg,
+                "status", HttpStatus.INTERNAL_SERVER_ERROR.value()
+        ));
     }
 }
-

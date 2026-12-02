@@ -8,12 +8,25 @@ import {
 } from '../types/mna.types';
 
 const getApiBase = (): string => {
-  if (process.env.REACT_APP_API_BASE) return process.env.REACT_APP_API_BASE;
-  const host = typeof window !== 'undefined' && window.location?.hostname ? window.location.hostname : 'localhost';
-  return `http://${host}:8000`;
+  if (typeof window !== 'undefined' && (window as any).__API_BASE__) {
+    return (window as any).__API_BASE__;
+  }
+  if (typeof process !== 'undefined' && (process.env as any)?.REACT_APP_API_BASE) {
+    return (process.env as any).REACT_APP_API_BASE;
+  }
+  return '';
 };
 
-const API_BASE = getApiBase();
+async function fetchJson<T>(url: string, init: RequestInit, fallbackMsg: string): Promise<T> {
+  const res = await fetch(url, init);
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => ({} as Record<string, any>));
+    throw new Error(
+      errBody.mensaje || errBody.message || errBody.detail || errBody.error || `${fallbackMsg} (HTTP ${res.status})`
+    );
+  }
+  return res.json();
+}
 
 export class MnaApiService {
   private static getHeaders(token: string, idempotencyKey?: string): HeadersInit {
@@ -31,84 +44,71 @@ export class MnaApiService {
   }
 
   static async previsualizar(payload: TestPayload, token: string): Promise<PreviewResponse> {
-    const res = await fetch(`${API_BASE}/api/tests/mna/preview`, {
-      method: 'POST',
-      headers: this.getHeaders(token),
-      body: JSON.stringify(payload),
-    });
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ message: 'Error al previsualizar test MNA' }));
-      throw new Error(err.message || `Error HTTP ${res.status}`);
-    }
-
-    return res.json();
+    return fetchJson<PreviewResponse>(
+      `${getApiBase()}/api/tests/mna/preview`,
+      {
+        method: 'POST',
+        headers: this.getHeaders(token),
+        body: JSON.stringify(payload),
+      },
+      'Error al previsualizar test MNA-SF'
+    );
   }
 
   static async encolarTest(payload: TestPayload, token: string, idempotencyKey?: string): Promise<OperationResponse> {
     const key = idempotencyKey || `idemp-mna-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
-    const res = await fetch(`${API_BASE}/api/tests/mna/enqueue`, {
-      method: 'POST',
-      headers: this.getHeaders(token, key),
-      body: JSON.stringify(payload),
-    });
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ message: 'Error al registrar test MNA' }));
-      throw new Error(err.message || `Error HTTP ${res.status}`);
-    }
-
-    return res.json();
+    return fetchJson<OperationResponse>(
+      `${getApiBase()}/api/tests/mna/enqueue`,
+      {
+        method: 'POST',
+        headers: this.getHeaders(token, key),
+        body: JSON.stringify(payload),
+      },
+      'Error al registrar test MNA-SF'
+    );
   }
 
-  // Alias para compatibilidad con interfaces clínicas
   static async enviarEvaluacion(payload: TestPayload, token: string, idempotencyKey?: string): Promise<OperationResponse> {
     return this.encolarTest(payload, token, idempotencyKey);
   }
 
   static async consultarTrack(operationId: string, token: string): Promise<TrackResponse> {
-    const res = await fetch(`${API_BASE}/api/tests/mna/track/${operationId}`, {
-      method: 'GET',
-      headers: this.getHeaders(token),
-    });
-
-    if (!res.ok) {
-      throw new Error(`Error HTTP ${res.status} al consultar estado de la operacion`);
-    }
-
-    return res.json();
+    return fetchJson<TrackResponse>(
+      `${getApiBase()}/api/tests/mna/track/${encodeURIComponent(operationId)}`,
+      {
+        method: 'GET',
+        headers: this.getHeaders(token),
+      },
+      'Error al consultar estado de la operacion MNA-SF'
+    );
   }
 
-  // Alias para compatibilidad
   static async rastrearOperacion(operationId: string, token: string): Promise<TrackResponse> {
     return this.consultarTrack(operationId, token);
   }
 
-  static async obtenerHistorial(idPaciente: string, token: string, page = 1, size = 50): Promise<HistorialItem[]> {
-    const res = await fetch(`${API_BASE}/api/tests/mna/pacientes/${idPaciente}/historial?page=${page}&size=${size}`, {
-      method: 'GET',
-      headers: this.getHeaders(token),
-    });
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ message: 'Error al consultar historial' }));
-      throw new Error(err.message || `Error HTTP ${res.status}`);
-    }
-
-    return res.json();
+  static async obtenerDetalle(idTest: number, token: string): Promise<TestDetalleResponse> {
+    return fetchJson<TestDetalleResponse>(
+      `${getApiBase()}/api/tests/mna/${idTest}`,
+      {
+        method: 'GET',
+        headers: this.getHeaders(token),
+      },
+      'Error al obtener detalle de la evaluacion MNA-SF'
+    );
   }
 
-  static async obtenerDetalle(idTest: number, token: string): Promise<TestDetalleResponse> {
-    const res = await fetch(`${API_BASE}/api/tests/mna/${idTest}`, {
-      method: 'GET',
-      headers: this.getHeaders(token),
-    });
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ message: 'Error al obtener detalle del test' }));
-      throw new Error(err.message || `Error HTTP ${res.status}`);
+  static async obtenerHistorial(idPaciente: string, token: string, page = 1, size = 50): Promise<HistorialItem[]> {
+    if (!idPaciente || idPaciente.trim().length === 0) {
+      throw new Error('Identificador de paciente requerido');
     }
-
-    return res.json();
+    return fetchJson<HistorialItem[]>(
+      `${getApiBase()}/api/tests/mna/pacientes/${encodeURIComponent(idPaciente.trim())}/historial?page=${page}&size=${size}`,
+      {
+        method: 'GET',
+        headers: this.getHeaders(token),
+      },
+      'Error al obtener historial del paciente'
+    );
   }
 }

@@ -16,6 +16,40 @@ import {
 } from 'lucide-react';
 import { HistorialItem, TestDetalleResponse } from '../types/norton.types';
 import { obtenerDetalleTest, obtenerHistorialPaciente } from '../services/nortonService';
+import { EvolucionChart, FranjaClinica } from './EvolucionChart';
+
+const FRANJAS_NORTON: FranjaClinica[] = [
+  {
+    min: 17,
+    max: 20,
+    etiqueta: 'Riesgo bajo',
+    rangoTexto: '17-20 pts',
+    colorFondo: '#ECFDF3',
+    colorTexto: '#166534',
+    colorPunto: '#166534',
+    colorBordePunto: '#BBF7D0',
+  },
+  {
+    min: 13,
+    max: 16.99,
+    etiqueta: 'Riesgo moderado',
+    rangoTexto: '13-16 pts',
+    colorFondo: '#FFFBEB',
+    colorTexto: '#92400E',
+    colorPunto: '#B45309',
+    colorBordePunto: '#FDE68A',
+  },
+  {
+    min: 5,
+    max: 12.99,
+    etiqueta: 'Alto riesgo',
+    rangoTexto: '5-12 pts',
+    colorFondo: '#FEF2F2',
+    colorTexto: '#991B1B',
+    colorPunto: '#991B1B',
+    colorBordePunto: '#FECACA',
+  },
+];
 
 interface HistorialViewProps {
   idPaciente: string;
@@ -30,7 +64,7 @@ interface HistorialViewProps {
 
 export const HistorialView: React.FC<HistorialViewProps> = ({
   idPaciente,
-  idGeriatra = 'G-010',
+  idGeriatra = 'Evaluador',
   token,
   nombrePaciente,
   edadPaciente,
@@ -156,19 +190,17 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
               <span>{origen === 'test' || origen === 'modal' ? 'Regresar a evaluación' : 'Menú Principal'}</span>
             </button>
 
-            <div className="hidden sm:flex w-9 h-9 rounded-lg bg-[#5A3A25] text-[#FAF7F2] border border-[#C8AD8D] items-center justify-center shrink-0 shadow-sm">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="w-4 h-4 text-[#FAF7F2]"
-              >
-                <path d="M12 4v16M4 12h16" />
-              </svg>
-            </div>
+            <svg
+              viewBox="0 0 256 256"
+              className="hidden sm:block w-8 h-8 text-[#FAF7F2] shrink-0"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M 128 220 C 88 220 48 186 48 136 C 48 98 72 68 96 46 L 110 62 C 90 80 72 104 72 136 C 72 170 100 196 128 196 Z" />
+              <path d="M 128 220 C 168 220 208 186 208 136 C 208 98 184 68 160 46 L 146 62 C 166 80 184 104 184 136 C 184 170 156 196 128 196 Z" />
+              <circle cx="128" cy="116" r="24" />
+              <path fill="#C8AD8D" d="M 128 44 C 134 56 142 68 142 78 C 142 86 136 92 128 92 C 120 92 114 86 114 78 C 114 68 122 56 128 44 Z" />
+            </svg>
             <div className="flex flex-col min-w-0">
               <span className="text-xs sm:text-sm font-extrabold tracking-wider text-white truncate">
                 SISTEMA DE EVALUACIÓN GERIÁTRICA
@@ -183,7 +215,7 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
             <div className="inline-flex items-center gap-1.5 bg-[#4F321F] border border-[#7B5235] px-2.5 py-1.5 rounded-md text-xs sm:text-sm">
               <User className="w-3.5 h-3.5 text-[#C8AD8D] shrink-0" />
               <span className="text-[#D6C2A9]">Paciente:</span>
-              <span className="font-extrabold text-white">{idPaciente || 'P-001'}</span>
+              <span className="font-extrabold text-white">{idPaciente || '—'}</span>
               {nombrePaciente && (
                 <span className="text-[#E5D5C0] font-semibold border-l border-[#7B5235] pl-1.5 ml-0.5 hidden md:inline truncate max-w-[200px] lg:max-w-[280px]">
                   {nombrePaciente} {edadPaciente ? `(${edadPaciente} a)` : ''}
@@ -192,7 +224,7 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
             </div>
             <div className="inline-flex items-center gap-1.5 bg-[#4F321F] border border-[#7B5235] px-2.5 py-1.5 rounded-md text-xs sm:text-sm">
               <span className="text-[#D6C2A9]">Evaluador:</span>
-              <span className="font-extrabold text-white">{idGeriatra || 'G-010'}</span>
+              <span className="font-extrabold text-white">{idGeriatra || 'Evaluador'}</span>
             </div>
           </div>
         </div>
@@ -210,7 +242,7 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
             </h1>
             <p className="text-xs text-[#5C4331] mt-1">
               Registro histórico de evaluaciones de riesgo de úlceras por presión aplicadas al paciente{' '}
-              <span className="font-bold text-[#2B1D14]">{idPaciente || 'P-001'}</span>
+              <span className="font-bold text-[#2B1D14]">{idPaciente || '—'}</span>
             </p>
           </div>
 
@@ -242,7 +274,8 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
       <main className="max-w-5xl mx-auto px-4 sm:px-6 pb-20 w-full flex-1">
         {/* Métricas Resumen */}
         {!cargando && !error && historial.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
             <div className="bg-[#FAF7F2] rounded-xl border-2 border-[#D5C9B8] p-4 shadow-sm">
               <span className="text-[11px] font-extrabold text-[#7B4D29] uppercase tracking-wider block">
                 Total Evaluaciones
@@ -291,7 +324,29 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
                 Riesgo de úlceras por presión
               </span>
             </div>
-          </div>
+            </div>
+
+            <EvolucionChart
+              puntos={historial.map((h) => ({
+                idTest: h.idTest,
+                numeroEvaluacion: h.numeroEvaluacion,
+                folio: h.folio,
+                fechaCreacion: h.fechaCreacion,
+                puntuacionTotal: h.puntuacionTotal,
+                categoriaKey: h.nivelRiesgo,
+                categoriaTexto: getBadgeRiesgo(h.nivelRiesgo).texto,
+              }))}
+              titulo="Evolución del Riesgo de Úlceras por Presión (Norton)"
+              minPuntos={5}
+              maxPuntos={20}
+              unidadPuntos="pts"
+              mayorPuntajeEsMejor={true}
+              franjas={FRANJAS_NORTON}
+              umbralesCorte={[13, 17]}
+              cargandoDetalle={cargandoDetalle}
+              onSelectTest={abrirDetalle}
+            />
+          </>
         )}
 
         {/* Estado de Carga */}
@@ -328,7 +383,7 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
             <div>
               <h3 className="font-bold text-base text-[#2B1D14]">Sin evaluaciones registradas</h3>
               <p className="text-xs text-[#5C4331] mt-1">
-                El paciente <span className="font-semibold">{idPaciente || 'P-001'}</span> aún no cuenta con evaluaciones registradas de la Escala de Norton.
+                El paciente <span className="font-semibold">{idPaciente || '—'}</span> aún no cuenta con evaluaciones registradas de la Escala de Norton.
               </p>
             </div>
             <button

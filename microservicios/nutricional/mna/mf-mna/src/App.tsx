@@ -19,8 +19,8 @@ export interface AppProps {
 }
 
 export const App: React.FC<AppProps> = ({
-  idPaciente = 'P-001',
-  idGeriatra = 'G-010',
+  idPaciente = process.env.NODE_ENV !== 'production' ? 'P-001' : '',
+  idGeriatra = process.env.NODE_ENV !== 'production' ? 'G-010' : '',
   token = '',
   modo = 'form',
 }) => {
@@ -109,7 +109,7 @@ export const App: React.FC<AppProps> = ({
 
       setCargandoPaciente(true);
 
-      PacienteService.obtenerPaciente(idPaciente)
+      PacienteService.obtenerPaciente(idPaciente, token)
 
         .then((datos) => {
 

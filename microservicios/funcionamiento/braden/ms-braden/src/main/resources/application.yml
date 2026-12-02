@@ -1,19 +1,33 @@
 server:
   port: ${SERVER_PORT:8009}
+  shutdown: graceful
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
 
 spring:
   application:
     name: ms-braden
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
 
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/TestGeriatricoBraden?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
-    username: ${SPRING_DATASOURCE_USERNAME:root}
-    password: ${SPRING_DATASOURCE_PASSWORD:rootpassword}
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/TestGeriatricoBraden?useSSL=true&requireSSL=false&serverTimezone=UTC}
+    username: ${SPRING_DATASOURCE_USERNAME:}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
     driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: ${HIKARI_MAX_POOL_SIZE:5}
+      minimum-idle: ${HIKARI_MIN_IDLE:2}
+      connection-timeout: 15000
+      idle-timeout: 300000
+      max-lifetime: 1200000
 
   jpa:
     hibernate:
       ddl-auto: none
+    open-in-view: false
     show-sql: false
     properties:
       hibernate:
@@ -28,8 +42,8 @@ spring:
   rabbitmq:
     host: ${SPRING_RABBITMQ_HOST:localhost}
     port: ${SPRING_RABBITMQ_PORT:5672}
-    username: ${SPRING_RABBITMQ_USERNAME:guest}
-    password: ${SPRING_RABBITMQ_PASSWORD:guest}
+    username: ${SPRING_RABBITMQ_USERNAME:}
+    password: ${SPRING_RABBITMQ_PASSWORD:}
     listener:
       simple:
         acknowledge-mode: auto
@@ -41,15 +55,21 @@ spring:
           multiplier: 2
 
 app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
   jwt:
     public-key-path: ${JWT_PUBLIC_KEY_PATH:/run/secrets/public/jwt_public.pem}
     issuer: ${JWT_ISSUER:tests-geriatricos-auth}
     audience: ${JWT_AUDIENCE:tests-geriatricos-api}
+    fail-fast: ${JWT_FAIL_FAST:true}
   rabbitmq:
     exchange: ${RABBITMQ_EXCHANGE:tests.topic}
     queue: ${BRADEN_CREATE_QUEUE:braden.create.v1}
     routing-key: ${BRADEN_CREATE_ROUTING_KEY:braden.create.v1}
     completed-routing-key: ${BRADEN_COMPLETED_ROUTING_KEY:braden.completed.v1}
+    dead-letter-exchange: ${RABBITMQ_DLX:tests.dlx}
+    dead-letter-queue: ${BRADEN_DLQ:braden.create.v1.dlq}
+    dead-letter-routing-key: ${BRADEN_DLQ_ROUTING_KEY:braden.create.v1.dlq}
 
 management:
   endpoints:
@@ -59,4 +79,3 @@ management:
   endpoint:
     health:
       show-details: when-authorized
-

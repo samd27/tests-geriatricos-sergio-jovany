@@ -28,6 +28,7 @@ public class FrailConsumerWorker {
             frailService.procesarMensajeAsync(idOperacion);
         } catch (Exception e) {
             log.error("Error en worker consumidor para operacion FRAIL {}: {}", idOperacion, e.getMessage(), e);
+                    throw (e instanceof RuntimeException re) ? re : new RuntimeException("Error procesando operacion " + idOperacion, e);
         }
     }
 }

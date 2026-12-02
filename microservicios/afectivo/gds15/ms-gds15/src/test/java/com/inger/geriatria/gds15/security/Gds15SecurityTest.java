@@ -3,6 +3,8 @@ package com.inger.geriatria.gds15.security;
 import com.inger.geriatria.gds15.domain.Gds15Calculator;
 import com.inger.geriatria.gds15.domain.Gds15Validator;
 import com.inger.geriatria.gds15.dto.response.HistorialItemDTO;
+import com.inger.geriatria.gds15.dto.response.PreviewResponseDTO;
+import com.inger.geriatria.gds15.dto.response.ResultadoDetalleDTO;
 import com.inger.geriatria.gds15.dto.response.TestDetalleResponseDTO;
 import com.inger.geriatria.gds15.dto.response.TrackResponseDTO;
 import com.inger.geriatria.gds15.entity.InboxEventEntity;
@@ -103,6 +105,12 @@ class Gds15SecurityTest {
 
         when(testGds15Repository.findByIdTestAndUidPaciente(idTest, idPaciente))
                 .thenReturn(Optional.of(entity));
+        when(calculator.calcular(anyList(), any()))
+                .thenReturn(new PreviewResponseDTO(
+                        new ResultadoDetalleDTO(3, "NORMAL", java.util.Collections.emptyMap(), null),
+                        "Estado afectivo normal",
+                        "Detalle"
+                ));
 
         Optional<TestDetalleResponseDTO> resultado = gds15Service.obtenerDetalle(idTest, idPaciente, null);
 

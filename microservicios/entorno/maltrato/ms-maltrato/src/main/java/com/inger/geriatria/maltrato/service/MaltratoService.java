@@ -342,7 +342,7 @@ public class MaltratoService {
                 .tipoTest("MALTRATO_GERIATRICO")
                 .paciente(paciente)
                 .uidPaciente(payload.idPaciente())
-                .idGeriatra(idGeriatra != null && !idGeriatra.isBlank() ? idGeriatra : "G-010")
+                .idGeriatra(requireEvaluador(idGeriatra))
                 .fechaCreacion(payload.fecha() != null ? payload.fecha() : LocalDate.now())
                 .numeroEvaluacion(numeroEvaluacion)
                 .totalPositivos(calc.totalPositivos())
@@ -384,5 +384,11 @@ public class MaltratoService {
             return Collections.emptyMap();
         }
     }
-}
 
+    private String requireEvaluador(String idGeriatra) {
+        if (idGeriatra == null || idGeriatra.isBlank()) {
+            throw new IllegalArgumentException("Identificador de evaluador ausente en evento inbox");
+        }
+        return idGeriatra;
+    }
+}

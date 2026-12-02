@@ -38,7 +38,7 @@ public class MnaConsumerWorker {
     @RabbitListener(queues = "${app.rabbitmq.queue:mna.create.v1}")
     public void procesarMensaje(Map<String, Object> mensaje) {
         String idOperacion = (String) mensaje.get("operation_id");
-        String idGeriatra = (String) mensaje.getOrDefault("idGeriatra", "G-DESCONOCIDO");
+        String idGeriatra = (mensaje.get("idGeriatra") != null) ? String.valueOf(mensaje.get("idGeriatra")) : null;
 
         log.info("Worker procesando operacion MNA-SF: {}", idOperacion);
 
@@ -70,7 +70,11 @@ public class MnaConsumerWorker {
             validator.validar(request);
             PreviewResponseDTO preview = calculator.calcular(request);
 
-            GuardadoResultDTO resultado = guardarTestEnTransaccion(request, idGeriatra, preview);
+            String evaluador = (idGeriatra != null && !idGeriatra.isBlank()) ? idGeriatra : inbox.getIdUsuario();
+            if (evaluador == null || evaluador.isBlank()) {
+                throw new IllegalArgumentException("Identificador de evaluador ausente en evento inbox");
+            }
+            GuardadoResultDTO resultado = guardarTestEnTransaccion(request, evaluador, preview);
 
             inbox.setEstado("done");
             inbox.setIdTest(resultado.idTest());
@@ -82,10 +86,10 @@ public class MnaConsumerWorker {
             log.info("Operacion {} procesada exitosamente. idTest: {}, folio: {}, eval: {}",
                     idOperacion, resultado.idTest(), resultado.folio(), resultado.numeroEvaluacion());
 
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | com.fasterxml.jackson.core.JsonProcessingException e) {
             log.warn("Error de validacion de negocio procesando operacion {}: {}", idOperacion, e.getMessage());
             inbox.setEstado("failed");
-            inbox.setError("Error de validacion en datos del test: " + e.getMessage());
+            inbox.setError("Error de validacion en los datos del test");
             inboxEventRepository.saveAndFlush(inbox);
         } catch (Exception e) {
             log.error("Error interno procesando operacion {}: {}", idOperacion, e.getMessage(), e);
@@ -121,7 +125,7 @@ public class MnaConsumerWorker {
                 .tipoTest("MNA_SF")
                 .idPacienteLocal(paciente.getIdPacienteLocal())
                 .uidPaciente(request.idPaciente())
-                .idGeriatra(idGeriatra != null ? idGeriatra : "G-DEFAULT")
+                .idGeriatra(idGeriatra)
                 .fechaCreacion(request.fechaCreacion())
                 .numeroEvaluacion(numeroEvaluacion)
                 .puntajeA(res.puntajeA())

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import {
   Calendar,
   User,
@@ -14,11 +15,13 @@ import {
   Ruler,
   X,
   Printer,
-  Apple
+  Apple,
+  Loader2
 } from 'lucide-react';
 import { MnaApiService } from '../services/mnaService';
 import { HistorialItem, TestDetalleResponse, TipoAntropometria } from '../types/mna.types';
 import { PREGUNTAS_MNA } from '../data/catalogoPreguntas';
+import { EvolucionChart } from './EvolucionChart';
 
 interface HistorialViewProps {
   idPaciente: string;
@@ -33,7 +36,7 @@ interface HistorialViewProps {
 
 export const HistorialView: React.FC<HistorialViewProps> = ({
   idPaciente,
-  idGeriatra = 'G-010',
+  idGeriatra = 'Evaluador',
   token = '',
   nombrePaciente,
   edadPaciente,
@@ -95,7 +98,7 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
       setTestSeleccionado(detalle);
       setDetallesMap((prev) => ({ ...prev, [idTest]: detalle }));
     } catch (err: any) {
-      alert(err.message || 'Error al obtener el detalle de la evaluación');
+      toast.error(err.message || 'Error al obtener el detalle de la evaluación');
     } finally {
       setCargandoDetalle(false);
     }
@@ -149,12 +152,11 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
   return (
     <div className="min-h-screen bg-[#F5F1EB] text-[#2B1D14] flex flex-col justify-between font-sans antialiased">
       <div>
-        {/* 1. Pleca Superior de Identidad Institucional (Top Bar fija con botón Menú, sin logo, con paciente y evaluador) */}
-        <header className="mb-6 shadow-sm">
-          <div
-            className="sticky top-0 z-40 bg-[#3C2415] text-[#FDFBF7] py-2.5 px-4 sm:px-6 border-b-[3px] border-[#B38E5D] shadow-md transition-all"
-            style={{ paddingTop: 'max(0.625rem, calc(0.625rem + env(safe-area-inset-top, 0px)))' }}
-          >
+        {/* 1. Pleca Superior de Identidad Institucional (Top Bar fija con botón Menú, logo, paciente y evaluador) */}
+        <div
+          className="sticky top-0 z-40 bg-[#3C2415] text-[#FDFBF7] py-2.5 px-4 sm:px-6 border-b-[3px] border-[#B38E5D] shadow-md transition-all"
+          style={{ paddingTop: 'max(0.625rem, calc(0.625rem + env(safe-area-inset-top, 0px)))' }}
+        >
               <div className="max-w-5xl mx-auto flex items-center justify-between gap-2.5 sm:gap-3">
                 {/* Lado izquierdo: Botón Menú Principal / Regresar + Identidad del Sistema */}
                   <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
@@ -174,6 +176,18 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
                       <span>{origen === 'test' || origen === 'modal' ? 'Regresar a evaluación' : 'Menú Principal'}</span>
                     </button>
 
+                    <svg
+                      viewBox="0 0 256 256"
+                      className="hidden sm:block w-8 h-8 text-[#FAF7F2] shrink-0"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path d="M 128 220 C 88 220 48 186 48 136 C 48 98 72 68 96 46 L 110 62 C 90 80 72 104 72 136 C 72 170 100 196 128 196 Z" />
+                      <path d="M 128 220 C 168 220 208 186 208 136 C 208 98 184 68 160 46 L 146 62 C 166 80 184 104 184 136 C 184 170 156 196 128 196 Z" />
+                      <circle cx="128" cy="116" r="24" />
+                      <path fill="#C8AD8D" d="M 128 44 C 134 56 142 68 142 78 C 142 86 136 92 128 92 C 120 92 114 86 114 78 C 114 68 122 56 128 44 Z" />
+                    </svg>
+
                         <div className="flex flex-col min-w-0">
                           <span className="text-xs sm:text-sm font-extrabold tracking-wider text-white truncate">
                             SISTEMA DE EVALUACIÓN GERIÁTRICA
@@ -189,7 +203,7 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
                         <div className="inline-flex items-center gap-1.5 bg-[#4F321F] border border-[#7B5235] px-2.5 py-1.5 rounded-md text-xs sm:text-sm">
                           <User className="w-3.5 h-3.5 text-[#C8AD8D] shrink-0" />
                           <span className="text-[#D6C2A9]">Paciente:</span>
-                          <span className="font-extrabold text-white">{idPaciente || 'P-001'}</span>
+                          <span className="font-extrabold text-white">{idPaciente || '—'}</span>
                           {nombrePaciente && (
                     <span className="text-[#E5D5C0] font-semibold border-l border-[#7B5235] pl-1.5 ml-0.5 hidden md:inline truncate max-w-[200px] lg:max-w-[280px]">
                       {nombrePaciente} {edadPaciente ? `(${edadPaciente} a)` : ''}
@@ -199,14 +213,14 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
 
                 <div className="inline-flex items-center gap-1.5 bg-[#4F321F] border border-[#7B5235] px-2.5 py-1.5 rounded-md text-xs sm:text-sm">
                   <span className="text-[#D6C2A9]">Evaluador:</span>
-                  <span className="font-extrabold text-white">{idGeriatra || 'G-010'}</span>
+                  <span className="font-extrabold text-white">{idGeriatra || 'Evaluador'}</span>
                 </div>
               </div>
                       </div>
                     </div>
 
                     {/* 2. Sub-cabecera Arena / Título y Acciones */}
-                    <div className="bg-[#EDE6DC] border-b border-[#DDD3C4] py-4 px-4 sm:px-6">
+                    <div className="bg-[#EDE6DC] border-b border-[#DDD3C4] py-4 px-4 sm:px-6 mb-6 shadow-xs">
                       <div className="max-w-5xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div>
                           <span className="text-xs font-bold uppercase tracking-wider text-[#7B4D29] block mb-0.5">
@@ -242,13 +256,13 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
                         </div>
                       </div>
                     </div>
-                  </header>
 
                   {/* Contenido Principal */}
                   <main className="max-w-5xl mx-auto px-4 sm:px-6">
                     {/* Métricas Resumen */}
                     {!cargando && !error && historial.length > 0 && (
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                      <>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
                         <div className="bg-[#FAF7F2] rounded-xl border-2 border-[#D5C9B8] p-4 shadow-sm">
                           <span className="text-[11px] font-extrabold text-[#7B4D29] uppercase tracking-wider block">
                             Total Evaluaciones
@@ -293,11 +307,42 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
                               );
                             })()}
                           </div>
-                          <span className="text-xs text-[#6A5648] mt-1 block">
-                            Estado nutricional actual
-                          </span>
+                            <span className="text-xs text-[#6A5648] mt-1 block">
+                              Estado nutricional actual
+                            </span>
+                          </div>
                         </div>
-                      </div>
+
+                        {/* Gráfica de Evolución Longitudinal del Paciente */}
+                        <EvolucionChart
+                          puntos={historial.map((h) => ({
+                            idTest: h.idTest,
+                            numeroEvaluacion: h.numeroEvaluacion,
+                            folio: h.folio,
+                            fechaCreacion: h.fechaCreacion,
+                            puntuacionTotal: h.puntuacionTotal,
+                            categoriaKey: h.categoriaNutricional,
+                            categoriaTexto: getBadgeCategoria(h.categoriaNutricional).texto,
+                          }))}
+                          minPuntos={0}
+                          maxPuntos={14}
+                          unidadPuntos="pts"
+                          mayorPuntajeEsMejor={true}
+                          cargandoDetalle={cargandoDetalle}
+                          onSelectTest={(idTest) => abrirDetalle(idTest)}
+                        />
+
+                        {cargandoDetalle && (
+                          <div
+                            role="status"
+                            aria-live="polite"
+                            className="mb-4 px-4 py-2.5 rounded-lg bg-[#EDE6DC] border border-[#C9BBA7] text-[#3C2415] text-xs font-bold flex items-center gap-2"
+                          >
+                            <Loader2 className="w-4 h-4 animate-spin text-[#7B4D29]" aria-hidden="true" />
+                            <span>Cargando detalle completo de la evaluación...</span>
+                          </div>
+                        )}
+                      </>
                     )}
 
                     {/* Estado de Carga */}
@@ -365,14 +410,16 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
                           const IconoBadge = badge.icono;
 
                           return (
-                            <div
+                            <button
                               key={item.idTest}
+                              type="button"
+                              disabled={cargandoDetalle}
                               onClick={() => abrirDetalle(item.idTest)}
-                              className="bg-[#FAF7F2] rounded-xl border-2 border-[#D5C9B8] p-4 sm:p-5 shadow-sm hover:border-[#8D5B36] hover:shadow-md transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 group"
+                              className="w-full text-left bg-[#FAF7F2] rounded-xl border-2 border-[#D5C9B8] p-4 sm:p-5 shadow-sm hover:border-[#8D5B36] hover:shadow-md transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 group disabled:opacity-70"
                             >
                               <div className="flex items-start sm:items-center gap-3.5">
                                 <div className="w-12 h-12 sm:w-14 sm:h-14 flex flex-col items-center justify-center bg-white rounded-xl border border-[#DDD0BF] text-[#7B4D29] shrink-0 group-hover:border-[#8D5B36] group-hover:bg-[#F3ECE1] transition-colors shadow-2xs">
-                                  <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-[#8C7A6B] leading-none">TEST</span>
+                                  <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-[#5C4331] leading-none">TEST</span>
                                   <span className="text-base sm:text-lg font-black text-[#2B1D14] leading-tight tabular-nums mt-0.5">
                                     {item.numeroEvaluacion ?? item.idTest}
                                   </span>
@@ -385,7 +432,7 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
                                       </span>
                                     )}
                                     <span className="text-xs text-[#5C4331] flex items-center gap-1 font-medium">
-                                      <Calendar className="w-3.5 h-3.5 text-[#7B4D29]" />
+                                      <Calendar className="w-3.5 h-3.5 text-[#7B4D29]" aria-hidden="true" />
                                       {item.fechaCreacion}
                                     </span>
                                   </div>
@@ -397,15 +444,15 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
 
                               <div className="flex items-center justify-between sm:justify-end gap-3 self-stretch sm:self-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-[#DDD0BF]">
                                 <span className={`inline-flex items-center gap-1.5 text-xs font-extrabold px-2.5 py-1 rounded-md border ${badge.clase}`}>
-                                  <IconoBadge className="w-3.5 h-3.5 shrink-0" />
+                                  <IconoBadge className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                                   <span>{badge.texto}</span>
                                 </span>
 
                                 <div className="p-1.5 rounded-lg bg-white border border-[#D5C9B8] text-[#7B4D29] group-hover:bg-[#3C2415] group-hover:text-white transition-colors">
-                                  <ChevronRight className="w-4 h-4" />
+                                  <ChevronRight className="w-4 h-4" aria-hidden="true" />
                                 </div>
                               </div>
-                            </div>
+                            </button>
                           );
                         })}
                       </div>
@@ -638,19 +685,19 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
                         {/* Metadatos Clínicos */}
                         <div className="p-3 bg-[#FAF7F2] rounded-xl border border-[#DDD0BF] text-xs text-[#5C4331] grid grid-cols-2 sm:grid-cols-4 gap-2">
                           <div>
-                            <span className="text-[10px] uppercase font-bold text-[#8C7A6B] block">Paciente</span>
+                            <span className="text-[10px] uppercase font-bold text-[#5C4331] block">Paciente</span>
                             <span className="font-bold text-[#2B1D14]">{testSeleccionado.idPaciente || idPaciente}</span>
                           </div>
                           <div>
-                            <span className="text-[10px] uppercase font-bold text-[#8C7A6B] block">Evaluador</span>
+                            <span className="text-[10px] uppercase font-bold text-[#5C4331] block">Evaluador</span>
                             <span className="font-bold text-[#2B1D14]">{testSeleccionado.idGeriatra || idGeriatra}</span>
                           </div>
                           <div>
-                            <span className="text-[10px] uppercase font-bold text-[#8C7A6B] block">Evaluación</span>
+                            <span className="text-[10px] uppercase font-bold text-[#5C4331] block">Evaluación</span>
                             <span className="font-bold text-[#2B1D14]">Test #{testSeleccionado.numeroEvaluacion ?? testSeleccionado.idTest}</span>
                           </div>
                           <div>
-                            <span className="text-[10px] uppercase font-bold text-[#8C7A6B] block">Folio Clínico</span>
+                            <span className="text-[10px] uppercase font-bold text-[#5C4331] block">Folio Clínico</span>
                             <span className="font-mono font-bold text-[#2B1D14]">{testSeleccionado.folio || (testSeleccionado.idTest ? `MNA-${String(testSeleccionado.idTest).padStart(4, '0')}` : 'Asignando...')}</span>
                           </div>
                         </div>

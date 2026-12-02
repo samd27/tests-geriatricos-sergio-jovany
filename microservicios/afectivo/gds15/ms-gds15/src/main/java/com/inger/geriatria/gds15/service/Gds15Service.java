@@ -43,6 +43,9 @@ public class Gds15Service {
 
     @Transactional
     public OperationResponseDTO enqueue(TestRequestDTO request, String idGeriatra, String operacionHeader) {
+        if (idGeriatra == null || idGeriatra.isBlank()) {
+            throw new IllegalArgumentException("Identificador de evaluador requerido");
+        }
         validator.validar(request);
 
         // Cálculo clínico inmediato en memoria
@@ -67,7 +70,7 @@ public class Gds15Service {
 
             Map<String, Object> mensaje = new HashMap<>();
             mensaje.put("operation_id", idOperacion);
-            mensaje.put("idGeriatra", idGeriatra != null ? idGeriatra : "G-DESCONOCIDO");
+            mensaje.put("idGeriatra", idGeriatra);
             mensaje.put("payload", request);
 
             if (TransactionSynchronizationManager.isActualTransactionActive()) {

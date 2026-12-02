@@ -1,0 +1,46 @@
+# ==============================================================================
+# Plantilla de referencia TLS / HTTPS para Nginx en producción
+# Para activar:
+#   1. Montar certificados en ./nginx/certs/ (fullchain.pem y privkey.pem)
+#   2. Descomentar el puerto 443 y el volumen de certs en docker-compose.yml
+#   3. Integrar estos bloques server en nginx/nginx.conf.template
+# ==============================================================================
+
+server {
+    listen 80;
+    server_name ${SERVER_NAME};
+    server_tokens off;
+
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "OK\n";
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+# En el bloque HTTPS (443):
+# server {
+#     listen 443 ssl;
+#     http2 on;
+#     server_name ${SERVER_NAME};
+#     server_tokens off;
+#
+#     ssl_certificate /etc/nginx/certs/fullchain.pem;
+#     ssl_certificate_key /etc/nginx/certs/privkey.pem;
+#     ssl_protocols TLSv1.2 TLSv1.3;
+#     ssl_prefer_server_ciphers on;
+#     ssl_session_cache shared:SSL:10m;
+#     ssl_session_timeout 10m;
+#
+#     add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+#     add_header X-Content-Type-Options "nosniff" always;
+#     add_header X-Frame-Options "SAMEORIGIN" always;
+#     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+#     add_header Permissions-Policy "geolocation=(), microphone=(), camera=()" always;
+#
+#     # ... copiar aquí las directivas proxy y bloques location de nginx.conf.template ...
+# }

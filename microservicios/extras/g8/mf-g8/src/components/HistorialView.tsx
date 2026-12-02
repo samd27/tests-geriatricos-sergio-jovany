@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   History,
+  User,
   PlusCircle,
   RotateCw,
   ArrowLeft,
@@ -13,6 +14,30 @@ import {
 } from 'lucide-react';
 import { HistorialItemDTO, NivelRiesgoG8, TestDetalleResponseDTO } from '../types/g8.types';
 import { CATALOGO_PREGUNTAS_G8 } from '../data/catalogoPreguntasG8';
+import { EvolucionChart, FranjaClinica } from './EvolucionChart';
+
+const FRANJAS_G8: FranjaClinica[] = [
+  {
+    min: 14.01,
+    max: 17,
+    etiqueta: 'Sin vulnerabilidad',
+    rangoTexto: '>14-17 pts',
+    colorFondo: '#ECFDF3',
+    colorTexto: '#166534',
+    colorPunto: '#166534',
+    colorBordePunto: '#BBF7D0',
+  },
+  {
+    min: 0,
+    max: 14,
+    etiqueta: 'Vulnerable (requiere VGI)',
+    rangoTexto: '0-14 pts',
+    colorFondo: '#FEF2F2',
+    colorTexto: '#991B1B',
+    colorPunto: '#991B1B',
+    colorBordePunto: '#FECACA',
+  },
+];
 
 export interface HistorialViewProps {
   idPaciente: string;
@@ -29,10 +54,11 @@ export interface HistorialViewProps {
 
 export const HistorialView: React.FC<HistorialViewProps> = ({
   idPaciente,
-  idGeriatra = 'G-010',
+  idGeriatra = 'Evaluador',
   token,
   nombrePaciente,
   edadPaciente,
+  origen = 'shell',
   obtenerHistorial,
   obtenerDetalle,
   onNuevaEvaluacion,
@@ -92,7 +118,7 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
   const ultimaEvaluacion = historial.length > 0 ? historial[0] : null;
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] text-[#2B1D14]">
+    <div className="min-h-screen bg-[#F5F1EB] text-[#2B1D14]">
       {/* 1. Top Bar fija institucional */}
       <header
         className="sticky top-0 z-40 bg-[#3C2415] text-[#FDFBF7] py-2.5 px-4 sm:px-6 border-b-[3px] border-[#B38E5D] shadow-md transition-all"
@@ -107,7 +133,7 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
                 className="tap-target inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-[#FAF7F2] bg-[#5A3A25] hover:bg-[#6E482F] border border-[#C8AD8D] transition-all cursor-pointer shadow-xs active:scale-[0.98] shrink-0"
               >
                 <ArrowLeft className="w-3.5 h-3.5 text-[#C8AD8D]" />
-                <span>Volver al Test</span>
+                <span>{origen === 'shell' ? 'Menú' : 'Volver a evaluación'}</span>
               </button>
             ) : (
               <button
@@ -122,18 +148,31 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
               </button>
             )}
 
+            <svg
+              viewBox="0 0 256 256"
+              className="hidden sm:block w-8 h-8 text-[#FAF7F2] shrink-0"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M 128 220 C 88 220 48 186 48 136 C 48 98 72 68 96 46 L 110 62 C 90 80 72 104 72 136 C 72 170 100 196 128 196 Z" />
+              <path d="M 128 220 C 168 220 208 186 208 136 C 208 98 184 68 160 46 L 146 62 C 166 80 184 104 184 136 C 184 170 156 196 128 196 Z" />
+              <circle cx="128" cy="116" r="24" />
+              <path fill="#C8AD8D" d="M 128 44 C 134 56 142 68 142 78 C 142 86 136 92 128 92 C 120 92 114 86 114 78 C 114 68 122 56 128 44 Z" />
+            </svg>
+
             <div className="flex flex-col min-w-0">
               <span className="text-xs sm:text-sm font-extrabold tracking-wider text-white truncate">
-                HISTORIAL CLÍNICO LONGITUDINAL
+                SISTEMA DE EVALUACIÓN GERIÁTRICA
               </span>
               <span className="text-[10px] sm:text-xs font-semibold text-[#E5D5C0] tracking-wide hidden sm:block truncate">
-                Herramienta de Tamizaje G8 (Oncogeriatría)
+                GUÍA DE INSTRUMENTOS DE EVALUACIÓN GERIÁTRICA INTEGRAL
               </span>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
             <div className="inline-flex items-center gap-1.5 bg-[#4F321F] border border-[#7B5235] px-2.5 py-1.5 rounded-md text-xs sm:text-sm">
+              <User className="w-3.5 h-3.5 text-[#C8AD8D] shrink-0" />
               <span className="text-[#D6C2A9]">Paciente:</span>
               <span className="font-extrabold text-white">{idPaciente}</span>
               {nombrePaciente && (
@@ -141,6 +180,11 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
                   {nombrePaciente} {edadPaciente ? `(${edadPaciente} a)` : ''}
                 </span>
               )}
+            </div>
+
+            <div className="inline-flex items-center gap-1.5 bg-[#4F321F] border border-[#7B5235] px-2.5 py-1.5 rounded-md text-xs sm:text-sm">
+              <span className="text-[#D6C2A9]">Evaluador:</span>
+              <span className="font-extrabold text-white">{idGeriatra || 'Evaluador'}</span>
             </div>
           </div>
         </div>
@@ -150,9 +194,11 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
       <div className="bg-[#EDE6DC] border-b border-[#DDD3C4] py-3.5 px-4 sm:px-6 mb-6 shadow-xs">
         <div className="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-[#2B1D14] tracking-tight flex items-center gap-2">
-              <History className="w-6 h-6 text-[#7B4D29]" />
-              <span>Historial de Evaluaciones G8</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-[#7B4D29] block mb-0.5">
+              Registro Longitudinal · Oncogeriatría (Tamizaje G8)
+            </span>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-[#2B1D14] tracking-tight">
+              Historial de Evaluaciones G8
             </h1>
             <p className="text-xs text-[#5C4331] font-semibold mt-0.5">
               Registro cronológico de tamizajes aplicados al paciente {idPaciente}
@@ -240,6 +286,28 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
             )}
           </div>
         </section>
+
+        {!cargando && !error && historial.length > 0 && (
+          <EvolucionChart
+            puntos={historial.map((h) => ({
+              idTest: h.idTest,
+              numeroEvaluacion: h.numeroEvaluacion,
+              folio: h.folio,
+              fechaCreacion: h.fechaCreacion,
+              puntuacionTotal: h.puntuacionTotal,
+              categoriaKey: h.nivelRiesgo,
+              categoriaTexto: h.clasificacionClinica || getEstiloSemaforo(h.nivelRiesgo).texto,
+            }))}
+            titulo="Evolución del Puntaje de Tamizaje (G8)"
+            minPuntos={0}
+            maxPuntos={17}
+            unidadPuntos="pts"
+            mayorPuntajeEsMejor={true}
+            franjas={FRANJAS_G8}
+            umbralesCorte={[14]}
+            onSelectTest={handleVerDetalle}
+          />
+        )}
 
         {/* Lista de Evaluaciones Históricas */}
         {cargando ? (

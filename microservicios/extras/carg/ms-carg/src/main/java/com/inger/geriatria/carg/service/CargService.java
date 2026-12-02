@@ -150,8 +150,8 @@ public class CargService {
                 r.equalsIgnoreCase("ADMIN") || r.equalsIgnoreCase("ROLE_ADMIN"));
         boolean esEvaluador = roles != null && roles.stream().anyMatch(r ->
                 r.equalsIgnoreCase("GERIATRA") || r.equalsIgnoreCase("ROLE_GERIATRA") ||
-                r.equalsIgnoreCase("MEDICO") || r.equalsIgnoreCase("ROLE_MEDICO")) ||
-                (idGeriatra != null && idGeriatra.toUpperCase().startsWith("G-"));
+                r.equalsIgnoreCase("MEDICO") || r.equalsIgnoreCase("ROLE_MEDICO") ||
+                r.equalsIgnoreCase("EVALUADOR") || r.equalsIgnoreCase("ROLE_EVALUADOR"));
 
         if (!esAdmin && !esEvaluador) {
             if (idPaciente != null && !idPaciente.equalsIgnoreCase(t.getUidPaciente())) {
@@ -274,7 +274,7 @@ public class CargService {
 
             TestCargEntity testEntity = TestCargEntity.builder()
                     .uidPaciente(request.idPaciente())
-                    .idGeriatra(inbox.getIdGeriatra() != null ? inbox.getIdGeriatra() : "G-010")
+                    .idGeriatra(requireEvaluador(inbox.getIdGeriatra()))
                     .fechaCreacion(LocalDateTime.now())
                     .numeroEvaluacion(numeroEvaluacion)
                     .folio("TEMP")
@@ -308,10 +308,15 @@ public class CargService {
             log.info("Test CARG procesado exitosamente [idTest={}, folio={}, eval={}, operationId={}]",
                     testEntity.getIdTest(), folio, numeroEvaluacion, operationId);
 
-        } catch (Exception e) {
-            log.error("Fallo al procesar operación CARG {}: {}", operationId, e.getMessage(), e);
+        } catch (IllegalArgumentException | com.fasterxml.jackson.core.JsonProcessingException e) {
+            log.warn("Error de validacion procesando operacion CARG {}: {}", operationId, e.getMessage());
             inbox.setStatus("failed");
             inboxEventRepository.saveAndFlush(inbox);
+        } catch (Exception e) {
+            log.error("Fallo al procesar operacion CARG {}: {}", operationId, e.getMessage(), e);
+            inbox.setStatus("failed");
+            inboxEventRepository.saveAndFlush(inbox);
+            throw new RuntimeException("Error interno procesando operacion CARG " + operationId, e);
         }
     }
 
@@ -361,5 +366,12 @@ public class CargService {
                 .edad(edad)
                 .observaciones(observaciones)
                 .build();
+    }
+
+    private String requireEvaluador(String idGeriatra) {
+        if (idGeriatra == null || idGeriatra.isBlank()) {
+            throw new IllegalArgumentException("Identificador de evaluador ausente en evento inbox");
+        }
+        return idGeriatra;
     }
 }

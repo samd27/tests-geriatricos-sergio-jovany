@@ -16,22 +16,26 @@ export interface EncolarPayload {
   respuestas: RespuestaItem[];
 }
 
-const getHost = (): string => {
-  if (typeof window !== 'undefined' && window.location?.hostname) {
-    return window.location.hostname;
-  }
-  return 'localhost';
-};
-
 const getApiBase = (): string => {
+  if (typeof window !== 'undefined' && (window as any).__API_BASE__) {
+    return (window as any).__API_BASE__;
+  }
   if (typeof process !== 'undefined' && (process.env as any)?.REACT_APP_API_BASE) {
     return (process.env as any).REACT_APP_API_BASE;
   }
-  if (typeof window !== 'undefined' && (window.location.port === '' || window.location.port === '80' || window.location.port === '8080')) {
-    return '';
-  }
-  return `http://${getHost()}:8000`;
+  return '';
 };
+
+async function fetchJson<T>(url: string, init: RequestInit, fallbackMsg: string): Promise<T> {
+  const res = await fetch(url, init);
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => ({} as Record<string, any>));
+    throw new Error(
+      errBody.mensaje || errBody.message || errBody.detail || errBody.error || `${fallbackMsg} (HTTP ${res.status})`
+    );
+  }
+  return res.json();
+}
 
 function getHeaders(token?: string, operationId?: string): HeadersInit {
   const headers: Record<string, string> = {
@@ -52,39 +56,15 @@ export async function previsualizarEvaluacion(
   payload: EncolarPayload,
   token?: string
 ): Promise<PreviewResponse> {
-  const host = getHost();
-
-  // 1. Intento por Gateway (/api/tests/carg/preview)
-  try {
-    const res = await fetch(`${getApiBase()}/api/tests/carg/preview`, {
+  return fetchJson<PreviewResponse>(
+    `${getApiBase()}/api/tests/carg/preview`,
+    {
       method: 'POST',
       headers: getHeaders(token),
       body: JSON.stringify(payload),
-    });
-    if (res.ok) return await res.json();
-  } catch (_) {}
-
-  // 2. Intento por Microservicio directo (:8018)
-  try {
-    const res = await fetch(`http://${host}:8018/api/carg/preview`, {
-      method: 'POST',
-      headers: getHeaders(token),
-      body: JSON.stringify(payload),
-    });
-    if (res.ok) return await res.json();
-  } catch (_) {}
-
-  // 3. Intento por Proxy inverso (/api/carg/preview)
-  const res = await fetch(`/api/carg/preview`, {
-    method: 'POST',
-    headers: getHeaders(token),
-    body: JSON.stringify(payload),
-  });
-  if (!res.ok) {
-    const errorText = await res.text();
-    throw new Error(`Error en previsualización (${res.status}): ${errorText}`);
-  }
-  return await res.json();
+    },
+    'Error al calcular previsualizacion CARG'
+  );
 }
 
 export async function encolarEvaluacion(
@@ -92,72 +72,32 @@ export async function encolarEvaluacion(
   token?: string,
   operationId?: string
 ): Promise<OperationResponse> {
-  const opId = operationId || crypto.randomUUID();
-  const host = getHost();
-
-  // 1. Intento por Gateway
-  try {
-    const res = await fetch(`${getApiBase()}/api/tests/carg/enqueue`, {
+  const opId =
+    operationId ||
+    (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `op-carg-${Date.now()}`);
+  return fetchJson<OperationResponse>(
+    `${getApiBase()}/api/tests/carg/enqueue`,
+    {
       method: 'POST',
       headers: getHeaders(token, opId),
       body: JSON.stringify(payload),
-    });
-    if (res.ok) return await res.json();
-  } catch (_) {}
-
-  // 2. Intento directo (:8018)
-  try {
-    const res = await fetch(`http://${host}:8018/api/carg/enqueue`, {
-      method: 'POST',
-      headers: getHeaders(token, opId),
-      body: JSON.stringify(payload),
-    });
-    if (res.ok) return await res.json();
-  } catch (_) {}
-
-  // 3. Intento por Proxy inverso
-  const res = await fetch(`/api/carg/enqueue`, {
-    method: 'POST',
-    headers: getHeaders(token, opId),
-    body: JSON.stringify(payload),
-  });
-  if (!res.ok) {
-    const errorText = await res.text();
-    throw new Error(`Error al encolar evaluación (${res.status}): ${errorText}`);
-  }
-  return await res.json();
+    },
+    'Error al encolar evaluacion CARG'
+  );
 }
 
 export async function rastrearOperacion(
-  operationId: string,
+  idOperacion: string,
   token?: string
 ): Promise<TrackResponse> {
-  const host = getHost();
-
-  // 1. Intento por Gateway
-  try {
-    const res = await fetch(`${getApiBase()}/api/tests/carg/track/${operationId}`, {
+  return fetchJson<TrackResponse>(
+    `${getApiBase()}/api/tests/carg/track/${encodeURIComponent(idOperacion)}`,
+    {
+      method: 'GET',
       headers: getHeaders(token),
-    });
-    if (res.ok) return await res.json();
-  } catch (_) {}
-
-  // 2. Intento directo (:8018)
-  try {
-    const res = await fetch(`http://${host}:8018/api/carg/track/${operationId}`, {
-      headers: getHeaders(token),
-    });
-    if (res.ok) return await res.json();
-  } catch (_) {}
-
-  // 3. Intento por Proxy inverso
-  const res = await fetch(`/api/carg/track/${operationId}`, {
-    headers: getHeaders(token),
-  });
-  if (!res.ok) {
-    throw new Error(`Error consultando estado de operación: ${res.status}`);
-  }
-  return await res.json();
+    },
+    'Error al rastrear operacion CARG'
+  );
 }
 
 export async function obtenerHistorial(
@@ -166,63 +106,29 @@ export async function obtenerHistorial(
   page: number = 1,
   size: number = 50
 ): Promise<HistorialItem[]> {
-  const host = getHost();
-  const query = `?page=${page}&size=${size}`;
-
-  // 1. Intento por Gateway
-  try {
-    const res = await fetch(`${getApiBase()}/api/tests/carg/paciente/${idPaciente}/historial${query}`, {
-      headers: getHeaders(token),
-    });
-    if (res.ok) return await res.json();
-  } catch (_) {}
-
-  // 2. Intento directo (:8018)
-  try {
-    const res = await fetch(`http://${host}:8018/api/carg/paciente/${idPaciente}/historial${query}`, {
-      headers: getHeaders(token),
-    });
-    if (res.ok) return await res.json();
-  } catch (_) {}
-
-  // 3. Intento por Proxy inverso
-  const res = await fetch(`/api/carg/paciente/${idPaciente}/historial${query}`, {
-    headers: getHeaders(token),
-  });
-  if (!res.ok) {
-    throw new Error(`Error obteniendo historial (${res.status})`);
+  if (!idPaciente || idPaciente.trim().length === 0) {
+    throw new Error('Identificador de paciente requerido');
   }
-  return await res.json();
+  return fetchJson<HistorialItem[]>(
+    `${getApiBase()}/api/tests/carg/pacientes/${encodeURIComponent(idPaciente.trim())}/historial?page=${page}&size=${size}`,
+    {
+      method: 'GET',
+      headers: getHeaders(token),
+    },
+    'Error al obtener historial del paciente'
+  );
 }
 
 export async function obtenerDetalle(
   idTest: number,
   token?: string
 ): Promise<TestDetalleResponse> {
-  const host = getHost();
-
-  // 1. Intento por Gateway
-  try {
-    const res = await fetch(`${getApiBase()}/api/tests/carg/${idTest}`, {
+  return fetchJson<TestDetalleResponse>(
+    `${getApiBase()}/api/tests/carg/${idTest}`,
+    {
+      method: 'GET',
       headers: getHeaders(token),
-    });
-    if (res.ok) return await res.json();
-  } catch (_) {}
-
-  // 2. Intento directo (:8018)
-  try {
-    const res = await fetch(`http://${host}:8018/api/carg/${idTest}`, {
-      headers: getHeaders(token),
-    });
-    if (res.ok) return await res.json();
-  } catch (_) {}
-
-  // 3. Intento por Proxy inverso
-  const res = await fetch(`/api/carg/${idTest}`, {
-    headers: getHeaders(token),
-  });
-  if (!res.ok) {
-    throw new Error(`Error obteniendo detalle del test (${res.status})`);
-  }
-  return await res.json();
+    },
+    'Error al obtener detalle del test CARG'
+  );
 }

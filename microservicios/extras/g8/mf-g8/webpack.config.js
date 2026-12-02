@@ -59,8 +59,20 @@ module.exports = {
   plugins: [
     new webpack.DefinePlugin({
       'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV || 'production'),
-      'process.env': JSON.stringify({ NODE_ENV: 'production' }),
-      'process': JSON.stringify({ env: { NODE_ENV: 'production' } }),
+      'process.env.REACT_APP_API_BASE': JSON.stringify(process.env.REACT_APP_API_BASE || ''),
+      'process.env.REACT_APP_PACIENTES_API_BASE': JSON.stringify(process.env.REACT_APP_PACIENTES_API_BASE || ''),
+      'process.env': JSON.stringify({
+        NODE_ENV: process.env.NODE_ENV || 'production',
+        REACT_APP_API_BASE: process.env.REACT_APP_API_BASE || '',
+        REACT_APP_PACIENTES_API_BASE: process.env.REACT_APP_PACIENTES_API_BASE || '',
+      }),
+      'process': JSON.stringify({
+        env: {
+          NODE_ENV: process.env.NODE_ENV || 'production',
+          REACT_APP_API_BASE: process.env.REACT_APP_API_BASE || '',
+          REACT_APP_PACIENTES_API_BASE: process.env.REACT_APP_PACIENTES_API_BASE || '',
+        },
+      }),
     }),
     new ModuleFederationPlugin({
       name: 'mfG8',

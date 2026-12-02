@@ -1,11 +1,13 @@
 import { PacienteDemografico } from '../types/carg.types';
 
 function getPacientesApiBase(): string {
-  if (typeof window !== 'undefined' && window.location) {
-    const host = window.location.hostname || 'localhost';
-    return `http://${host}:8085`;
+  if (typeof window !== 'undefined' && (window as any).__PACIENTES_API_BASE__) {
+    return (window as any).__PACIENTES_API_BASE__;
   }
-  return 'http://localhost:8085';
+  if (typeof process !== 'undefined' && (process.env as any)?.REACT_APP_PACIENTES_API_BASE) {
+    return (process.env as any).REACT_APP_PACIENTES_API_BASE;
+  }
+  return '';
 }
 
 export class PacienteService {
@@ -13,16 +15,18 @@ export class PacienteService {
    * Consulta los datos demográficos y antropométricos iniciales del paciente desde el servicio mock.
    * Permite precargar nombre y edad para mostrarlos en la Top Bar institucional.
    */
-  static async obtenerPaciente(idPaciente: string): Promise<PacienteDemografico | null> {
+  static async obtenerPaciente(idPaciente: string, token?: string): Promise<PacienteDemografico | null> {
     if (!idPaciente) return null;
 
     const apiBase = getPacientesApiBase();
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
     try {
       const res = await fetch(`${apiBase}/api/pacientes/${encodeURIComponent(idPaciente)}`, {
         method: 'GET',
-        headers: {
-          Accept: 'application/json',
-        },
+        headers,
       });
 
       if (!res.ok) {

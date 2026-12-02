@@ -20,6 +20,7 @@ import org.springframework.security.oauth2.jwt.*;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -30,6 +31,7 @@ import java.security.KeyFactory;
 import java.security.interfaces.ECPublicKey;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.Collection;
 import java.util.List;
@@ -48,8 +50,11 @@ public class SecurityConfig {
     @Value("${app.jwt.audience:tests-geriatricos-api}")
     private String expectedAudience;
 
-    @Value("${app.cors.allowed-origin-patterns:http://localhost:*,http://127.0.0.1:*}")
-    private List<String> allowedOriginPatterns;
+    @Value("${app.jwt.fail-fast:true}")
+    private boolean jwtFailFast;
+
+    @Value("${app.cors.allowed-origins:http://localhost:4200}")
+    private String corsAllowedOrigins;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -60,6 +65,8 @@ public class SecurityConfig {
                 .headers(headers -> headers
                         .frameOptions(frame -> frame.deny())
                         .contentTypeOptions(content -> {})
+                        .referrerPolicy(referrer -> referrer.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))
+                        .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'none'; frame-ancestors 'none'"))
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
@@ -84,15 +91,15 @@ public class SecurityConfig {
             Object rolesClaim = jwt.getClaims().get("roles");
             if (rolesClaim instanceof List<?> list) {
                 for (Object r : list) {
-                    if (r != null) {
-                        String role = r.toString().toUpperCase();
+                    if (r != null && !r.toString().isBlank()) {
+                        String role = r.toString().trim().toUpperCase();
                         authorities.add(new SimpleGrantedAuthority(role.startsWith("ROLE_") ? role : "ROLE_" + role));
                     }
                 }
             } else if (rolesClaim instanceof String str) {
                 for (String r : str.split("[,\\s]+")) {
                     if (!r.isBlank()) {
-                        String role = r.toUpperCase();
+                        String role = r.trim().toUpperCase();
                         authorities.add(new SimpleGrantedAuthority(role.startsWith("ROLE_") ? role : "ROLE_" + role));
                     }
                 }
@@ -100,16 +107,18 @@ public class SecurityConfig {
 
             String singleRole = jwt.getClaimAsString("role");
             if (singleRole != null && !singleRole.isBlank()) {
-                String role = singleRole.toUpperCase();
+                String role = singleRole.trim().toUpperCase();
                 authorities.add(new SimpleGrantedAuthority(role.startsWith("ROLE_") ? role : "ROLE_" + role));
             }
 
-            // Inferencia de roles por prefijo de identidad del sujeto
-            String subject = jwt.getSubject();
-            if (subject != null && subject.toUpperCase().startsWith("G-")) {
-                authorities.add(new SimpleGrantedAuthority("ROLE_GERIATRA"));
-            } else if (subject != null && subject.toUpperCase().startsWith("P-")) {
-                authorities.add(new SimpleGrantedAuthority("ROLE_PACIENTE"));
+            Object authClaim = jwt.getClaims().get("authorities");
+            if (authClaim instanceof List<?> list) {
+                for (Object item : list) {
+                    if (item != null && !item.toString().isBlank()) {
+                        String auth = item.toString().trim().toUpperCase();
+                        authorities.add(new SimpleGrantedAuthority(auth.startsWith("ROLE_") ? auth : "ROLE_" + auth));
+                    }
+                }
             }
 
             return authorities;
@@ -121,11 +130,20 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOriginPatterns(allowedOriginPatterns != null && !allowedOriginPatterns.isEmpty()
-                ? allowedOriginPatterns
-                : List.of("http://localhost:*", "http://127.0.0.1:*"));
+        List<String> origins = Arrays.stream(corsAllowedOrigins.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isBlank() && !"*".equals(s))
+                .toList();
+        configuration.setAllowedOrigins(origins.isEmpty() ? List.of("http://localhost:4200") : origins);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Operation-Id", "idempotency-key", "Accept"));
+        configuration.setAllowedHeaders(List.of(
+                "Authorization",
+                "Content-Type",
+                "X-Operation-Id",
+                "idempotency-key",
+                "Accept",
+                "X-Requested-With"
+        ));
         configuration.setAllowCredentials(true);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
@@ -136,46 +154,45 @@ public class SecurityConfig {
     public JwtDecoder jwtDecoder() {
         try {
             File keyFile = new File(publicKeyPath);
-            if (!keyFile.exists()) {
-                keyFile = new File("../tests-geriatricos-microservicios/backend/secrets/public/jwt_public.pem");
+            if (!keyFile.exists() || !keyFile.isFile()) {
+                if (jwtFailFast) {
+                    throw new IllegalStateException("Llave publica JWT ES256 no disponible en la configuracion");
+                }
+                return token -> {
+                    throw new JwtException("Llave publica JWT ES256 no configurada");
+                };
             }
-            if (!keyFile.exists()) {
-                keyFile = new File("../../tests-geriatricos-microservicios/backend/secrets/public/jwt_public.pem");
-            }
-            if (!keyFile.exists()) {
-                keyFile = new File("../../../tests-geriatricos-microservicios/backend/secrets/public/jwt_public.pem");
-            }
 
-            if (keyFile.exists()) {
-                String pem = Files.readString(keyFile.toPath())
-                        .replace("-----BEGIN PUBLIC KEY-----", "")
-                        .replace("-----END PUBLIC KEY-----", "")
-                        .replaceAll("\\s+", "");
-                byte[] encoded = Base64.getDecoder().decode(pem);
-                KeyFactory keyFactory = KeyFactory.getInstance("EC");
-                ECPublicKey publicKey = (ECPublicKey) keyFactory.generatePublic(new X509EncodedKeySpec(encoded));
+            String pem = Files.readString(keyFile.toPath())
+                    .replace("-----BEGIN PUBLIC KEY-----", "")
+                    .replace("-----END PUBLIC KEY-----", "")
+                    .replaceAll("\\s+", "");
+            byte[] encoded = Base64.getDecoder().decode(pem);
+            KeyFactory keyFactory = KeyFactory.getInstance("EC");
+            ECPublicKey publicKey = (ECPublicKey) keyFactory.generatePublic(new X509EncodedKeySpec(encoded));
 
-                DefaultJWTProcessor<SecurityContext> jwtProcessor = new DefaultJWTProcessor<>();
-                jwtProcessor.setJWSKeySelector(new SingleKeyJWSKeySelector<>(JWSAlgorithm.ES256, publicKey));
+            DefaultJWTProcessor<SecurityContext> jwtProcessor = new DefaultJWTProcessor<>();
+            jwtProcessor.setJWSKeySelector(new SingleKeyJWSKeySelector<>(JWSAlgorithm.ES256, publicKey));
 
-                NimbusJwtDecoder decoder = new NimbusJwtDecoder(jwtProcessor);
+            NimbusJwtDecoder decoder = new NimbusJwtDecoder(jwtProcessor);
 
-                OAuth2TokenValidator<Jwt> withIssuer = JwtValidators.createDefaultWithIssuer(expectedIssuer);
-                OAuth2TokenValidator<Jwt> withAudience = new JwtClaimValidator<List<String>>(
-                        JwtClaimNames.AUD,
-                        aud -> aud != null && aud.contains(expectedAudience)
-                );
-                decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(withIssuer, withAudience));
+            OAuth2TokenValidator<Jwt> withIssuer = JwtValidators.createDefaultWithIssuer(expectedIssuer);
+            OAuth2TokenValidator<Jwt> withAudience = new JwtClaimValidator<List<String>>(
+                    JwtClaimNames.AUD,
+                    aud -> aud != null && aud.contains(expectedAudience)
+            );
+            decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(withIssuer, withAudience));
 
-                return decoder;
-            }
+            return decoder;
+        } catch (IllegalStateException e) {
+            throw e;
         } catch (Exception e) {
-            // Permitir fallback en ejecución o tests
+            if (jwtFailFast) {
+                throw new IllegalStateException("Error critico inicializando validador JWT ES256", e);
+            }
+            return token -> {
+                throw new JwtException("Error inicializando validador JWT ES256");
+            };
         }
-
-        return token -> {
-            throw new org.springframework.security.oauth2.jwt.JwtException("Llave publica ES256 no encontrada en " + publicKeyPath);
-        };
     }
 }
-

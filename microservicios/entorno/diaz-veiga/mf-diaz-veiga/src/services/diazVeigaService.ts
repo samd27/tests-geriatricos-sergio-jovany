@@ -15,22 +15,26 @@ export interface EncolarPayload {
   respuestas: RespuestaItem[];
 }
 
-const getHost = (): string => {
-  if (typeof window !== 'undefined' && window.location?.hostname) {
-    return window.location.hostname;
-  }
-  return 'localhost';
-};
-
 const getApiBase = (): string => {
+  if (typeof window !== 'undefined' && (window as any).__API_BASE__) {
+    return (window as any).__API_BASE__;
+  }
   if (typeof process !== 'undefined' && (process.env as any)?.REACT_APP_API_BASE) {
     return (process.env as any).REACT_APP_API_BASE;
   }
-  if (typeof window !== 'undefined' && (window.location.port === '' || window.location.port === '80' || window.location.port === '8080')) {
-    return '';
-  }
-  return `http://${getHost()}:8000`;
+  return '';
 };
+
+async function fetchJson<T>(url: string, init: RequestInit, fallbackMsg: string): Promise<T> {
+  const res = await fetch(url, init);
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => ({} as Record<string, any>));
+    throw new Error(
+      errBody.mensaje || errBody.message || errBody.detail || errBody.error || `${fallbackMsg} (HTTP ${res.status})`
+    );
+  }
+  return res.json();
+}
 
 function getHeaders(token?: string, operationId?: string): HeadersInit {
   const headers: Record<string, string> = {
@@ -51,40 +55,15 @@ export async function previsualizarEvaluacion(
   payload: EncolarPayload,
   token?: string
 ): Promise<PreviewResponse> {
-  const host = getHost();
-
-  try {
-    const res = await fetch(`${getApiBase()}/api/tests/diaz-veiga/preview`, {
+  return fetchJson<PreviewResponse>(
+    `${getApiBase()}/api/tests/diaz-veiga/preview`,
+    {
       method: 'POST',
       headers: getHeaders(token),
       body: JSON.stringify(payload),
-    });
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  try {
-    const res = await fetch(`http://${host}:80/api/diaz-veiga/preview`, {
-      method: 'POST',
-      headers: getHeaders(token),
-      body: JSON.stringify(payload),
-    });
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  const fallbackRes = await fetch(`http://${host}:8015/api/diaz-veiga/preview`, {
-    method: 'POST',
-    headers: getHeaders(token),
-    body: JSON.stringify(payload),
-  });
-
-  if (!fallbackRes.ok) {
-    const errorBody = await fallbackRes.json().catch(() => ({}));
-    throw new Error(
-      errorBody.mensaje || errorBody.message || errorBody.error || `Error al calcular previsualización Díaz-Veiga (HTTP ${fallbackRes.status})`
-    );
-  }
-
-  return fallbackRes.json();
+    },
+    'Error al calcular previsualizacion Díaz-Veiga'
+  );
 }
 
 export async function encolarEvaluacion(
@@ -92,74 +71,32 @@ export async function encolarEvaluacion(
   token?: string,
   operationId?: string
 ): Promise<OperationResponse> {
-  const host = getHost();
   const opId =
     operationId ||
-    (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `op-dv-${Date.now()}`);
-
-  try {
-    const res = await fetch(`${getApiBase()}/api/tests/diaz-veiga/enqueue`, {
+    (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `op-diaz-veiga-${Date.now()}`);
+  return fetchJson<OperationResponse>(
+    `${getApiBase()}/api/tests/diaz-veiga/enqueue`,
+    {
       method: 'POST',
       headers: getHeaders(token, opId),
       body: JSON.stringify(payload),
-    });
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  try {
-    const res = await fetch(`http://${host}:80/api/diaz-veiga/enqueue`, {
-      method: 'POST',
-      headers: getHeaders(token, opId),
-      body: JSON.stringify(payload),
-    });
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  const fallbackRes = await fetch(`http://${host}:8015/api/diaz-veiga/enqueue`, {
-    method: 'POST',
-    headers: getHeaders(token, opId),
-    body: JSON.stringify(payload),
-  });
-
-  if (!fallbackRes.ok) {
-    const errorBody = await fallbackRes.json().catch(() => ({}));
-    throw new Error(
-      errorBody.mensaje || errorBody.message || errorBody.error || `Error al encolar evaluación Díaz-Veiga (HTTP ${fallbackRes.status})`
-    );
-  }
-
-  return fallbackRes.json();
+    },
+    'Error al encolar evaluacion Díaz-Veiga'
+  );
 }
 
 export async function rastrearOperacion(
   idOperacion: string,
   token?: string
 ): Promise<TrackResponse> {
-  const host = getHost();
-
-  try {
-    const res = await fetch(`${getApiBase()}/api/tests/diaz-veiga/track/${encodeURIComponent(idOperacion)}`, {
+  return fetchJson<TrackResponse>(
+    `${getApiBase()}/api/tests/diaz-veiga/track/${encodeURIComponent(idOperacion)}`,
+    {
+      method: 'GET',
       headers: getHeaders(token),
-    });
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  try {
-    const res = await fetch(`http://${host}:80/api/diaz-veiga/track/${encodeURIComponent(idOperacion)}`, {
-      headers: getHeaders(token),
-    });
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  const fallbackRes = await fetch(`http://${host}:8015/api/diaz-veiga/track/${encodeURIComponent(idOperacion)}`, {
-    headers: getHeaders(token),
-  });
-
-  if (!fallbackRes.ok) {
-    throw new Error(`Error al rastrear operación Díaz-Veiga ${idOperacion} (HTTP ${fallbackRes.status})`);
-  }
-
-  return fallbackRes.json();
+    },
+    'Error al rastrear operacion Díaz-Veiga'
+  );
 }
 
 export async function obtenerHistorial(
@@ -168,64 +105,29 @@ export async function obtenerHistorial(
   page: number = 1,
   size: number = 50
 ): Promise<HistorialItem[]> {
-  const host = getHost();
-
-  try {
-    const res = await fetch(
-      `${getApiBase()}/api/tests/diaz-veiga/paciente/${encodeURIComponent(idPaciente)}/historial?page=${page}&size=${size}`,
-      { headers: getHeaders(token) }
-    );
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  try {
-    const res = await fetch(
-      `http://${host}:80/api/diaz-veiga/paciente/${encodeURIComponent(idPaciente)}/historial?page=${page}&size=${size}`,
-      { headers: getHeaders(token) }
-    );
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  const fallbackRes = await fetch(
-    `http://${host}:8015/api/diaz-veiga/paciente/${encodeURIComponent(idPaciente)}/historial?page=${page}&size=${size}`,
-    { headers: getHeaders(token) }
-  );
-
-  if (!fallbackRes.ok) {
-    throw new Error(`Error al consultar historial del paciente ${idPaciente} (HTTP ${fallbackRes.status})`);
+  if (!idPaciente || idPaciente.trim().length === 0) {
+    throw new Error('Identificador de paciente requerido');
   }
-
-  return fallbackRes.json();
+  return fetchJson<HistorialItem[]>(
+    `${getApiBase()}/api/tests/diaz-veiga/pacientes/${encodeURIComponent(idPaciente.trim())}/historial?page=${page}&size=${size}`,
+    {
+      method: 'GET',
+      headers: getHeaders(token),
+    },
+    'Error al obtener historial del paciente'
+  );
 }
 
 export async function obtenerDetalle(
   idTest: number,
   token?: string
 ): Promise<TestDetalleResponse> {
-  const host = getHost();
-
-  try {
-    const res = await fetch(`${getApiBase()}/api/tests/diaz-veiga/${idTest}`, {
+  return fetchJson<TestDetalleResponse>(
+    `${getApiBase()}/api/tests/diaz-veiga/${idTest}`,
+    {
+      method: 'GET',
       headers: getHeaders(token),
-    });
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  try {
-    const res = await fetch(`http://${host}:80/api/diaz-veiga/${idTest}`, {
-      headers: getHeaders(token),
-    });
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  const fallbackRes = await fetch(`http://${host}:8015/api/diaz-veiga/${idTest}`, {
-    headers: getHeaders(token),
-  });
-
-  if (!fallbackRes.ok) {
-    throw new Error(`No se pudo obtener el detalle del test Díaz-Veiga ${idTest} (HTTP ${fallbackRes.status})`);
-  }
-
-  return fallbackRes.json();
+    },
+    'Error al obtener detalle del test Díaz-Veiga'
+  );
 }
-

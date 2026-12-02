@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title-d">
-  <title id="title-d">Concepto D: Hoja de Ginkgo</title>
-  <g id="symbol-d" fill="#18181B">
-    <!-- Hoja de Ginkgo: ícono universal de longevidad, memoria y gerontología -->
-    <path d="M 124 220 L 132 220 C 132 186 144 158 168 132 C 192 106 216 88 216 68 C 216 46 196 36 174 36 C 152 36 136 50 128 68 C 120 50 104 36 82 36 C 60 36 40 46 40 68 C 40 88 64 106 88 132 C 112 158 124 186 124 220 Z M 128 92 C 134 78 148 62 170 62 C 184 62 192 68 192 76 C 192 88 172 104 152 124 C 134 142 128 160 128 174 C 128 160 122 142 104 124 C 84 104 64 88 64 76 C 64 68 72 62 86 62 C 108 62 122 78 128 92 Z" />
-  </g>
-</svg>

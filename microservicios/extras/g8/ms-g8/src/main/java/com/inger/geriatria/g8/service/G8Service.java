@@ -262,7 +262,7 @@ public class G8Service {
                     .tipoTest("G8")
                     .idPacienteLocal(paciente.getIdPacienteLocal())
                     .uidPaciente(request.idPaciente())
-                    .idGeriatra(inbox.getIdUsuario() != null ? inbox.getIdUsuario() : "G-010")
+                    .idGeriatra(requireEvaluador(inbox.getIdUsuario()))
                     .fechaCreacion(LocalDate.now())
                     .numeroEvaluacion(numeroEvaluacion)
                     .puntuacionTotal(calculo.puntuacionTotal())
@@ -287,15 +287,28 @@ public class G8Service {
             log.info("Test G8 procesado exitosamente [idTest={}, folio={}, eval={}, idOperacion={}]",
                     testEntity.getIdTest(), folio, numeroEvaluacion, idOperacion);
 
-        } catch (Exception e) {
-            log.error("Fallo al procesar operación G8 {}: {}", idOperacion, e.getMessage(), e);
+        } catch (IllegalArgumentException | com.fasterxml.jackson.core.JsonProcessingException e) {
+            log.warn("Error de validacion al procesar operacion {}: {}", idOperacion, e.getMessage());
             inbox.setEstado("failed");
-            inbox.setError(e.getMessage());
+            inbox.setError("Error de validacion en los datos de la evaluacion");
             inboxEventRepository.saveAndFlush(inbox);
+        } catch (Exception e) {
+            log.error("Fallo interno al procesar operacion {}: {}", idOperacion, e.getMessage(), e);
+            inbox.setEstado("failed");
+            inbox.setError("Error interno al procesar la evaluacion. Por favor intente nuevamente.");
+            inboxEventRepository.saveAndFlush(inbox);
+            throw new RuntimeException("Error interno procesando operacion " + idOperacion, e);
         }
     }
 
     private G8PreviewResponseDTO mapToPreview(CalculoClinicoG8 calculo, String observaciones) {
         return new G8PreviewResponseDTO(calculo, calculo.clasificacionClinica(), calculo.descripcionClinica());
+    }
+
+    private String requireEvaluador(String idGeriatra) {
+        if (idGeriatra == null || idGeriatra.isBlank()) {
+            throw new IllegalArgumentException("Identificador de evaluador ausente en evento inbox");
+        }
+        return idGeriatra;
     }
 }

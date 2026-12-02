@@ -132,3 +132,14 @@ docker-compose.override.yml
 *.sqlite3
 microservicios/mock-pacientes/pacientes.db
 
+# Exclusiones para despliegue limpio en servidor
+abrir-puertos-firewall.bat
+anti-slop/
+branding/
+componentes-base/
+PLANTILLA_NUEVO_TEST.md
+scripts/
+tests/
+microservicios/mock-pacientes/
+
+

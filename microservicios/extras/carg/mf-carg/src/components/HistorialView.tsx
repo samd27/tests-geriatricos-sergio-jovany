@@ -16,6 +16,40 @@ import {
   LucideIcon,
 } from 'lucide-react';
 import { HistorialItem, TestDetalleResponse, NivelRiesgoCarg } from '../types/carg.types';
+import { EvolucionChart, FranjaClinica } from './EvolucionChart';
+
+const FRANJAS_CARG: FranjaClinica[] = [
+  {
+    min: 4,
+    max: 8,
+    etiqueta: 'Frágil · Alto riesgo',
+    rangoTexto: '4-8 dominios',
+    colorFondo: '#FEF2F2',
+    colorTexto: '#991B1B',
+    colorPunto: '#991B1B',
+    colorBordePunto: '#FECACA',
+  },
+  {
+    min: 2,
+    max: 3.99,
+    etiqueta: 'Vulnerable · Riesgo moderado',
+    rangoTexto: '2-3 dominios',
+    colorFondo: '#FFFBEB',
+    colorTexto: '#92400E',
+    colorPunto: '#B45309',
+    colorBordePunto: '#FDE68A',
+  },
+  {
+    min: 0,
+    max: 1.99,
+    etiqueta: 'Robusto · Bajo riesgo',
+    rangoTexto: '0-1 dominios',
+    colorFondo: '#ECFDF3',
+    colorTexto: '#166534',
+    colorPunto: '#166534',
+    colorBordePunto: '#BBF7D0',
+  },
+];
 
 export interface EstiloBadgeHistorial {
   clase: string;
@@ -65,7 +99,7 @@ const getBadgeCarg = (nivel: NivelRiesgoCarg): EstiloBadgeHistorial => {
 
 export const HistorialView: React.FC<HistorialViewProps> = ({
   idPaciente,
-  idGeriatra = 'G-010',
+  idGeriatra = 'Evaluador',
   token,
   nombrePaciente,
   edadPaciente,
@@ -133,7 +167,7 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
   const estiloReciente = ultimaEvaluacion ? getBadgeCarg(ultimaEvaluacion.nivelRiesgo) : null;
 
   return (
-    <div className="min-h-screen bg-[#F8F5F0] text-[#2B1D14]">
+    <div className="min-h-screen bg-[#F5F1EB] text-[#2B1D14]">
       {/* 1. Top Bar del Historial (Idéntica a HeaderEvaluacion) */}
       <div
         className="sticky top-0 z-40 bg-[#3C2415] text-[#FDFBF7] py-2.5 px-4 sm:px-6 border-b-[3px] border-[#B38E5D] shadow-md transition-all"
@@ -151,15 +185,23 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
               <span>{textoRetorno}</span>
             </button>
 
-            <div className="hidden sm:flex w-9 h-9 rounded-lg bg-[#5A3A25] text-[#FAF7F2] border border-[#C8AD8D] items-center justify-center shrink-0 shadow-sm">
-              <History className="w-4 h-4 text-[#FAF7F2]" />
-            </div>
+            <svg
+              viewBox="0 0 256 256"
+              className="hidden sm:block w-8 h-8 text-[#FAF7F2] shrink-0"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M 128 220 C 88 220 48 186 48 136 C 48 98 72 68 96 46 L 110 62 C 90 80 72 104 72 136 C 72 170 100 196 128 196 Z" />
+              <path d="M 128 220 C 168 220 208 186 208 136 C 208 98 184 68 160 46 L 146 62 C 166 80 184 104 184 136 C 184 170 156 196 128 196 Z" />
+              <circle cx="128" cy="116" r="24" />
+              <path fill="#C8AD8D" d="M 128 44 C 134 56 142 68 142 78 C 142 86 136 92 128 92 C 120 92 114 86 114 78 C 114 68 122 56 128 44 Z" />
+            </svg>
             <div className="flex flex-col min-w-0">
               <span className="text-xs sm:text-sm font-extrabold tracking-wider text-white truncate">
                 SISTEMA DE EVALUACIÓN GERIÁTRICA
               </span>
               <span className="text-[10px] sm:text-xs font-semibold text-[#E5D5C0] tracking-wide hidden sm:block truncate">
-                REGISTRO LONGITUDINAL DE EVALUACIONES
+                GUÍA DE INSTRUMENTOS DE EVALUACIÓN GERIÁTRICA INTEGRAL
               </span>
             </div>
           </div>
@@ -168,7 +210,7 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
             <div className="inline-flex items-center gap-1.5 bg-[#4F321F] border border-[#7B5235] px-2.5 py-1.5 rounded-md text-xs sm:text-sm">
               <User className="w-3.5 h-3.5 text-[#C8AD8D] shrink-0" />
               <span className="text-[#D6C2A9]">Paciente:</span>
-              <span className="font-extrabold text-white">{idPaciente || 'P-001'}</span>
+              <span className="font-extrabold text-white">{idPaciente || '—'}</span>
               {nombrePaciente && (
                 <span className="text-[#E5D5C0] font-semibold border-l border-[#7B5235] pl-1.5 ml-0.5 hidden md:inline truncate max-w-[200px] lg:max-w-[280px]">
                   {nombrePaciente} {edadPaciente ? `(${edadPaciente} a)` : ''}
@@ -178,7 +220,7 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
 
             <div className="inline-flex items-center gap-1.5 bg-[#4F321F] border border-[#7B5235] px-2.5 py-1.5 rounded-md text-xs sm:text-sm">
               <span className="text-[#D6C2A9]">Evaluador:</span>
-              <span className="font-extrabold text-white">{idGeriatra || 'G-010'}</span>
+              <span className="font-extrabold text-white">{idGeriatra || 'Evaluador'}</span>
             </div>
           </div>
         </div>
@@ -268,6 +310,29 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
             )}
           </div>
         </div>
+
+        {!cargando && !error && items.length > 0 && (
+          <EvolucionChart
+            puntos={items.map((h) => ({
+              idTest: h.idTest,
+              numeroEvaluacion: h.numeroEvaluacion,
+              folio: h.folio,
+              fechaCreacion: h.fechaCreacion,
+              puntuacionTotal: h.puntuacionTotal,
+              categoriaKey: h.nivelRiesgo,
+              categoriaTexto: getBadgeCarg(h.nivelRiesgo).texto,
+            }))}
+            titulo="Evolución de Dominios Comprometidos (CARG/ASCO)"
+            minPuntos={0}
+            maxPuntos={8}
+            unidadPuntos="dominios"
+            mayorPuntajeEsMejor={false}
+            franjas={FRANJAS_CARG}
+            umbralesCorte={[2, 4]}
+            cargandoDetalle={cargandoDetalle}
+            onSelectTest={verDetalle}
+          />
+        )}
 
         {/* Estado de carga o error */}
         {cargando && (

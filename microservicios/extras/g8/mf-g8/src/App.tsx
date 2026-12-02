@@ -50,7 +50,7 @@ export const App: React.FC<AppProps> = ({
         return parts[idx + 2];
       }
     }
-    return 'P-001';
+    return process.env.NODE_ENV !== 'production' ? 'P-001' : '';
   });
 
   const [idGeriatra, setIdGeriatra] = useState<string>(() => {
@@ -62,7 +62,7 @@ export const App: React.FC<AppProps> = ({
         return parts[idx + 2];
       }
     }
-    return 'G-010';
+    return process.env.NODE_ENV !== 'production' ? 'G-010' : '';
   });
 
   const [token, setToken] = useState<string>(tokenProp || '');
@@ -116,7 +116,7 @@ export const App: React.FC<AppProps> = ({
   // Carga demográfica del paciente
   useEffect(() => {
     if (idPaciente) {
-      PacienteService.obtenerPaciente(idPaciente).then((datos) => {
+      PacienteService.obtenerPaciente(idPaciente, token).then((datos) => {
         if (datos) setPacienteData(datos);
       });
     }
@@ -316,7 +316,7 @@ export const App: React.FC<AppProps> = ({
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] text-[#2B1D14] pb-28">
+    <div className="min-h-screen bg-[#F5F1EB] text-[#2B1D14] pb-28">
       {/* Top Bar fija y Sub-cabecera */}
       <HeaderEvaluacion
         idPaciente={idPaciente}

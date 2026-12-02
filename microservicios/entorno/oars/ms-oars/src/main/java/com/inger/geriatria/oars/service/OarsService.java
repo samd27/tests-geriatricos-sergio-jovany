@@ -74,7 +74,7 @@ public class OarsService {
             mensaje.put("idOperacion", opId);
             mensaje.put("idGeriatra", idGeriatra);
             mensaje.put("idPaciente", request.idPaciente());
-            mensaje.put("fechaCreacion", request.fechaCreacion().toString());
+            mensaje.put("fechaCreacion", (request.fechaCreacion() != null ? request.fechaCreacion() : java.time.LocalDate.now()).toString());
 
             if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
                 org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
@@ -282,11 +282,17 @@ public class OarsService {
             log.info("Test OARS procesado y persistido con éxito [idTest={}, folio={}, eval={}, idOperacion={}]",
                     testEntity.getIdTest(), folio, numeroEvaluacion, idOperacion);
 
-        } catch (Exception e) {
-            log.error("Fallo al procesar operacion de OARS {}: {}", idOperacion, e.getMessage(), e);
+        } catch (IllegalArgumentException | com.fasterxml.jackson.core.JsonProcessingException e) {
+            log.warn("Error de validacion al procesar operacion {}: {}", idOperacion, e.getMessage());
             inbox.setEstado("failed");
-            inbox.setError(e.getMessage());
+            inbox.setError("Error de validacion en los datos de la evaluacion");
             inboxEventRepository.saveAndFlush(inbox);
+        } catch (Exception e) {
+            log.error("Fallo interno al procesar operacion {}: {}", idOperacion, e.getMessage(), e);
+            inbox.setEstado("failed");
+            inbox.setError("Error interno al procesar la evaluacion. Por favor intente nuevamente.");
+            inboxEventRepository.saveAndFlush(inbox);
+            throw new RuntimeException("Error interno procesando operacion " + idOperacion, e);
         }
     }
 }

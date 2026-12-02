@@ -11,22 +11,28 @@ export interface PacienteMockDataBase {
 }
 
 function getPacientesApiBase(): string {
-  if (typeof window !== 'undefined' && window.location) {
-    const host = window.location.hostname || 'localhost';
-    return `http://${host}:8085`;
+  if (typeof window !== 'undefined' && (window as any).__PACIENTES_API_BASE__) {
+    return (window as any).__PACIENTES_API_BASE__;
   }
-  return 'http://localhost:8085';
+  if (typeof process !== 'undefined' && (process.env as any)?.REACT_APP_PACIENTES_API_BASE) {
+    return (process.env as any).REACT_APP_PACIENTES_API_BASE;
+  }
+  return '';
 }
 
 export class PacienteService {
-  static async obtenerPaciente(idPaciente: string): Promise<PacienteMockDataBase | null> {
+  static async obtenerPaciente(idPaciente: string, token?: string): Promise<PacienteMockDataBase | null> {
     if (!idPaciente) return null;
 
     const apiBase = getPacientesApiBase();
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
     try {
       const res = await fetch(`${apiBase}/api/pacientes/${encodeURIComponent(idPaciente)}`, {
         method: 'GET',
-        headers: { Accept: 'application/json' },
+        headers,
       });
 
       if (res.ok) {
@@ -49,16 +55,6 @@ export class PacienteService {
     } catch (err) {
       console.warn(`[PacienteService] No se pudo conectar a ${apiBase}, usando respaldo local:`, err);
     }
-
-    return {
-      id: idPaciente,
-      idPaciente,
-      nombres: 'Juan',
-      apellidoPaterno: 'Pérez',
-      apellidoMaterno: 'González',
-      nombreCompleto: 'Juan Pérez González',
-      edad: 76,
-      sexo: 'Masculino',
-    };
+    return null;
   }
 }

@@ -8,19 +8,26 @@ import {
   TrackResponse,
 } from '../types/braden.types';
 
-const getHost = (): string => {
-  if (typeof window !== 'undefined' && window.location?.hostname) {
-    return window.location.hostname;
-  }
-  return 'localhost';
-};
-
 const getApiBase = (): string => {
+  if (typeof window !== 'undefined' && (window as any).__API_BASE__) {
+    return (window as any).__API_BASE__;
+  }
   if (typeof process !== 'undefined' && (process.env as any)?.REACT_APP_API_BASE) {
     return (process.env as any).REACT_APP_API_BASE;
   }
-  return `http://${getHost()}:8000`;
+  return '';
 };
+
+async function fetchJson<T>(url: string, init: RequestInit, fallbackMsg: string): Promise<T> {
+  const res = await fetch(url, init);
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => ({} as Record<string, any>));
+    throw new Error(
+      errBody.mensaje || errBody.message || errBody.detail || errBody.error || `${fallbackMsg} (HTTP ${res.status})`
+    );
+  }
+  return res.json();
+}
 
 function getHeaders(token?: string, operationId?: string): HeadersInit {
   const headers: Record<string, string> = {
@@ -43,7 +50,6 @@ export async function previsualizarEvaluacion(
   observaciones?: string,
   token?: string
 ): Promise<PreviewResponse> {
-  const host = getHost();
   const payload = {
     idPaciente,
     fechaCreacion: new Date().toISOString().split('T')[0],
@@ -51,29 +57,15 @@ export async function previsualizarEvaluacion(
     respuestas,
     observaciones: observaciones || null,
   };
-
-  try {
-    const res = await fetch(`${getApiBase()}/api/tests/braden/preview`, {
+  return fetchJson<PreviewResponse>(
+    `${getApiBase()}/api/tests/braden/preview`,
+    {
       method: 'POST',
       headers: getHeaders(token),
       body: JSON.stringify(payload),
-    });
-    if (res.ok) return res.json();
-  } catch (ignored) { }
-
-  // Fallback directo al microservicio
-  const fallbackRes = await fetch(`http://${host}:8009/api/braden/preview`, {
-    method: 'POST',
-    headers: getHeaders(token),
-    body: JSON.stringify(payload),
-  });
-
-  if (!fallbackRes.ok) {
-    const errorBody = await fallbackRes.json().catch(() => ({}));
-    throw new Error(errorBody.message || errorBody.error || `Error al calcular previsualización (HTTP ${fallbackRes.status})`);
-  }
-
-  return fallbackRes.json();
+    },
+    'Error al calcular previsualizacion Braden'
+  );
 }
 
 export async function encolarEvaluacion(
@@ -84,8 +76,7 @@ export async function encolarEvaluacion(
   token?: string,
   operationId?: string
 ): Promise<OperationResponse> {
-  const host = getHost();
-  const opId = operationId || (crypto && crypto.randomUUID ? crypto.randomUUID() : `op-${Date.now()}`);
+  const opId = operationId || (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `op-braden-${Date.now()}`);
   const payload = {
     idPaciente,
     fechaCreacion: new Date().toISOString().split('T')[0],
@@ -93,69 +84,37 @@ export async function encolarEvaluacion(
     respuestas,
     observaciones: observaciones || null,
   };
-
-  try {
-    const res = await fetch(`${getApiBase()}/api/tests/braden/enqueue`, {
+  return fetchJson<OperationResponse>(
+    `${getApiBase()}/api/tests/braden/enqueue`,
+    {
       method: 'POST',
       headers: getHeaders(token, opId),
       body: JSON.stringify(payload),
-    });
-    if (res.ok) return res.json();
-  } catch (ignored) { }
-
-  // Fallback directo al microservicio
-  const fallbackRes = await fetch(`http://${host}:8009/api/braden/enqueue`, {
-    method: 'POST',
-    headers: getHeaders(token, opId),
-    body: JSON.stringify(payload),
-  });
-
-  if (!fallbackRes.ok) {
-    const errorBody = await fallbackRes.json().catch(() => ({}));
-    throw new Error(errorBody.message || errorBody.error || `Error al encolar evaluación de Braden (HTTP ${fallbackRes.status})`);
-  }
-
-  return fallbackRes.json();
+    },
+    'Error al encolar evaluacion de Braden'
+  );
 }
 
 export async function rastrearOperacion(operationId: string, token?: string): Promise<TrackResponse> {
-  const host = getHost();
-  try {
-    const res = await fetch(`${getApiBase()}/api/tests/braden/track/${encodeURIComponent(operationId)}`, {
+  return fetchJson<TrackResponse>(
+    `${getApiBase()}/api/tests/braden/track/${encodeURIComponent(operationId)}`,
+    {
+      method: 'GET',
       headers: getHeaders(token),
-    });
-    if (res.ok) return res.json();
-  } catch (ignored) { }
-
-  const fallbackRes = await fetch(`http://${host}:8009/api/braden/track/${encodeURIComponent(operationId)}`, {
-    headers: getHeaders(token),
-  });
-
-  if (!fallbackRes.ok) {
-    throw new Error(`Error al rastrear operación ${operationId} (HTTP ${fallbackRes.status})`);
-  }
-
-  return fallbackRes.json();
+    },
+    'Error al rastrear operacion Braden'
+  );
 }
 
 export async function obtenerDetalleTest(idTest: number, token?: string): Promise<TestDetalleResponse> {
-  const host = getHost();
-  try {
-    const res = await fetch(`${getApiBase()}/api/tests/braden/${idTest}`, {
+  return fetchJson<TestDetalleResponse>(
+    `${getApiBase()}/api/tests/braden/${idTest}`,
+    {
+      method: 'GET',
       headers: getHeaders(token),
-    });
-    if (res.ok) return res.json();
-  } catch (ignored) { }
-
-  const fallbackRes = await fetch(`http://${host}:8009/api/braden/${idTest}`, {
-    headers: getHeaders(token),
-  });
-
-  if (!fallbackRes.ok) {
-    throw new Error(`No se pudo obtener el detalle del test ${idTest} (HTTP ${fallbackRes.status})`);
-  }
-
-  return fallbackRes.json();
+    },
+    'No se pudo obtener el detalle del test Braden'
+  );
 }
 
 export async function obtenerHistorialPaciente(
@@ -164,43 +123,29 @@ export async function obtenerHistorialPaciente(
   size: number = 20,
   token?: string
 ): Promise<HistorialItem[]> {
-  const host = getHost();
-  try {
-    const res = await fetch(
-      `${getApiBase()}/api/tests/braden/pacientes/${encodeURIComponent(idPaciente)}/historial?page=${page}&size=${size}`,
-      { headers: getHeaders(token) }
-    );
-    if (res.ok) return res.json();
-  } catch (ignored) { }
-
-  const fallbackRes = await fetch(
-    `http://${host}:8009/api/braden/pacientes/${encodeURIComponent(idPaciente)}/historial?page=${page}&size=${size}`,
-    { headers: getHeaders(token) }
-  );
-
-  if (!fallbackRes.ok) {
-    throw new Error(`Error al consultar historial del paciente ${idPaciente} (HTTP ${fallbackRes.status})`);
+  if (!idPaciente || idPaciente.trim().length === 0) {
+    throw new Error('Identificador de paciente requerido');
   }
-
-  return fallbackRes.json();
+  return fetchJson<HistorialItem[]>(
+    `${getApiBase()}/api/tests/braden/pacientes/${encodeURIComponent(idPaciente.trim())}/historial?page=${page}&size=${size}`,
+    {
+      method: 'GET',
+      headers: getHeaders(token),
+    },
+    'Error al consultar historial del paciente'
+  );
 }
 
 export async function obtenerInfoPaciente(idPaciente: string, token?: string): Promise<PacienteInfo> {
-  const host = getHost();
-  try {
-    const res = await fetch(`${getApiBase()}/api/tests/braden/pacientes/${encodeURIComponent(idPaciente)}/info`, {
-      headers: getHeaders(token),
-    });
-    if (res.ok) return res.json();
-  } catch (ignored) { }
-
-  const fallbackRes = await fetch(`http://${host}:8009/api/braden/pacientes/${encodeURIComponent(idPaciente)}/info`, {
-    headers: getHeaders(token),
-  });
-
-  if (!fallbackRes.ok) {
-    throw new Error(`Error al consultar metadatos del paciente ${idPaciente} (HTTP ${fallbackRes.status})`);
+  if (!idPaciente || idPaciente.trim().length === 0) {
+    throw new Error('Identificador de paciente requerido');
   }
-
-  return fallbackRes.json();
+  return fetchJson<PacienteInfo>(
+    `${getApiBase()}/api/tests/braden/pacientes/${encodeURIComponent(idPaciente.trim())}/info`,
+    {
+      method: 'GET',
+      headers: getHeaders(token),
+    },
+    'Error al consultar metadatos del paciente'
+  );
 }

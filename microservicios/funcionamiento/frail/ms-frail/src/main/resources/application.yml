@@ -1,19 +1,33 @@
 server:
   port: ${SERVER_PORT:8013}
+  shutdown: graceful
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
 
 spring:
   application:
     name: ms-frail
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
 
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/TestGeriatricoFrail?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=false&serverTimezone=UTC}
-    username: ${SPRING_DATASOURCE_USERNAME:root}
-    password: ${SPRING_DATASOURCE_PASSWORD:rootpassword}
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/TestGeriatricoFrail?useSSL=true&requireSSL=false&serverTimezone=UTC}
+    username: ${SPRING_DATASOURCE_USERNAME:}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
     driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: ${HIKARI_MAX_POOL_SIZE:5}
+      minimum-idle: ${HIKARI_MIN_IDLE:2}
+      connection-timeout: 15000
+      idle-timeout: 300000
+      max-lifetime: 1200000
 
   jpa:
     hibernate:
       ddl-auto: none
+    open-in-view: false
     show-sql: false
     properties:
       hibernate:
@@ -28,8 +42,8 @@ spring:
   rabbitmq:
     host: ${SPRING_RABBITMQ_HOST:localhost}
     port: ${SPRING_RABBITMQ_PORT:5672}
-    username: ${SPRING_RABBITMQ_USERNAME:guest}
-    password: ${SPRING_RABBITMQ_PASSWORD:guest}
+    username: ${SPRING_RABBITMQ_USERNAME:}
+    password: ${SPRING_RABBITMQ_PASSWORD:}
     listener:
       simple:
         acknowledge-mode: auto
@@ -42,15 +56,19 @@ spring:
 
 app:
   cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:4200,http://localhost:4213,http://localhost:8080,http://127.0.0.1:3000,http://127.0.0.1:4200,http://127.0.0.1:4213}
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
   jwt:
     public-key-path: ${JWT_PUBLIC_KEY_PATH:/run/secrets/public/jwt_public.pem}
     issuer: ${JWT_ISSUER:tests-geriatricos-auth}
     audience: ${JWT_AUDIENCE:tests-geriatricos-api}
+    fail-fast: ${JWT_FAIL_FAST:true}
   rabbitmq:
     exchange: ${RABBITMQ_EXCHANGE:tests.topic}
     queue: ${FRAIL_CREATE_QUEUE:frail.create.v1}
     routing-key: ${FRAIL_CREATE_ROUTING_KEY:frail.create.v1}
+    dead-letter-exchange: ${RABBITMQ_DLX:tests.dlx}
+    dead-letter-queue: ${FRAIL_DLQ:frail.create.v1.dlq}
+    dead-letter-routing-key: ${FRAIL_DLQ_ROUTING_KEY:frail.create.v1.dlq}
 
 management:
   endpoints:
@@ -59,5 +77,4 @@ management:
         include: health,info
   endpoint:
     health:
-      show-details: when_authorized
-
+      show-details: when-authorized

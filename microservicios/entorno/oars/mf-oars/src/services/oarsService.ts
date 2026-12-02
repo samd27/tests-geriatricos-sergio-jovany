@@ -15,22 +15,26 @@ export interface EncolarPayload {
   respuestas: RespuestaItem[];
 }
 
-const getHost = (): string => {
-  if (typeof window !== 'undefined' && window.location?.hostname) {
-    return window.location.hostname;
-  }
-  return 'localhost';
-};
-
 const getApiBase = (): string => {
+  if (typeof window !== 'undefined' && (window as any).__API_BASE__) {
+    return (window as any).__API_BASE__;
+  }
   if (typeof process !== 'undefined' && (process.env as any)?.REACT_APP_API_BASE) {
     return (process.env as any).REACT_APP_API_BASE;
   }
-  if (typeof window !== 'undefined' && (window.location.port === '' || window.location.port === '80' || window.location.port === '8080')) {
-    return '';
-  }
-  return `http://${getHost()}:8000`;
+  return '';
 };
+
+async function fetchJson<T>(url: string, init: RequestInit, fallbackMsg: string): Promise<T> {
+  const res = await fetch(url, init);
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => ({} as Record<string, any>));
+    throw new Error(
+      errBody.mensaje || errBody.message || errBody.detail || errBody.error || `${fallbackMsg} (HTTP ${res.status})`
+    );
+  }
+  return res.json();
+}
 
 function getHeaders(token?: string, operationId?: string): HeadersInit {
   const headers: Record<string, string> = {
@@ -51,43 +55,15 @@ export async function previsualizarEvaluacion(
   payload: EncolarPayload,
   token?: string
 ): Promise<PreviewResponse> {
-  const host = getHost();
-
-  // 1. Intento por Gateway (/api/tests/oars/preview)
-  try {
-    const res = await fetch(`${getApiBase()}/api/tests/oars/preview`, {
+  return fetchJson<PreviewResponse>(
+    `${getApiBase()}/api/tests/oars/preview`,
+    {
       method: 'POST',
       headers: getHeaders(token),
       body: JSON.stringify(payload),
-    });
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  // 2. Intento por Reverse Proxy Nginx en puerto 80 (/api/oars/preview)
-  try {
-    const res = await fetch(`http://${host}:80/api/oars/preview`, {
-      method: 'POST',
-      headers: getHeaders(token),
-      body: JSON.stringify(payload),
-    });
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  // 3. Fallback directo al microservicio ms-oars (puerto 8014)
-  const fallbackRes = await fetch(`http://${host}:8014/api/oars/preview`, {
-    method: 'POST',
-    headers: getHeaders(token),
-    body: JSON.stringify(payload),
-  });
-
-  if (!fallbackRes.ok) {
-    const errorBody = await fallbackRes.json().catch(() => ({}));
-    throw new Error(
-      errorBody.message || errorBody.error || `Error al calcular previsualización OARS (HTTP ${fallbackRes.status})`
-    );
-  }
-
-  return fallbackRes.json();
+    },
+    'Error al calcular previsualizacion OARS'
+  );
 }
 
 export async function encolarEvaluacion(
@@ -95,80 +71,32 @@ export async function encolarEvaluacion(
   token?: string,
   operationId?: string
 ): Promise<OperationResponse> {
-  const host = getHost();
   const opId =
     operationId ||
     (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `op-oars-${Date.now()}`);
-
-  // 1. Intento por Gateway (/api/tests/oars/enqueue)
-  try {
-    const res = await fetch(`${getApiBase()}/api/tests/oars/enqueue`, {
+  return fetchJson<OperationResponse>(
+    `${getApiBase()}/api/tests/oars/enqueue`,
+    {
       method: 'POST',
       headers: getHeaders(token, opId),
       body: JSON.stringify(payload),
-    });
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  // 2. Intento por Reverse Proxy Nginx en puerto 80 (/api/oars/enqueue)
-  try {
-    const res = await fetch(`http://${host}:80/api/oars/enqueue`, {
-      method: 'POST',
-      headers: getHeaders(token, opId),
-      body: JSON.stringify(payload),
-    });
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  // 3. Fallback directo al microservicio ms-oars (puerto 8014)
-  const fallbackRes = await fetch(`http://${host}:8014/api/oars/enqueue`, {
-    method: 'POST',
-    headers: getHeaders(token, opId),
-    body: JSON.stringify(payload),
-  });
-
-  if (!fallbackRes.ok) {
-    const errorBody = await fallbackRes.json().catch(() => ({}));
-    throw new Error(
-      errorBody.message || errorBody.error || `Error al encolar evaluación OARS (HTTP ${fallbackRes.status})`
-    );
-  }
-
-  return fallbackRes.json();
+    },
+    'Error al encolar evaluacion OARS'
+  );
 }
 
 export async function rastrearOperacion(
   idOperacion: string,
   token?: string
 ): Promise<TrackResponse> {
-  const host = getHost();
-
-  // 1. Gateway
-  try {
-    const res = await fetch(`${getApiBase()}/api/tests/oars/track/${encodeURIComponent(idOperacion)}`, {
+  return fetchJson<TrackResponse>(
+    `${getApiBase()}/api/tests/oars/track/${encodeURIComponent(idOperacion)}`,
+    {
+      method: 'GET',
       headers: getHeaders(token),
-    });
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  // 2. Nginx
-  try {
-    const res = await fetch(`http://${host}:80/api/oars/track/${encodeURIComponent(idOperacion)}`, {
-      headers: getHeaders(token),
-    });
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  // 3. Fallback directo
-  const fallbackRes = await fetch(`http://${host}:8014/api/oars/track/${encodeURIComponent(idOperacion)}`, {
-    headers: getHeaders(token),
-  });
-
-  if (!fallbackRes.ok) {
-    throw new Error(`Error al rastrear operación OARS ${idOperacion} (HTTP ${fallbackRes.status})`);
-  }
-
-  return fallbackRes.json();
+    },
+    'Error al rastrear operacion OARS'
+  );
 }
 
 export async function obtenerHistorial(
@@ -177,104 +105,46 @@ export async function obtenerHistorial(
   page: number = 1,
   size: number = 50
 ): Promise<HistorialItem[]> {
-  const host = getHost();
-
-  // 1. Gateway
-  try {
-    const res = await fetch(
-      `${getApiBase()}/api/tests/oars/pacientes/${encodeURIComponent(idPaciente)}/historial?page=${page}&size=${size}`,
-      { headers: getHeaders(token) }
-    );
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  // 2. Nginx
-  try {
-    const res = await fetch(
-      `http://${host}:80/api/oars/paciente/${encodeURIComponent(idPaciente)}/historial?page=${page}&size=${size}`,
-      { headers: getHeaders(token) }
-    );
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  // 3. Fallback directo
-  const fallbackRes = await fetch(
-    `http://${host}:8014/api/oars/paciente/${encodeURIComponent(idPaciente)}/historial?page=${page}&size=${size}`,
-    { headers: getHeaders(token) }
-  );
-
-  if (!fallbackRes.ok) {
-    throw new Error(`Error al consultar historial del paciente ${idPaciente} (HTTP ${fallbackRes.status})`);
+  if (!idPaciente || idPaciente.trim().length === 0) {
+    throw new Error('Identificador de paciente requerido');
   }
-
-  return fallbackRes.json();
+  return fetchJson<HistorialItem[]>(
+    `${getApiBase()}/api/tests/oars/pacientes/${encodeURIComponent(idPaciente.trim())}/historial?page=${page}&size=${size}`,
+    {
+      method: 'GET',
+      headers: getHeaders(token),
+    },
+    'Error al obtener historial del paciente'
+  );
 }
 
 export async function obtenerDetalle(
   idTest: number,
   token?: string
 ): Promise<TestDetalleResponse> {
-  const host = getHost();
-
-  // 1. Gateway
-  try {
-    const res = await fetch(`${getApiBase()}/api/tests/oars/${idTest}`, {
+  return fetchJson<TestDetalleResponse>(
+    `${getApiBase()}/api/tests/oars/${idTest}`,
+    {
+      method: 'GET',
       headers: getHeaders(token),
-    });
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  // 2. Nginx
-  try {
-    const res = await fetch(`http://${host}:80/api/oars/${idTest}`, {
-      headers: getHeaders(token),
-    });
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  // 3. Fallback directo
-  const fallbackRes = await fetch(`http://${host}:8014/api/oars/${idTest}`, {
-    headers: getHeaders(token),
-  });
-
-  if (!fallbackRes.ok) {
-    throw new Error(`No se pudo obtener el detalle del test OARS ${idTest} (HTTP ${fallbackRes.status})`);
-  }
-
-  return fallbackRes.json();
+    },
+    'Error al obtener detalle del test OARS'
+  );
 }
 
 export async function obtenerInfoPaciente(
   idPaciente: string,
   token?: string
 ): Promise<{ uidPaciente: string; idPacienteLocal: number; tieneHistorial: boolean; totalTests: number }> {
-  const host = getHost();
-
-  // 1. Gateway
-  try {
-    const res = await fetch(`${getApiBase()}/api/tests/oars/paciente/${encodeURIComponent(idPaciente)}/info`, {
-      headers: getHeaders(token),
-    });
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  // 2. Nginx
-  try {
-    const res = await fetch(`http://${host}:80/api/oars/paciente/${encodeURIComponent(idPaciente)}/info`, {
-      headers: getHeaders(token),
-    });
-    if (res.ok) return await res.json();
-  } catch (ignored) {}
-
-  // 3. Fallback directo
-  const fallbackRes = await fetch(`http://${host}:8014/api/oars/paciente/${encodeURIComponent(idPaciente)}/info`, {
-    headers: getHeaders(token),
-  });
-
-  if (!fallbackRes.ok) {
-    throw new Error(`Error al consultar metadatos del paciente ${idPaciente} (HTTP ${fallbackRes.status})`);
+  if (!idPaciente || idPaciente.trim().length === 0) {
+    throw new Error('Identificador de paciente requerido');
   }
-
-  return fallbackRes.json();
+  return fetchJson(
+    `${getApiBase()}/api/tests/oars/pacientes/${encodeURIComponent(idPaciente.trim())}/info`,
+    {
+      method: 'GET',
+      headers: getHeaders(token),
+    },
+    'Error al obtener informacion del paciente'
+  );
 }
-

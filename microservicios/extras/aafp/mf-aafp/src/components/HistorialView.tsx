@@ -25,6 +25,40 @@ import {
   DollarSign,
 } from 'lucide-react';
 import { HistorialItemDTO, NivelRiesgoSocial, TestDetalleResponseDTO } from '../types/aafp.types';
+import { EvolucionChart, FranjaClinica } from './EvolucionChart';
+
+const FRANJAS_AAFP: FranjaClinica[] = [
+  {
+    min: 4,
+    max: 9,
+    etiqueta: 'Alto riesgo social',
+    rangoTexto: '4-9 nec.',
+    colorFondo: '#FEF2F2',
+    colorTexto: '#991B1B',
+    colorPunto: '#991B1B',
+    colorBordePunto: '#FECACA',
+  },
+  {
+    min: 1,
+    max: 3.99,
+    etiqueta: 'Riesgo moderado',
+    rangoTexto: '1-3 nec.',
+    colorFondo: '#FFFBEB',
+    colorTexto: '#92400E',
+    colorPunto: '#B45309',
+    colorBordePunto: '#FDE68A',
+  },
+  {
+    min: 0,
+    max: 0.99,
+    etiqueta: 'Sin riesgo social',
+    rangoTexto: '0 nec.',
+    colorFondo: '#ECFDF3',
+    colorTexto: '#166534',
+    colorPunto: '#166534',
+    colorBordePunto: '#BBF7D0',
+  },
+];
 
 export interface HistorialViewProps {
   idPaciente: string;
@@ -41,7 +75,7 @@ export interface HistorialViewProps {
 
 export const HistorialView: React.FC<HistorialViewProps> = ({
   idPaciente,
-  idGeriatra = 'G-010',
+  idGeriatra = 'Evaluador',
   token,
   nombrePaciente,
   edadPaciente,
@@ -132,7 +166,7 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
   const ultimaEvaluacion = historial.length > 0 ? historial[0] : null;
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] text-[#2B1D14]">
+    <div className="min-h-screen bg-[#F5F1EB] text-[#2B1D14]">
       {/* 1. Top Bar fija institucional */}
       <header
         className="sticky top-0 z-40 bg-[#3C2415] text-[#FDFBF7] py-2.5 px-4 sm:px-6 border-b-[3px] border-[#B38E5D] shadow-md transition-all"
@@ -162,12 +196,24 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
               </button>
             )}
 
+            <svg
+              viewBox="0 0 256 256"
+              className="hidden sm:block w-8 h-8 text-[#FAF7F2] shrink-0"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M 128 220 C 88 220 48 186 48 136 C 48 98 72 68 96 46 L 110 62 C 90 80 72 104 72 136 C 72 170 100 196 128 196 Z" />
+              <path d="M 128 220 C 168 220 208 186 208 136 C 208 98 184 68 160 46 L 146 62 C 166 80 184 104 184 136 C 184 170 156 196 128 196 Z" />
+              <circle cx="128" cy="116" r="24" />
+              <path fill="#C8AD8D" d="M 128 44 C 134 56 142 68 142 78 C 142 86 136 92 128 92 C 120 92 114 86 114 78 C 114 68 122 56 128 44 Z" />
+            </svg>
+
             <div className="flex flex-col min-w-0">
               <span className="text-xs sm:text-sm font-extrabold tracking-wider text-white truncate">
-                HISTORIAL DE EVALUACIONES
+                SISTEMA DE EVALUACIÓN GERIÁTRICA
               </span>
               <span className="text-[10px] sm:text-xs font-semibold text-[#E5D5C0] tracking-wide hidden sm:block truncate">
-                EVALUACIÓN DE NECESIDADES SOCIALES (AAFP)
+                GUÍA DE INSTRUMENTOS DE EVALUACIÓN GERIÁTRICA INTEGRAL
               </span>
             </div>
           </div>
@@ -290,6 +336,29 @@ export const HistorialView: React.FC<HistorialViewProps> = ({
             )}
           </div>
         </section>
+
+        {!cargando && !error && historial.length > 0 && (
+          <EvolucionChart
+            puntos={historial.map((h) => ({
+              idTest: h.idTest,
+              numeroEvaluacion: h.numeroEvaluacion,
+              folio: h.folio,
+              fechaCreacion: h.fechaCreacion,
+              puntuacionTotal: h.totalNecesidadesSociales,
+              categoriaKey: h.nivelRiesgo,
+              categoriaTexto: h.clasificacionClinica || getEstiloSemaforo(h.nivelRiesgo).texto,
+            }))}
+            titulo="Evolución de Necesidades Sociales (AAFP)"
+            minPuntos={0}
+            maxPuntos={9}
+            unidadPuntos="nec."
+            mayorPuntajeEsMejor={false}
+            franjas={FRANJAS_AAFP}
+            umbralesCorte={[1, 4]}
+            cargandoDetalle={cargandoDetalle}
+            onSelectTest={handleVerDetalle}
+          />
+        )}
 
         {/* Lista de Evaluaciones Históricas */}
         {cargando ? (

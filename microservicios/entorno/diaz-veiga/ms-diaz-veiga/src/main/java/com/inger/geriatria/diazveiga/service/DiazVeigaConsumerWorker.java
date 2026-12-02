@@ -27,6 +27,7 @@ public class DiazVeigaConsumerWorker {
             diazVeigaService.procesarMensajeAsync(idOperacion);
         } catch (Exception e) {
             log.error("Error no controlado en consumidor Díaz-Veiga para operación {}: {}", idOperacion, e.getMessage(), e);
+                    throw (e instanceof RuntimeException re) ? re : new RuntimeException("Error procesando operacion " + idOperacion, e);
         }
     }
 }

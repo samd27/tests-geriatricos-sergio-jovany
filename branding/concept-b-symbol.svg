@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title-b">
-  <title id="title-b">Concepto B: Anillos de Sabiduría G</title>
-  <g id="symbol-b" fill="#18181B">
-    <!-- G principal: arco exterior y espuela transversal -->
-    <path d="M 198 78 L 178 94 C 166 79 148 70 128 70 C 96 70 70 96 70 128 C 70 160 96 186 128 186 C 153 186 174 170 182 148 L 132 148 L 132 122 L 210 122 C 211 124 212 126 212 128 C 212 174.4 174.4 212 128 212 C 81.6 212 44 174.4 44 128 C 44 81.6 81.6 44 128 44 C 156.4 44 181.5 58.1 198 78 Z" />
-    <!-- Anillo interior concéntrico: sabiduría / ciclo de vida -->
-    <path d="M 128 92 C 108.1 92 92 108.1 92 128 C 92 147.9 108.1 164 128 164 C 139.8 164 150 158.3 156.5 149.5 L 141.5 139 C 138.5 143.5 133.6 146.5 128 146.5 C 117.8 146.5 109.5 138.2 109.5 128 C 109.5 117.8 117.8 109.5 128 109.5 C 134 109.5 139.2 112.8 142.2 117.8 L 157.2 107.5 C 151 98 140.2 92 128 92 Z" />
-  </g>
-</svg>
