@@ -12,6 +12,7 @@ server {
     server_name ${SERVER_NAME};
 
     server_tokens off;
+    resolver 127.0.0.11 valid=30s ipv6=off;
 
     # Tamaño máximo de carga y timeouts
     client_max_body_size 1m;
@@ -50,174 +51,239 @@ server {
     # 1a. Barreras del Entorno
     location /api/barreras-entorno/ {
         limit_req zone=api_limit burst=60 nodelay;
-        proxy_pass http://ms-barreras-entorno:8005/api/barreras-entorno/;
+        set $upstream_barreras_entorno http://ms-barreras-entorno:8005;
+        proxy_pass $upstream_barreras_entorno;
     }
     location /api/tests/barreras-entorno/ {
         limit_req zone=api_limit burst=60 nodelay;
-        proxy_pass http://ms-barreras-entorno:8005/api/barreras-entorno/;
+        rewrite ^/api/tests/barreras-entorno/(.*)$ /api/barreras-entorno/$1 break;
+        set $upstream_barreras_entorno http://ms-barreras-entorno:8005;
+        proxy_pass $upstream_barreras_entorno;
     }
 
     # 1b. MNA-SF (Nutricional)
     location /api/mna/ {
         limit_req zone=api_limit burst=60 nodelay;
-        proxy_pass http://ms-mna:8006/api/mna/;
+        set $upstream_mna http://ms-mna:8006;
+        proxy_pass $upstream_mna;
     }
     location /api/tests/mna/ {
         limit_req zone=api_limit burst=60 nodelay;
-        proxy_pass http://ms-mna:8006/api/mna/;
+        rewrite ^/api/tests/mna/(.*)$ /api/mna/$1 break;
+        set $upstream_mna http://ms-mna:8006;
+        proxy_pass $upstream_mna;
     }
 
     # 1c. GDS-15 (Afectivo)
     location /api/gds15/ {
         limit_req zone=api_limit burst=60 nodelay;
-        proxy_pass http://ms-gds15:8007/api/gds15/;
+        set $upstream_gds15 http://ms-gds15:8007;
+        proxy_pass $upstream_gds15;
     }
     location /api/tests/gds15/ {
         limit_req zone=api_limit burst=60 nodelay;
-        proxy_pass http://ms-gds15:8007/api/gds15/;
+        rewrite ^/api/tests/gds15/(.*)$ /api/gds15/$1 break;
+        set $upstream_gds15 http://ms-gds15:8007;
+        proxy_pass $upstream_gds15;
     }
 
     # 1d. CESD-7 (Afectivo)
     location /api/cesd7/ {
         limit_req zone=api_limit burst=60 nodelay;
-        proxy_pass http://ms-cesd7:8008/api/cesd7/;
+        set $upstream_cesd7 http://ms-cesd7:8008;
+        proxy_pass $upstream_cesd7;
     }
     location /api/tests/cesd7/ {
         limit_req zone=api_limit burst=60 nodelay;
-        proxy_pass http://ms-cesd7:8008/api/cesd7/;
+        rewrite ^/api/tests/cesd7/(.*)$ /api/cesd7/$1 break;
+        set $upstream_cesd7 http://ms-cesd7:8008;
+        proxy_pass $upstream_cesd7;
     }
 
     # 1e. Escala de Braden (Funcionamiento)
     location /api/braden/ {
         limit_req zone=api_limit burst=60 nodelay;
-        proxy_pass http://ms-braden:8009/api/braden/;
+        set $upstream_braden http://ms-braden:8009;
+        proxy_pass $upstream_braden;
     }
     location /api/tests/braden/ {
         limit_req zone=api_limit burst=60 nodelay;
-        proxy_pass http://ms-braden:8009/api/braden/;
+        rewrite ^/api/tests/braden/(.*)$ /api/braden/$1 break;
+        set $upstream_braden http://ms-braden:8009;
+        proxy_pass $upstream_braden;
     }
 
     # 1f. Detección de Maltrato (Entorno)
     location /api/maltrato/ {
         limit_req zone=api_limit burst=60 nodelay;
-        proxy_pass http://ms-maltrato:8011/api/maltrato/;
+        set $upstream_maltrato http://ms-maltrato:8011;
+        proxy_pass $upstream_maltrato;
     }
     location /api/tests/maltrato/ {
         limit_req zone=api_limit burst=60 nodelay;
-        proxy_pass http://ms-maltrato:8011/api/maltrato/;
+        rewrite ^/api/tests/maltrato/(.*)$ /api/maltrato/$1 break;
+        set $upstream_maltrato http://ms-maltrato:8011;
+        proxy_pass $upstream_maltrato;
     }
 
     # 1g. Escala de Norton (Funcionamiento)
     location /api/norton/ {
         limit_req zone=api_limit burst=60 nodelay;
-        proxy_pass http://ms-norton:8012/api/norton/;
+        set $upstream_norton http://ms-norton:8012;
+        proxy_pass $upstream_norton;
     }
     location /api/tests/norton/ {
         limit_req zone=api_limit burst=60 nodelay;
-        proxy_pass http://ms-norton:8012/api/norton/;
+        rewrite ^/api/tests/norton/(.*)$ /api/norton/$1 break;
+        set $upstream_norton http://ms-norton:8012;
+        proxy_pass $upstream_norton;
     }
 
     # 1h. Escala FRAIL (Funcionamiento)
     location /api/frail/ {
         limit_req zone=api_limit burst=60 nodelay;
-        proxy_pass http://ms-frail:8013/api/frail/;
+        set $upstream_frail http://ms-frail:8013;
+        proxy_pass $upstream_frail;
     }
     location /api/tests/frail/ {
         limit_req zone=api_limit burst=60 nodelay;
-        proxy_pass http://ms-frail:8013/api/frail/;
+        rewrite ^/api/tests/frail/(.*)$ /api/frail/$1 break;
+        set $upstream_frail http://ms-frail:8013;
+        proxy_pass $upstream_frail;
     }
 
     # 1i. Escala OARS (Recursos Sociales)
     location /api/oars/ {
         limit_req zone=api_limit burst=60 nodelay;
-        proxy_pass http://ms-oars:8014/api/oars/;
+        set $upstream_oars http://ms-oars:8014;
+        proxy_pass $upstream_oars;
     }
     location /api/tests/oars/ {
         limit_req zone=api_limit burst=60 nodelay;
-        proxy_pass http://ms-oars:8014/api/oars/;
+        rewrite ^/api/tests/oars/(.*)$ /api/oars/$1 break;
+        set $upstream_oars http://ms-oars:8014;
+        proxy_pass $upstream_oars;
     }
 
     # 1j. Inventario Díaz-Veiga (Recursos Sociales)
     location /api/diaz-veiga/ {
         limit_req zone=api_limit burst=60 nodelay;
-        proxy_pass http://ms-diaz-veiga:8015/api/diaz-veiga/;
+        set $upstream_diaz_veiga http://ms-diaz-veiga:8015;
+        proxy_pass $upstream_diaz_veiga;
     }
     location /api/tests/diaz-veiga/ {
         limit_req zone=api_limit burst=60 nodelay;
-        proxy_pass http://ms-diaz-veiga:8015/api/diaz-veiga/;
+        rewrite ^/api/tests/diaz-veiga/(.*)$ /api/diaz-veiga/$1 break;
+        set $upstream_diaz_veiga http://ms-diaz-veiga:8015;
+        proxy_pass $upstream_diaz_veiga;
     }
 
     # 1k. Evaluación AAFP (Extras)
     location /api/aafp/ {
         limit_req zone=api_limit burst=60 nodelay;
-        proxy_pass http://ms-aafp:8016/api/aafp/;
+        set $upstream_aafp http://ms-aafp:8016;
+        proxy_pass $upstream_aafp;
     }
     location /api/tests/aafp/ {
         limit_req zone=api_limit burst=60 nodelay;
-        proxy_pass http://ms-aafp:8016/api/aafp/;
+        rewrite ^/api/tests/aafp/(.*)$ /api/aafp/$1 break;
+        set $upstream_aafp http://ms-aafp:8016;
+        proxy_pass $upstream_aafp;
     }
 
     # 1l. Tamizaje G8 (Extras)
     location /api/g8/ {
         limit_req zone=api_limit burst=60 nodelay;
-        proxy_pass http://ms-g8:8017/api/g8/;
+        set $upstream_g8 http://ms-g8:8017;
+        proxy_pass $upstream_g8;
     }
     location /api/tests/g8/ {
         limit_req zone=api_limit burst=60 nodelay;
-        proxy_pass http://ms-g8:8017/api/g8/;
+        rewrite ^/api/tests/g8/(.*)$ /api/g8/$1 break;
+        set $upstream_g8 http://ms-g8:8017;
+        proxy_pass $upstream_g8;
     }
 
     # 1m. Evaluación CARG (Extras)
     location /api/carg/ {
         limit_req zone=api_limit burst=60 nodelay;
-        proxy_pass http://ms-carg:8018/api/carg/;
+        set $upstream_carg http://ms-carg:8018;
+        proxy_pass $upstream_carg;
     }
     location /api/tests/carg/ {
         limit_req zone=api_limit burst=60 nodelay;
-        proxy_pass http://ms-carg:8018/api/carg/;
+        rewrite ^/api/tests/carg/(.*)$ /api/carg/$1 break;
+        set $upstream_carg http://ms-carg:8018;
+        proxy_pass $upstream_carg;
     }
 
     # ==========================================================================
     # 2. Microfrontends React (Module Federation)
     # ==========================================================================
     location /mf/barreras/ {
-        proxy_pass http://mf-barreras-entorno:4206/;
+        rewrite ^/mf/barreras/(.*)$ /$1 break;
+        set $upstream_mf_barreras http://mf-barreras-entorno:4206;
+        proxy_pass $upstream_mf_barreras;
     }
     location /mf/mna/ {
-        proxy_pass http://mf-mna:4207/;
+        rewrite ^/mf/mna/(.*)$ /$1 break;
+        set $upstream_mf_mna http://mf-mna:4207;
+        proxy_pass $upstream_mf_mna;
     }
     location /mf/gds15/ {
-        proxy_pass http://mf-gds15:4208/;
+        rewrite ^/mf/gds15/(.*)$ /$1 break;
+        set $upstream_mf_gds15 http://mf-gds15:4208;
+        proxy_pass $upstream_mf_gds15;
     }
     location /mf/cesd7/ {
-        proxy_pass http://mf-cesd7:4209/;
+        rewrite ^/mf/cesd7/(.*)$ /$1 break;
+        set $upstream_mf_cesd7 http://mf-cesd7:4209;
+        proxy_pass $upstream_mf_cesd7;
     }
     location /mf/braden/ {
-        proxy_pass http://mf-braden:4210/;
+        rewrite ^/mf/braden/(.*)$ /$1 break;
+        set $upstream_mf_braden http://mf-braden:4210;
+        proxy_pass $upstream_mf_braden;
     }
     location /mf/maltrato/ {
-        proxy_pass http://mf-maltrato:4211/;
+        rewrite ^/mf/maltrato/(.*)$ /$1 break;
+        set $upstream_mf_maltrato http://mf-maltrato:4211;
+        proxy_pass $upstream_mf_maltrato;
     }
     location /mf/norton/ {
-        proxy_pass http://mf-norton:4212/;
+        rewrite ^/mf/norton/(.*)$ /$1 break;
+        set $upstream_mf_norton http://mf-norton:4212;
+        proxy_pass $upstream_mf_norton;
     }
     location /mf/frail/ {
-        proxy_pass http://mf-frail:4213/;
+        rewrite ^/mf/frail/(.*)$ /$1 break;
+        set $upstream_mf_frail http://mf-frail:4213;
+        proxy_pass $upstream_mf_frail;
     }
     location /mf/oars/ {
-        proxy_pass http://mf-oars:4214/;
+        rewrite ^/mf/oars/(.*)$ /$1 break;
+        set $upstream_mf_oars http://mf-oars:4214;
+        proxy_pass $upstream_mf_oars;
     }
     location /mf/diaz-veiga/ {
-        proxy_pass http://mf-diaz-veiga:4215/;
+        rewrite ^/mf/diaz-veiga/(.*)$ /$1 break;
+        set $upstream_mf_diaz_veiga http://mf-diaz-veiga:4215;
+        proxy_pass $upstream_mf_diaz_veiga;
     }
     location /mf/aafp/ {
-        proxy_pass http://mf-aafp:4216/;
+        rewrite ^/mf/aafp/(.*)$ /$1 break;
+        set $upstream_mf_aafp http://mf-aafp:4216;
+        proxy_pass $upstream_mf_aafp;
     }
     location /mf/g8/ {
-        proxy_pass http://mf-g8:4217/;
+        rewrite ^/mf/g8/(.*)$ /$1 break;
+        set $upstream_mf_g8 http://mf-g8:4217;
+        proxy_pass $upstream_mf_g8;
     }
     location /mf/carg/ {
-        proxy_pass http://mf-carg:4218/;
+        rewrite ^/mf/carg/(.*)$ /$1 break;
+        set $upstream_mf_carg http://mf-carg:4218;
+        proxy_pass $upstream_mf_carg;
     }
 
     # ==========================================================================
@@ -225,10 +291,12 @@ server {
     # ==========================================================================
     location /api/ {
         limit_req zone=api_limit burst=60 nodelay;
-        proxy_pass http://${GATEWAY_UPSTREAM}/api/;
+        set $upstream_gateway http://${GATEWAY_UPSTREAM};
+        proxy_pass $upstream_gateway;
     }
 
     location / {
-        proxy_pass http://${SHELL_UPSTREAM}/;
+        set $upstream_shell http://${SHELL_UPSTREAM};
+        proxy_pass $upstream_shell;
     }
 }
