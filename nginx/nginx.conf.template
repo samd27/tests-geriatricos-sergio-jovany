@@ -56,8 +56,8 @@ server {
     }
     location /api/tests/barreras-entorno/ {
         limit_req zone=api_limit burst=60 nodelay;
-        rewrite ^/api/tests/barreras-entorno/(.*)$ /api/barreras-entorno/$1 break;
         set $upstream_barreras_entorno http://ms-barreras-entorno:8005;
+        rewrite ^/api/tests/barreras-entorno/(.*)$ /api/barreras-entorno/$1 break;
         proxy_pass $upstream_barreras_entorno;
     }
 
@@ -69,8 +69,8 @@ server {
     }
     location /api/tests/mna/ {
         limit_req zone=api_limit burst=60 nodelay;
-        rewrite ^/api/tests/mna/(.*)$ /api/mna/$1 break;
         set $upstream_mna http://ms-mna:8006;
+        rewrite ^/api/tests/mna/(.*)$ /api/mna/$1 break;
         proxy_pass $upstream_mna;
     }
 
@@ -82,8 +82,8 @@ server {
     }
     location /api/tests/gds15/ {
         limit_req zone=api_limit burst=60 nodelay;
-        rewrite ^/api/tests/gds15/(.*)$ /api/gds15/$1 break;
         set $upstream_gds15 http://ms-gds15:8007;
+        rewrite ^/api/tests/gds15/(.*)$ /api/gds15/$1 break;
         proxy_pass $upstream_gds15;
     }
 
@@ -95,8 +95,8 @@ server {
     }
     location /api/tests/cesd7/ {
         limit_req zone=api_limit burst=60 nodelay;
-        rewrite ^/api/tests/cesd7/(.*)$ /api/cesd7/$1 break;
         set $upstream_cesd7 http://ms-cesd7:8008;
+        rewrite ^/api/tests/cesd7/(.*)$ /api/cesd7/$1 break;
         proxy_pass $upstream_cesd7;
     }
 
@@ -108,8 +108,8 @@ server {
     }
     location /api/tests/braden/ {
         limit_req zone=api_limit burst=60 nodelay;
-        rewrite ^/api/tests/braden/(.*)$ /api/braden/$1 break;
         set $upstream_braden http://ms-braden:8009;
+        rewrite ^/api/tests/braden/(.*)$ /api/braden/$1 break;
         proxy_pass $upstream_braden;
     }
 
@@ -121,8 +121,8 @@ server {
     }
     location /api/tests/maltrato/ {
         limit_req zone=api_limit burst=60 nodelay;
-        rewrite ^/api/tests/maltrato/(.*)$ /api/maltrato/$1 break;
         set $upstream_maltrato http://ms-maltrato:8011;
+        rewrite ^/api/tests/maltrato/(.*)$ /api/maltrato/$1 break;
         proxy_pass $upstream_maltrato;
     }
 
@@ -134,8 +134,8 @@ server {
     }
     location /api/tests/norton/ {
         limit_req zone=api_limit burst=60 nodelay;
-        rewrite ^/api/tests/norton/(.*)$ /api/norton/$1 break;
         set $upstream_norton http://ms-norton:8012;
+        rewrite ^/api/tests/norton/(.*)$ /api/norton/$1 break;
         proxy_pass $upstream_norton;
     }
 
@@ -147,8 +147,8 @@ server {
     }
     location /api/tests/frail/ {
         limit_req zone=api_limit burst=60 nodelay;
-        rewrite ^/api/tests/frail/(.*)$ /api/frail/$1 break;
         set $upstream_frail http://ms-frail:8013;
+        rewrite ^/api/tests/frail/(.*)$ /api/frail/$1 break;
         proxy_pass $upstream_frail;
     }
 
@@ -160,8 +160,8 @@ server {
     }
     location /api/tests/oars/ {
         limit_req zone=api_limit burst=60 nodelay;
-        rewrite ^/api/tests/oars/(.*)$ /api/oars/$1 break;
         set $upstream_oars http://ms-oars:8014;
+        rewrite ^/api/tests/oars/(.*)$ /api/oars/$1 break;
         proxy_pass $upstream_oars;
     }
 
@@ -173,8 +173,8 @@ server {
     }
     location /api/tests/diaz-veiga/ {
         limit_req zone=api_limit burst=60 nodelay;
-        rewrite ^/api/tests/diaz-veiga/(.*)$ /api/diaz-veiga/$1 break;
         set $upstream_diaz_veiga http://ms-diaz-veiga:8015;
+        rewrite ^/api/tests/diaz-veiga/(.*)$ /api/diaz-veiga/$1 break;
         proxy_pass $upstream_diaz_veiga;
     }
 
@@ -186,8 +186,8 @@ server {
     }
     location /api/tests/aafp/ {
         limit_req zone=api_limit burst=60 nodelay;
-        rewrite ^/api/tests/aafp/(.*)$ /api/aafp/$1 break;
         set $upstream_aafp http://ms-aafp:8016;
+        rewrite ^/api/tests/aafp/(.*)$ /api/aafp/$1 break;
         proxy_pass $upstream_aafp;
     }
 
@@ -199,8 +199,8 @@ server {
     }
     location /api/tests/g8/ {
         limit_req zone=api_limit burst=60 nodelay;
-        rewrite ^/api/tests/g8/(.*)$ /api/g8/$1 break;
         set $upstream_g8 http://ms-g8:8017;
+        rewrite ^/api/tests/g8/(.*)$ /api/g8/$1 break;
         proxy_pass $upstream_g8;
     }
 
@@ -212,8 +212,8 @@ server {
     }
     location /api/tests/carg/ {
         limit_req zone=api_limit burst=60 nodelay;
-        rewrite ^/api/tests/carg/(.*)$ /api/carg/$1 break;
         set $upstream_carg http://ms-carg:8018;
+        rewrite ^/api/tests/carg/(.*)$ /api/carg/$1 break;
         proxy_pass $upstream_carg;
     }
 
@@ -221,68 +221,68 @@ server {
     # 2. Microfrontends React (Module Federation)
     # ==========================================================================
     location /mf/barreras/ {
-        rewrite ^/mf/barreras/(.*)$ /$1 break;
         set $upstream_mf_barreras http://mf-barreras-entorno:4206;
+        rewrite ^/mf/barreras/(.*)$ /$1 break;
         proxy_pass $upstream_mf_barreras;
     }
     location /mf/mna/ {
-        rewrite ^/mf/mna/(.*)$ /$1 break;
         set $upstream_mf_mna http://mf-mna:4207;
+        rewrite ^/mf/mna/(.*)$ /$1 break;
         proxy_pass $upstream_mf_mna;
     }
     location /mf/gds15/ {
-        rewrite ^/mf/gds15/(.*)$ /$1 break;
         set $upstream_mf_gds15 http://mf-gds15:4208;
+        rewrite ^/mf/gds15/(.*)$ /$1 break;
         proxy_pass $upstream_mf_gds15;
     }
     location /mf/cesd7/ {
-        rewrite ^/mf/cesd7/(.*)$ /$1 break;
         set $upstream_mf_cesd7 http://mf-cesd7:4209;
+        rewrite ^/mf/cesd7/(.*)$ /$1 break;
         proxy_pass $upstream_mf_cesd7;
     }
     location /mf/braden/ {
-        rewrite ^/mf/braden/(.*)$ /$1 break;
         set $upstream_mf_braden http://mf-braden:4210;
+        rewrite ^/mf/braden/(.*)$ /$1 break;
         proxy_pass $upstream_mf_braden;
     }
     location /mf/maltrato/ {
-        rewrite ^/mf/maltrato/(.*)$ /$1 break;
         set $upstream_mf_maltrato http://mf-maltrato:4211;
+        rewrite ^/mf/maltrato/(.*)$ /$1 break;
         proxy_pass $upstream_mf_maltrato;
     }
     location /mf/norton/ {
-        rewrite ^/mf/norton/(.*)$ /$1 break;
         set $upstream_mf_norton http://mf-norton:4212;
+        rewrite ^/mf/norton/(.*)$ /$1 break;
         proxy_pass $upstream_mf_norton;
     }
     location /mf/frail/ {
-        rewrite ^/mf/frail/(.*)$ /$1 break;
         set $upstream_mf_frail http://mf-frail:4213;
+        rewrite ^/mf/frail/(.*)$ /$1 break;
         proxy_pass $upstream_mf_frail;
     }
     location /mf/oars/ {
-        rewrite ^/mf/oars/(.*)$ /$1 break;
         set $upstream_mf_oars http://mf-oars:4214;
+        rewrite ^/mf/oars/(.*)$ /$1 break;
         proxy_pass $upstream_mf_oars;
     }
     location /mf/diaz-veiga/ {
-        rewrite ^/mf/diaz-veiga/(.*)$ /$1 break;
         set $upstream_mf_diaz_veiga http://mf-diaz-veiga:4215;
+        rewrite ^/mf/diaz-veiga/(.*)$ /$1 break;
         proxy_pass $upstream_mf_diaz_veiga;
     }
     location /mf/aafp/ {
-        rewrite ^/mf/aafp/(.*)$ /$1 break;
         set $upstream_mf_aafp http://mf-aafp:4216;
+        rewrite ^/mf/aafp/(.*)$ /$1 break;
         proxy_pass $upstream_mf_aafp;
     }
     location /mf/g8/ {
-        rewrite ^/mf/g8/(.*)$ /$1 break;
         set $upstream_mf_g8 http://mf-g8:4217;
+        rewrite ^/mf/g8/(.*)$ /$1 break;
         proxy_pass $upstream_mf_g8;
     }
     location /mf/carg/ {
-        rewrite ^/mf/carg/(.*)$ /$1 break;
         set $upstream_mf_carg http://mf-carg:4218;
+        rewrite ^/mf/carg/(.*)$ /$1 break;
         proxy_pass $upstream_mf_carg;
     }
 

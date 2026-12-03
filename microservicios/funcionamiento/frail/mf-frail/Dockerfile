@@ -24,9 +24,6 @@ RUN printf '%s\n' \
   '    gzip_min_length 1024;' \
   '    gzip_types text/plain text/css application/javascript application/json image/svg+xml;' \
   '    include /etc/nginx/mime.types;' \
-  '    types {' \
-  '        application/javascript js mjs;' \
-  '    }' \
   '    location = /remoteEntry.js {' \
   '        add_header Cache-Control "no-cache, no-store, must-revalidate" always;' \
   '        add_header X-Frame-Options "SAMEORIGIN" always;' \
@@ -41,7 +38,7 @@ RUN printf '%s\n' \
   '        add_header Referrer-Policy "strict-origin-when-cross-origin" always;' \
   '        add_header Permissions-Policy "geolocation=(), microphone=(), camera=()" always;' \
   '    }' \
-  '    location ~* \.[0-9a-f]{8}\.(?:js|css)$ {' \
+  '    location ~* "\.[0-9a-f]{8}\.(?:js|css)$" {' \
   '        add_header Cache-Control "public, max-age=31536000, immutable" always;' \
   '        add_header X-Frame-Options "SAMEORIGIN" always;' \
   '        add_header X-Content-Type-Options "nosniff" always;' \
