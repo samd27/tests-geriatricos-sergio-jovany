@@ -8,6 +8,7 @@ x-ms-resources: &ms-resources
   deploy:
     resources:
       limits:
+        cpus: "0.50"
         memory: 512M
       reservations:
         memory: 256M
@@ -41,7 +42,7 @@ services:
       context: ./microservicios/entorno/barreras-entorno/ms-barreras-entorno
       dockerfile: Dockerfile
     container_name: ms-barreras-entorno
-    restart: always
+    restart: on-failure:5
     <<: *ms-resources
     logging: *default-logging
     environment:
@@ -61,7 +62,7 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 45s
+      start_period: 90s
     networks:
       - geriatrics-net
 
@@ -70,7 +71,7 @@ services:
       context: ./microservicios/entorno/barreras-entorno/mf-barreras-entorno
       dockerfile: Dockerfile
     container_name: mf-barreras-entorno
-    restart: always
+    restart: unless-stopped
     <<: *mf-resources
     logging: *default-logging
     expose:
@@ -83,7 +84,7 @@ services:
       context: ./microservicios/nutricional/mna/ms-mna
       dockerfile: Dockerfile
     container_name: ms-mna
-    restart: always
+    restart: on-failure:5
     <<: *ms-resources
     logging: *default-logging
     environment:
@@ -103,7 +104,7 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 45s
+      start_period: 90s
     networks:
       - geriatrics-net
 
@@ -112,7 +113,7 @@ services:
       context: ./microservicios/nutricional/mna/mf-mna
       dockerfile: Dockerfile
     container_name: mf-mna
-    restart: always
+    restart: unless-stopped
     <<: *mf-resources
     logging: *default-logging
     expose:
@@ -125,7 +126,7 @@ services:
       context: ./microservicios/afectivo/gds15/ms-gds15
       dockerfile: Dockerfile
     container_name: ms-gds15
-    restart: always
+    restart: on-failure:5
     <<: *ms-resources
     logging: *default-logging
     environment:
@@ -145,7 +146,7 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 45s
+      start_period: 90s
     networks:
       - geriatrics-net
 
@@ -154,7 +155,7 @@ services:
       context: ./microservicios/afectivo/gds15/mf-gds15
       dockerfile: Dockerfile
     container_name: mf-gds15
-    restart: always
+    restart: unless-stopped
     <<: *mf-resources
     logging: *default-logging
     expose:
@@ -167,7 +168,7 @@ services:
       context: ./microservicios/afectivo/cesd7/ms-cesd7
       dockerfile: Dockerfile
     container_name: ms-cesd7
-    restart: always
+    restart: on-failure:5
     <<: *ms-resources
     logging: *default-logging
     environment:
@@ -187,7 +188,7 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 45s
+      start_period: 90s
     networks:
       - geriatrics-net
 
@@ -196,7 +197,7 @@ services:
       context: ./microservicios/afectivo/cesd7/mf-cesd7
       dockerfile: Dockerfile
     container_name: mf-cesd7
-    restart: always
+    restart: unless-stopped
     <<: *mf-resources
     logging: *default-logging
     expose:
@@ -209,7 +210,7 @@ services:
       context: ./microservicios/funcionamiento/braden/ms-braden
       dockerfile: Dockerfile
     container_name: ms-braden
-    restart: always
+    restart: on-failure:5
     <<: *ms-resources
     logging: *default-logging
     environment:
@@ -229,7 +230,7 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 45s
+      start_period: 90s
     networks:
       - geriatrics-net
 
@@ -238,7 +239,7 @@ services:
       context: ./microservicios/funcionamiento/braden/mf-braden
       dockerfile: Dockerfile
     container_name: mf-braden
-    restart: always
+    restart: unless-stopped
     <<: *mf-resources
     logging: *default-logging
     expose:
@@ -251,7 +252,7 @@ services:
       context: ./microservicios/entorno/maltrato/ms-maltrato
       dockerfile: Dockerfile
     container_name: ms-maltrato
-    restart: always
+    restart: on-failure:5
     <<: *ms-resources
     logging: *default-logging
     environment:
@@ -271,7 +272,7 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 45s
+      start_period: 90s
     networks:
       - geriatrics-net
 
@@ -280,7 +281,7 @@ services:
       context: ./microservicios/entorno/maltrato/mf-maltrato
       dockerfile: Dockerfile
     container_name: mf-maltrato
-    restart: always
+    restart: unless-stopped
     <<: *mf-resources
     logging: *default-logging
     expose:
@@ -293,7 +294,7 @@ services:
       context: ./microservicios/funcionamiento/norton/ms-norton
       dockerfile: Dockerfile
     container_name: ms-norton
-    restart: always
+    restart: on-failure:5
     <<: *ms-resources
     logging: *default-logging
     environment:
@@ -313,7 +314,7 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 45s
+      start_period: 90s
     networks:
       - geriatrics-net
 
@@ -322,7 +323,7 @@ services:
       context: ./microservicios/funcionamiento/norton/mf-norton
       dockerfile: Dockerfile
     container_name: mf-norton
-    restart: always
+    restart: unless-stopped
     <<: *mf-resources
     logging: *default-logging
     expose:
@@ -335,7 +336,7 @@ services:
       context: ./microservicios/funcionamiento/frail/ms-frail
       dockerfile: Dockerfile
     container_name: ms-frail
-    restart: always
+    restart: on-failure:5
     <<: *ms-resources
     logging: *default-logging
     environment:
@@ -355,7 +356,7 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 45s
+      start_period: 90s
     networks:
       - geriatrics-net
 
@@ -364,7 +365,7 @@ services:
       context: ./microservicios/funcionamiento/frail/mf-frail
       dockerfile: Dockerfile
     container_name: mf-frail
-    restart: always
+    restart: unless-stopped
     <<: *mf-resources
     logging: *default-logging
     expose:
@@ -377,7 +378,7 @@ services:
       context: ./microservicios/entorno/oars/ms-oars
       dockerfile: Dockerfile
     container_name: ms-oars
-    restart: always
+    restart: on-failure:5
     <<: *ms-resources
     logging: *default-logging
     environment:
@@ -397,7 +398,7 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 45s
+      start_period: 90s
     networks:
       - geriatrics-net
 
@@ -406,7 +407,7 @@ services:
       context: ./microservicios/entorno/oars/mf-oars
       dockerfile: Dockerfile
     container_name: mf-oars
-    restart: always
+    restart: unless-stopped
     <<: *mf-resources
     logging: *default-logging
     expose:
@@ -419,7 +420,7 @@ services:
       context: ./microservicios/entorno/diaz-veiga/ms-diaz-veiga
       dockerfile: Dockerfile
     container_name: ms-diaz-veiga
-    restart: always
+    restart: on-failure:5
     <<: *ms-resources
     logging: *default-logging
     environment:
@@ -439,7 +440,7 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 45s
+      start_period: 90s
     networks:
       - geriatrics-net
 
@@ -448,7 +449,7 @@ services:
       context: ./microservicios/entorno/diaz-veiga/mf-diaz-veiga
       dockerfile: Dockerfile
     container_name: mf-diaz-veiga
-    restart: always
+    restart: unless-stopped
     <<: *mf-resources
     logging: *default-logging
     expose:
@@ -461,7 +462,7 @@ services:
       context: ./microservicios/extras/aafp/ms-aafp
       dockerfile: Dockerfile
     container_name: ms-aafp
-    restart: always
+    restart: on-failure:5
     <<: *ms-resources
     logging: *default-logging
     environment:
@@ -481,7 +482,7 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 45s
+      start_period: 90s
     networks:
       - geriatrics-net
 
@@ -490,7 +491,7 @@ services:
       context: ./microservicios/extras/aafp/mf-aafp
       dockerfile: Dockerfile
     container_name: mf-aafp
-    restart: always
+    restart: unless-stopped
     <<: *mf-resources
     logging: *default-logging
     expose:
@@ -503,7 +504,7 @@ services:
       context: ./microservicios/extras/g8/ms-g8
       dockerfile: Dockerfile
     container_name: ms-g8
-    restart: always
+    restart: on-failure:5
     <<: *ms-resources
     logging: *default-logging
     environment:
@@ -523,7 +524,7 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 45s
+      start_period: 90s
     networks:
       - geriatrics-net
 
@@ -532,7 +533,7 @@ services:
       context: ./microservicios/extras/g8/mf-g8
       dockerfile: Dockerfile
     container_name: mf-g8
-    restart: always
+    restart: unless-stopped
     <<: *mf-resources
     logging: *default-logging
     expose:
@@ -545,7 +546,7 @@ services:
       context: ./microservicios/extras/carg/ms-carg
       dockerfile: Dockerfile
     container_name: ms-carg
-    restart: always
+    restart: on-failure:5
     <<: *ms-resources
     logging: *default-logging
     environment:
@@ -565,7 +566,7 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 45s
+      start_period: 90s
     networks:
       - geriatrics-net
 
@@ -574,7 +575,7 @@ services:
       context: ./microservicios/extras/carg/mf-carg
       dockerfile: Dockerfile
     container_name: mf-carg
-    restart: always
+    restart: unless-stopped
     <<: *mf-resources
     logging: *default-logging
     expose:
@@ -585,7 +586,7 @@ services:
   reverse-proxy:
     image: nginx:1.27-alpine
     container_name: reverse-proxy-geriatria
-    restart: always
+    restart: unless-stopped
     <<: *mf-resources
     logging: *default-logging
     environment:
