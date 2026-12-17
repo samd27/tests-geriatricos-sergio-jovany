@@ -583,6 +583,11 @@ services:
       - geriatrics-net
 
   reverse-proxy:
+    # Apagado por defecto: en el sistema unificado la puerta de entrada es el nginx del repo de tests
+    # (docker-compose.produccion.yml de tests-geriatricos-microservicios), que además enruta el shell, los
+    # microfrontends propios y pasa todo /api/ por el gateway. Para volver a usar este proxy por separado:
+    #   docker compose --profile proxy-externo up -d reverse-proxy
+    profiles: ["proxy-externo"]
     image: nginx:1.27-alpine
     container_name: reverse-proxy-geriatria
     restart: always
